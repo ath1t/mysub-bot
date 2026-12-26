@@ -16,13 +16,14 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 
 ## Mini App
 
-`public/app.html` — Telegram Mini App at
-<https://mysub-bot.vercel.app/app.html>, opened from the bot menu's
-**🚀 Open Mini App** `web_app` button. Mobile UI with subscription /
-country / WARP copy buttons and live stats from `sub/manifest.json`;
-follows Telegram theme params and uses haptics. Also works as a plain
-web page outside Telegram. Optional BotFather polish: `/setmenubutton`
-pointing at the same URL.
+The bot menu's **🚀 Open Mini App** `web_app` button opens the main
+MySub site, <https://ath1t.is-a.dev/mysub/>, as the Telegram Mini App.
+`public/app.html` (<https://mysub-bot.vercel.app/app.html>) is kept as a
+fallback page: a lightweight mobile UI with subscription / country /
+WARP copy buttons and live stats from `sub/manifest.json`, following
+Telegram theme params with haptics; it also works as a plain web page
+outside Telegram. Optional BotFather polish: `/setmenubutton` pointing
+at <https://ath1t.is-a.dev/mysub/>.
 
 ## Deploy on Vercel
 

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { route, handleUpdate, secretMatches, linksFor, mainMenu, MINI_APP_URL } from "../lib/bot.js";
+import { route, handleUpdate, secretMatches, linksFor, mainMenu, MINI_APP_URL, FALLBACK_APP_URL } from "../lib/bot.js";
 import handler from "../api/webhook.js";
 
 test("links are raw + jsDelivr mirror", () => {
@@ -50,7 +50,8 @@ test("handleUpdate replies + answers callback, ignores non-text", async () => {
 });
 
 test("mini app web_app button + page", async () => {
-  assert.equal(MINI_APP_URL, "https://mysub-bot.vercel.app/app.html");
+  assert.equal(MINI_APP_URL, "https://ath1t.is-a.dev/mysub/");
+  assert.equal(FALLBACK_APP_URL, "https://mysub-bot.vercel.app/app.html");
   const flat = mainMenu().inline_keyboard.flat();
   const app = flat.find((b) => b.web_app);
   assert.deepEqual(app.web_app, { url: MINI_APP_URL });
