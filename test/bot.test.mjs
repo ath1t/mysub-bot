@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { route, handleUpdate, secretMatches, linksFor } from "../lib/bot.js";
+import { readFile } from "node:fs/promises";
+import { route, handleUpdate, secretMatches, linksFor, mainMenu, MINI_APP_URL } from "../lib/bot.js";
 import handler from "../api/webhook.js";
 
 test("links are raw + jsDelivr mirror", () => {
@@ -46,6 +47,20 @@ test("handleUpdate replies + answers callback, ignores non-text", async () => {
     { callback_query: { id: "q1", data: "warp", message: { chat: { id: 7 } } } }, env, fake), true);
   assert.ok(calls.some(([u]) => u.endsWith("/answerCallbackQuery")));
   assert.equal(await handleUpdate({ message: { chat: { id: 7 }, photo: [] } }, env, fake), false);
+});
+
+test("mini app web_app button + page", async () => {
+  assert.equal(MINI_APP_URL, "https://mysub-bot.vercel.app/app.html");
+  const flat = mainMenu().inline_keyboard.flat();
+  const app = flat.find((b) => b.web_app);
+  assert.deepEqual(app.web_app, { url: MINI_APP_URL });
+  assert.match(app.text, /Mini App/);
+  assert.match((await route("/app")).text, /Welcome to MySub/);
+  const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
+  for (const s of ["telegram-web-app.js", "Telegram.WebApp", "themeChanged",
+    "HapticFeedback", "sub/manifest.json", "sub/base64.txt", "warp.txt",
+    "country/", "navigator.clipboard"])
+    assert.ok(html.includes(s), s);
 });
 
 test("webhook fails closed + secret check", async () => {

@@ -10,8 +10,19 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 
 ## Commands
 
-`/start` menu · `/sub` subscriptions · `/country SG` (any 2-letter code) ·
-`/warp` WARP for Hiddify · `/stats` node counts · `/help`
+`/start` menu · `/app` Mini App · `/sub` subscriptions ·
+`/country SG` (any 2-letter code) · `/warp` WARP for Hiddify ·
+`/stats` node counts · `/help`
+
+## Mini App
+
+`public/app.html` — Telegram Mini App at
+<https://mysub-bot.vercel.app/app.html>, opened from the bot menu's
+**🚀 Open Mini App** `web_app` button. Mobile UI with subscription /
+country / WARP copy buttons and live stats from `sub/manifest.json`;
+follows Telegram theme params and uses haptics. Also works as a plain
+web page outside Telegram. Optional BotFather polish: `/setmenubutton`
+pointing at the same URL.
 
 ## Deploy on Vercel
 
