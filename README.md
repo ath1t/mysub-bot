@@ -1,0 +1,59 @@
+# MySub Telegram Bot
+
+Public Telegram bot that hands out [MySub](https://ath1t.is-a.dev/mysub/)
+subscription links: all nodes, Top 100, Clash, sing-box, per-country, and
+WARP — each as a main (raw.githubusercontent.com) + mirror (jsDelivr) link.
+Link directory only: it never proxies traffic.
+
+Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
+`lib/bot.js`). No Cloudflare.
+
+## Commands
+
+`/start` menu · `/sub` subscriptions · `/country SG` (any 2-letter code) ·
+`/warp` WARP for Hiddify · `/stats` node counts · `/help`
+
+## Deploy on Vercel
+
+1. Create the bot with [@BotFather](https://t.me/BotFather) (`/newbot`) and
+   keep the token private — never paste it in chat or commit it.
+2. Import this repo in [Vercel](https://vercel.com/new) (framework preset:
+   Other, no build command), or from the CLI:
+
+   ```sh
+   cd mysub-bot
+   npx vercel --prod
+   ```
+
+3. Set environment variables in Vercel → Project → Settings →
+   Environment Variables (Production), then redeploy:
+
+   | Name | Value |
+   |---|---|
+   | `BOT_TOKEN` | token from BotFather |
+   | `WEBHOOK_SECRET` | long random string, e.g. `openssl rand -hex 32` |
+
+   CLI alternative: `npx vercel env add BOT_TOKEN production` (and same for
+   `WEBHOOK_SECRET`), then `npx vercel --prod`.
+4. Point Telegram at the webhook (replace placeholders locally, don't share):
+
+   ```sh
+   curl "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
+     -d url="https://<your-project>.vercel.app/api/webhook" \
+     -d secret_token="<WEBHOOK_SECRET>" \
+     -d 'allowed_updates=["message","callback_query"]'
+   ```
+
+5. Optional BotFather polish: `/setcommands` with
+   `sub`, `country`, `warp`, `stats`, `help`; `/setdescription`.
+
+The webhook fails closed (503) until both env vars are set, and rejects
+requests without the matching `x-telegram-bot-api-secret-token` header.
+Health check: `GET /api/webhook` → `{"ok":true,"service":"mysub-bot"}`.
+
+## Develop / test
+
+```sh
+npm test          # node --test, no dependencies
+npm run dev       # vercel dev (needs .env.local with the two vars)
+```

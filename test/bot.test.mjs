@@ -1,0 +1,66 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { route, handleUpdate, secretMatches, linksFor } from "../lib/bot.js";
+import handler from "../api/webhook.js";
+
+test("links are raw + jsDelivr mirror", () => {
+  assert.deepEqual(linksFor("country/SG.txt"), {
+    main: "https://raw.githubusercontent.com/ath1t/mysub/main/country/SG.txt",
+    mirror: "https://cdn.jsdelivr.net/gh/ath1t/mysub@main/country/SG.txt",
+  });
+});
+
+test("start/help/sub/warp/country routes", async () => {
+  assert.match((await route("/start")).text, /Welcome to MySub/);
+  assert.match((await route("/help")).text, /\/country SG/);
+  const sub = await route("/sub");
+  for (const p of ["sub/base64.txt", "top100.txt", "clash.yaml", "singbox.json"])
+    assert.ok(sub.text.includes(p), p);
+  assert.ok((await route("warp")).text.includes("warp.txt"));
+  assert.ok((await route("/country sg")).text.includes("country/SG.txt"));
+  assert.ok((await route("cc:MM")).text.includes("country/MM.txt"));
+  assert.match((await route("/country XYZ")).text, /2-letter/);
+  assert.match((await route("nonsense")).text, /pick an option/);
+  const menu = await route("country");
+  const datas = menu.reply_markup.inline_keyboard.flat().map((b) => b.callback_data);
+  assert.ok(datas.includes("cc:SG") && datas.includes("menu"));
+});
+
+test("stats uses manifest, falls back gracefully", async () => {
+  const ok = async () => ({ ok: true, json: async () => ({ count: 1845, top: 100 }) });
+  assert.match((await route("/stats", ok)).text, /1,845/);
+  const down = async () => { throw new Error("down"); };
+  assert.match((await route("/stats", down)).text, /unavailable/);
+});
+
+test("handleUpdate replies + answers callback, ignores non-text", async () => {
+  const calls = [];
+  const fake = async (url, opts) => {
+    calls.push([url, JSON.parse(opts.body)]);
+    return { ok: true, json: async () => ({ ok: true }) };
+  };
+  const env = { BOT_TOKEN: "TEST" };
+  assert.equal(await handleUpdate({ message: { chat: { id: 7 }, text: "/sub" } }, env, fake), true);
+  assert.equal(calls[0][1].chat_id, 7);
+  assert.equal(await handleUpdate(
+    { callback_query: { id: "q1", data: "warp", message: { chat: { id: 7 } } } }, env, fake), true);
+  assert.ok(calls.some(([u]) => u.endsWith("/answerCallbackQuery")));
+  assert.equal(await handleUpdate({ message: { chat: { id: 7 }, photo: [] } }, env, fake), false);
+});
+
+test("webhook fails closed + secret check", async () => {
+  assert.equal(secretMatches("abc", "abc"), true);
+  assert.equal(secretMatches("abd", "abc"), false);
+  assert.equal(secretMatches(null, "abc"), false);
+  const call = async (headers, body = "{}") => {
+    let status; const res = { status(c){status=c;return this;}, json(){return this;}, send(){return this;} };
+    await handler({ method: "POST", headers, body }, res); return status;
+  };
+  delete process.env.BOT_TOKEN; delete process.env.WEBHOOK_SECRET;
+  assert.equal(await call({}), 503);
+  process.env.BOT_TOKEN = "t"; process.env.WEBHOOK_SECRET = "s";
+  assert.equal(await call({ "x-telegram-bot-api-secret-token": "wrong" }), 401);
+  assert.equal(await call({ "x-telegram-bot-api-secret-token": "s" }, "not json"), 400);
+  let status; const res = { status(c){status=c;return this;}, json(){return this;}, send(){return this;} };
+  await handler({ method: "GET", headers: {} }, res); assert.equal(status, 200);
+});

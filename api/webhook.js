@@ -1,0 +1,33 @@
+import { handleUpdate, secretMatches } from "../lib/bot.js";
+
+// Vercel serverless: POST /api/webhook (Telegram), GET = health.
+// Fails closed without both env vars. No Cloudflare.
+export const config = { api: { bodyParser: false } };
+
+async function readBody(req) {
+  if (typeof req.body === "string") return req.body;
+  if (req.body && typeof req.body === "object") return JSON.stringify(req.body);
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 100_000) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+export default async function handler(req, res) {
+  if (req.method === "GET") return res.status(200).json({ ok: true, service: "mysub-bot" });
+  if (req.method !== "POST") return res.status(405).json({ ok: false });
+  const env = { BOT_TOKEN: process.env.BOT_TOKEN, WEBHOOK_SECRET: process.env.WEBHOOK_SECRET };
+  if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET) return res.status(503).send("not configured");
+  if (!secretMatches(req.headers["x-telegram-bot-api-secret-token"], env.WEBHOOK_SECRET))
+    return res.status(401).send("unauthorized");
+  const body = await readBody(req);
+  if (body === null) return res.status(413).send("too large");
+  let update;
+  try { update = JSON.parse(body); } catch { return res.status(400).send("bad json"); }
+  try { await handleUpdate(update, env); } catch { /* 200 avoids Telegram retry duplicates */ }
+  return res.status(200).json({ ok: true });
+}
