@@ -66,7 +66,8 @@ IPs, in which case the bot replies with a retry message.
 
 ## Mini App
 
-The bot menu's **🚀 Open Mini App** `web_app` button opens the main
+Home menu: Generate CFWG · Generate MYWG · My Keys · Admin · More
+(subscriptions/country/links/stats/help). The **📱 Mini App** button in More opens the main
 MySub site, <https://ath1t.is-a.dev/mysub/>, as the Telegram Mini App.
 `public/app.html` (<https://mysub-bot.vercel.app/app.html>) is kept as a
 fallback page: a lightweight mobile UI with subscription / country /
@@ -147,9 +148,9 @@ is recorded in Upstash Redis: name, random ID,
 type, timestamp, HMAC-hashed user ID, endpoint, status, expiry —
 **never** private keys. Panel: stats (today/total,
 active/terminated/expired, expiring ≤7d, registrations this hour),
-recent conf/keys list (`/keys` — each issuance has its own buttons:
-ℹ️ detail, 🛑 terminate with confirm step, 👤 ban / 🔓 unban its user,
-one by one). Detail view = **full per-key control**: ⏳ limit
+My Keys list (`/keys`, 5 per page with ‹ › pagination — ℹ️ detail +
+🛑 terminate per row; 👤 ban / 🔓 unban in detail, one by one).
+Admin panel is grouped: My Keys · Stats · Settings. Detail view = **full per-key control**: ⏳ limit
 1/7/30/90 days, ♾️ unlimited (clears expiry), 🔄 extend +30d,
 🚫 expire now (confirm; deletes device, no reissue ban) — or commands
 `/limit <name|id> <days|unlimited>` and `/unlimit <name|id>`. `/admin` settings

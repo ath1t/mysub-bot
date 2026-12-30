@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { route, handleUpdate, secretMatches, linksFor, mainMenu, MINI_APP_URL, FALLBACK_APP_URL } from "../lib/bot.js";
+import { route, handleUpdate, secretMatches, linksFor, mainMenu, moreMenu, MINI_APP_URL, FALLBACK_APP_URL } from "../lib/bot.js";
 import handler from "../api/webhook.js";
 
 test("links are raw + jsDelivr mirror", () => {
@@ -12,7 +12,7 @@ test("links are raw + jsDelivr mirror", () => {
 });
 
 test("start/help/sub/warp/country routes", async () => {
-  assert.match((await route("/start")).text, /Welcome to MySub/);
+  assert.match((await route("/start")).text, /Generate a key/);
   assert.match((await route("/help")).text, /\/country SG/);
   const sub = await route("/sub");
   for (const p of ["sub/base64.txt", "top100.txt", "clash.yaml", "singbox.json"])
@@ -21,7 +21,7 @@ test("start/help/sub/warp/country routes", async () => {
   assert.ok((await route("/country sg")).text.includes("country/SG.txt"));
   assert.ok((await route("cc:MM")).text.includes("country/MM.txt"));
   assert.match((await route("/country XYZ")).text, /2-letter/);
-  assert.match((await route("nonsense")).text, /pick an option/);
+  assert.match((await route("nonsense")).text, /Pick an option/);
   const menu = await route("country");
   const datas = menu.reply_markup.inline_keyboard.flat().map((b) => b.callback_data);
   assert.ok(datas.includes("cc:SG") && datas.includes("menu"));
@@ -31,7 +31,7 @@ test("stats uses manifest, falls back gracefully", async () => {
   const ok = async () => ({ ok: true, json: async () => ({ count: 1845, top: 100 }) });
   assert.match((await route("/stats", ok)).text, /1,845/);
   const down = async () => { throw new Error("down"); };
-  assert.match((await route("/stats", down)).text, /unavailable/);
+  assert.match((await route("/stats", down)).text, /Unavailable/);
 });
 
 test("handleUpdate replies + answers callback, ignores non-text", async () => {
@@ -52,11 +52,11 @@ test("handleUpdate replies + answers callback, ignores non-text", async () => {
 test("mini app web_app button + page", async () => {
   assert.equal(MINI_APP_URL, "https://ath1t.is-a.dev/mysub/");
   assert.equal(FALLBACK_APP_URL, "https://mysub-bot.vercel.app/app.html");
-  const flat = mainMenu().inline_keyboard.flat();
+  const flat = moreMenu().inline_keyboard.flat();
   const app = flat.find((b) => b.web_app);
   assert.deepEqual(app.web_app, { url: MINI_APP_URL });
   assert.match(app.text, /Mini App/);
-  assert.match((await route("/app")).text, /Welcome to MySub/);
+  assert.match((await route("/app")).text, /Generate a key/);
   const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
   for (const s of ["telegram-web-app.js", "Telegram.WebApp", "themeChanged",
     "HapticFeedback", "sub/manifest.json", "sub/base64.txt", "warp.txt",

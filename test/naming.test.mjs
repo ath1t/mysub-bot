@@ -92,7 +92,7 @@ test("record stores name + index; resolve by name/id; commands by name", async (
   await handleAdmin(admin, env, fetchImpl, "/keys");
   assert.match(sent.at(-1).text, /MYWG01AA/);
   await handleAdmin(admin, env, fetchImpl, "/keys MYWG01AA");
-  assert.match(sent.at(-1).text, /Issuance MYWG01AA/);
+  assert.match(sent.at(-1).text, /MYWG01AA/);
   await handleAdmin(admin, env, fetchImpl, "/limit MYWG01AA 7");
   assert.ok(JSON.parse(kv.get(`mysub:iss:${id}`)).expires_at > Date.now());
   await handleAdmin(admin, env, fetchImpl, "/unlimit MYWG01AA");

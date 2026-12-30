@@ -131,23 +131,23 @@ test("/limit and /unlimit commands", async () => {
 
 test("settings view: toggle + default-expiry buttons flip state", async () => {
   const { fetchImpl, kv, sent } = fake();
-  await handleAdmin(admin, env, fetchImpl, "/admin");
+  await handleAdmin(admin, env, fetchImpl, "adm:settings");
   let flat = sent.at(-1).reply_markup.inline_keyboard.flat();
   for (const cb of ["adm:tog:global", "adm:tog:cfwg", "adm:tog:mywg",
       "adm:tog:freeport", "adm:setexp:0", "adm:setexp:30"])
     assert.ok(flat.some((x) => x.callback_data === cb), cb);
   assert.match(sent.at(-1).text, /Settings/);
-  assert.match(sent.at(-1).text, /admin unlimited/);
+  assert.match(sent.at(-1).text, /Admin unlimited/);
 
   await handleAdmin(admin, env, fetchImpl, "adm:tog:cfwg"); // on -> off
   assert.equal(kv.get("mysub:svc:cfwg"), "off");
-  assert.match(sent.at(-1).text, /cfwg:🔴/);
+  assert.match(sent.at(-1).text, /cfwg 🔴/);
   await handleAdmin(admin, env, fetchImpl, "adm:tog:cfwg"); // off -> on
   assert.equal(kv.get("mysub:svc:cfwg"), "on");
 
   await handleAdmin(admin, env, fetchImpl, "adm:setexp:7");
   assert.equal(kv.get("mysub:expiry:days"), "7");
-  assert.match(sent.at(-1).text, /Default expiry: <b>7 day/);
+  assert.match(sent.at(-1).text, /7 day\(s\) for new keys/);
 });
 
 test("admin full access: banned + toggles off do not block admin actions", async () => {

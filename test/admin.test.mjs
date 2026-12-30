@@ -86,7 +86,7 @@ test("admin panel renders stats for admin", async () => {
   const { fetchImpl } = fakeRedis();
   assert.equal(await handleAdmin({ chatId: 1, userId: 111 }, env, fetchImpl, "/admin"), true);
   assert.match(fakeRedis.sent.at(-1).text, /Admin panel/);
-  assert.match(fakeRedis.sent.at(-1).text, /soft-only/);
+  assert.match(fakeRedis.sent.at(-1).text, /Active keys/);
 });
 
 test("one-by-one: /keys buttons, confirm, terminate one leaves others", async () => {
@@ -101,13 +101,13 @@ test("one-by-one: /keys buttons, confirm, terminate one leaves others", async ()
   for (const id of [a, b]) {
     assert.ok(flat.some((x) => x.callback_data === `adm:view:${id}`), `view ${id}`);
     assert.ok(flat.some((x) => x.callback_data === `adm:term:${id}`), `term ${id}`);
-    assert.ok(flat.some((x) => x.callback_data === `adm:ban:${id}`), `ban ${id}`);
+    assert.ok(!flat.some((x) => x.callback_data === `adm:ban:${id}`), "ban lives in detail, not list");
   }
   assert.ok(flat.every((x) => Buffer.byteLength(x.callback_data) <= 64));
 
   // Detail view
   await handleAdmin(admin, env, fetchImpl, `adm:view:${a}`);
-  assert.match(fakeRedis.sent.at(-1).text, /Issuance/);
+  assert.match(fakeRedis.sent.at(-1).text, /Type/);
   assert.match(fakeRedis.sent.at(-1).text, /162\.159\.192\.1:2408/);
   assert.match(fakeRedis.sent.at(-1).text, /active/);
 
@@ -137,8 +137,8 @@ test("one-by-one: ban/unban user without changing issuance status", async () => 
   await handleAdmin(admin, env, fetchImpl, `adm:ban:${id}`);
   assert.equal((await generationGate(env, "cfwg", 888, fetchImpl)).reason, "banned");
   assert.equal(JSON.parse(kv.get(`mysub:iss:${id}`)).status, "active");
-  // List now offers Unban for that row
-  await handleAdmin(admin, env, fetchImpl, "/keys");
+  // Detail now offers Unban for that key
+  await handleAdmin(admin, env, fetchImpl, `adm:view:${id}`);
   assert.ok(fakeRedis.sent.at(-1).reply_markup.inline_keyboard.flat()
     .some((x) => x.callback_data === `adm:uban:${id}`));
   await handleAdmin(admin, env, fetchImpl, `adm:uban:${id}`);

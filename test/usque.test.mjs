@@ -131,7 +131,7 @@ test("/mywg private: conf code text + Hiddify document file; group refused no CF
   assert.equal(docs.length, 1);
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
   assert.match(docs[0].caption, /1\/2 MYWG conf/);
-  assert.match(fileDocs[0].caption, /2\/2 MYWG Hiddify \(v5\.5\.5\+\)/);
+  assert.match(fileDocs[0].caption, /2\/2 MYWG Hiddify/);
   // MYWG Hiddify file = original imported shape: masque outbound +
   // profile-title header, scanner on. Paste variants failed on 5.9.15.
   assert.ok(!fileDocs[0].content.includes("secret-token"));
@@ -167,7 +167,7 @@ test("/mywg private: conf code text + Hiddify document file; group refused no CF
 });
 
 test("help + menu mention MYWG conf + MYWG Hiddify, aliases kept", async () => {
-  assert.match((await route("/help")).text, /\/mywg — MYWG conf \+ MYWG Hiddify/);
+  assert.match((await route("/help")).text, /\/mywg — conf \+ Hiddify file/);
   const buttons = mainMenu().inline_keyboard.flat();
   assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
   assert.match((await route("/masque")).text, /private chat/);

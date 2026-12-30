@@ -4,7 +4,7 @@ import {
   generateKeypair, registrationPayload, parseRegistration, buildProfile,
   generateWarpProfile, checkCooldown, _resetCooldowns, WARP_REG_URL,
 } from "../lib/wgcf.js";
-import { handleUpdate, route, mainMenu } from "../lib/bot.js";
+import { handleUpdate, route, mainMenu, moreMenu } from "../lib/bot.js";
 
 const REG_RESPONSE = {
   id: "device-id",
@@ -115,7 +115,7 @@ test("/cfwg private: sends copyable code text only to requester, no document, ke
   const { text, parse_mode, chat_id } = msgs[0].body;
   assert.equal(parse_mode, "HTML"); assert.equal(chat_id, 7);
   assert.ok(text.length < 4096, `message ${text.length} chars`);
-  assert.match(text, /CFWG conf — .*Tap code block to copy/);
+  assert.match(text, /CFWG conf.*Tap to copy/s);
   assert.match(text, /PRIVATE KEY/);
   const conf = text.match(/<pre>([\s\S]*)<\/pre>/)[1];
   assert.match(conf, /\[Interface\]\nPrivateKey = [A-Za-z0-9+/]{43}=/);
@@ -157,10 +157,10 @@ test("/cfwg Cloudflare failure: generic error, no config", async () => {
 });
 
 test("help + menu mention CFWG, aliases kept, route fallback", async () => {
-  assert.match((await route("/help")).text, /\/cfwg — CFWG/);
+  assert.match((await route("/help")).text, /\/cfwg — WireGuard conf/);
   const buttons = mainMenu().inline_keyboard.flat();
   assert.ok(buttons.some((b) => b.callback_data === "cfwg" && /CFWG/.test(b.text)));
-  assert.ok(buttons.some((b) => b.callback_data === "warp" && /CFWG links/.test(b.text)));
+  assert.ok(moreMenu().inline_keyboard.flat().some((b) => b.callback_data === "warp" && /CFWG links/.test(b.text)));
   assert.match((await route("/cfwg")).text, /private chat/);
   assert.match((await route("/wgcf")).text, /private chat/); // alias
 });
