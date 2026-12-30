@@ -115,9 +115,11 @@ generation caption, Hiddify profile-title/tag/filename
 list/detail, and commands accept name or ID: `/keys MYWG01AA`,
 `/terminate MYWG01AA`, `/limit MYWG01AA 7`, `/unlimit MYWG01AA`.
 Pre-naming issuances are backfilled on `/keys` list. Every issuance
-is recorded in Upstash Redis: name, random ID,
+is recorded in Upstash Redis **before the key is sent**: name, random ID,
 type, timestamp, HMAC-hashed user ID, endpoint, status, expiry —
-**never** private keys. Panel: stats (today/total,
+**never** private keys. If recording fails, the key is withheld, its
+Cloudflare device is deleted, and the admin is warned (no unrecorded
+keys, no expiry claimed in the caption unless recorded). Panel: stats (today/total,
 active/terminated/expired, expiring ≤7d, registrations this hour),
 My Keys list (`/keys`, 5 per page with ‹ › pagination — ℹ️ detail +
 🛑 terminate per row; 👤 ban / 🔓 unban in detail, one by one).
@@ -131,7 +133,8 @@ then removes the registry record, name index and stats — irreversible,
 no reissue ban. Distinct from terminate (record kept, user banned) and
 expire-now (record kept, no ban). Settings danger zone:
 🗑 Delete terminated/expired — bulk cleanup of dead records with
-confirm + count; active keys untouched. `/admin` settings
+confirm + count; active keys untouched. 🛑 Terminate all likewise
+requires a confirm tap with the active-key count. `/admin` settings
 view shows default expiry, service toggles and limits with inline
 buttons: flip `global|mywg` on/off, set default expiry
 never/7/30/90d. Also `/terminate <name|id>`, `/terminateall yes`, `/toggle
@@ -146,12 +149,20 @@ are retained **only as AES-256-GCM ciphertext** in Redis, encrypted
 with `REGISTRY_ENCRYPTION_KEY` (32-byte base64, Vercel Production env
 only — never in Redis/logs, decrypted only for the DELETE call,
 ciphertext wiped after). Daily Vercel Cron (`/api/cron-expire`,
-optional `CRON_SECRET`) plus a throttled opportunistic sweep delete
-expired devices; expiry does not ban reissue, manual terminate does.
-If `REGISTRY_ENCRYPTION_KEY` is unset, expiry is inactive and
-terminate is soft-only (registry revoke + reissue ban) — the panel
-warns. Issuances from before this feature have no retained
-credentials and stay soft-only. Risk accepted by owner: Redis +
+**`CRON_SECRET` required** — the endpoint fails closed with 503
+without it; Vercel sends the Bearer header automatically when the
+env var is set) plus a throttled opportunistic sweep delete expired
+devices; expiry does not ban reissue, manual terminate does. The
+sweep re-checks each record (active + `expires_at` passed) before
+deleting, so extended keys are never killed by a stale queue entry.
+If retained credentials cannot be decrypted (key unset/rotated),
+terminate/delete/sweep abort and keep the record + ciphertext —
+restore the correct `REGISTRY_ENCRYPTION_KEY` and retry; nothing is
+wiped or orphaned. If `REGISTRY_ENCRYPTION_KEY` is unset, new keys
+get no retained credentials, expiry is inactive and terminate is
+soft-only (registry revoke + reissue ban) — the panel warns.
+Issuances from before this feature have no retained credentials and
+stay soft-only. Risk accepted by owner: Redis +
 encryption-key leak together would expose retained account tokens.
 
 **Interactive UX + Server editor:** button navigation edits the same
@@ -160,7 +171,9 @@ toasts confirm actions, generation shows a ⏳ loading state then ✅
 done (configs still arrive as new copyable/file messages), keys
 pagination/toggles/confirms update in place. Admin **Server editor**
 (Settings → 🖥 Server editor, or `/server`): MASQUE endpoint mode
-(fixed / custom host:port), custom endpoint, port override,
+(fixed / custom host:port — custom IPv4/hostname/[IPv6]:port is
+applied exactly as entered, entered port included, and invalid
+values are rejected, never silently mangled), custom endpoint, port override,
 Hiddify scanner on/off, vhttp auto/h3/h2 —
 buttons + validated text-input flow (send value as next message,
 `/cancel` aborts, invalid values retry), stored in Redis, applied to

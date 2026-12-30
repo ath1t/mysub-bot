@@ -76,7 +76,7 @@ test("sweep deletes expired only, expiry does not ban", async () => {
     { type: "cfwg", userId: 666, endpoint: "e",
       account: { ...acct, id: "dev-2" } }, fetchImpl, 2 * 86_400_000);
   const r = await sweepExpired(env, fetchImpl, 1.5 * 86_400_000);
-  assert.deepEqual(r, { checked: 1, expired: 1, failed: 0 });
+  assert.deepEqual(r, { checked: 1, expired: 1, failed: 0, stale: 0, skipped: 0 });
   assert.equal(JSON.parse(kv.get(`mysub:iss:${old}`)).status, "expired");
   assert.equal(JSON.parse(kv.get(`mysub:iss:${fresh}`)).status, "active");
   assert.equal(cfDeletes.length, 1);
