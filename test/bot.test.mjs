@@ -11,13 +11,13 @@ test("links are raw + jsDelivr mirror", () => {
   });
 });
 
-test("start/help/sub/warp/country routes", async () => {
+test("start/help/sub/country routes", async () => {
   assert.match((await route("/start")).text, /Generate a key/);
   assert.match((await route("/help")).text, /\/country SG/);
   const sub = await route("/sub");
   for (const p of ["sub/base64.txt", "top100.txt", "clash.yaml", "singbox.json"])
     assert.ok(sub.text.includes(p), p);
-  assert.ok((await route("warp")).text.includes("warp.txt"));
+  assert.match((await route("/cfwg")).text, /only MASQUE connects/);
   assert.ok((await route("/country sg")).text.includes("country/SG.txt"));
   assert.ok((await route("cc:MM")).text.includes("country/MM.txt"));
   assert.match((await route("/country XYZ")).text, /2-letter/);
@@ -44,7 +44,7 @@ test("handleUpdate replies + answers callback, ignores non-text", async () => {
   assert.equal(await handleUpdate({ message: { chat: { id: 7 }, from: { id: 42 }, text: "/sub" } }, env, fake), true);
   assert.equal(calls[0][1].chat_id, 7);
   assert.equal(await handleUpdate(
-    { callback_query: { id: "q1", data: "warp", from: { id: 42 }, message: { chat: { id: 7 } } } }, env, fake), true);
+    { callback_query: { id: "q1", data: "sub", from: { id: 42 }, message: { chat: { id: 7 } } } }, env, fake), true);
   assert.ok(calls.some(([u]) => u.endsWith("/answerCallbackQuery")));
   assert.equal(await handleUpdate({ message: { chat: { id: 7 }, from: { id: 42 }, photo: [] } }, env, fake), false);
 });
@@ -59,7 +59,7 @@ test("mini app web_app button + page", async () => {
   assert.match((await route("/app")).text, /Generate a key/);
   const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
   for (const s of ["telegram-web-app.js", "Telegram.WebApp", "themeChanged",
-    "HapticFeedback", "sub/manifest.json", "sub/base64.txt", "warp.txt",
+    "HapticFeedback", "sub/manifest.json", "sub/base64.txt",
     "country/", "navigator.clipboard"])
     assert.ok(html.includes(s), s);
 });

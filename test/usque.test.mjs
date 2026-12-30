@@ -5,7 +5,7 @@ import {
   generateMasqueKeypair, masqueRegistrationPayload, enrollPayload,
   buildUsqueConfig, generateUsqueConfig, MASQUE_REG_URL,
 } from "../lib/usque.js";
-import { _resetCooldowns } from "../lib/wgcf.js";
+import { _resetCooldowns } from "../lib/ratelimit.js";
 import { handleUpdate, route, mainMenu } from "../lib/bot.js";
 
 const pinPem = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
@@ -89,15 +89,14 @@ const WG_REG = { id: "wg-device", token: "wg-token", config: {
   peers: [{ public_key: "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
     endpoint: { host: "engage.cloudflareclient.com:2408" } }],
 } };
-function fakeAll({ failMasque = false, failWarp = false } = {}) {
+function fakeAll({ failMasque = false } = {}) {
   const calls = [];
   const fake = async (url, opts = {}) => {
     if (url.includes("api.cloudflareclient.com")) {
       const isMasque = url.includes("v0a4471");
       calls.push({ kind: "cloudflare", method: opts.method, isMasque });
-      if ((isMasque && failMasque) || (!isMasque && failWarp))
+      if (!isMasque || failMasque)
         return { ok: false, status: 429, json: async () => ({}) };
-      if (!isMasque) return { ok: true, status: 200, json: async () => WG_REG };
       return opts.method === "POST"
         ? { ok: true, status: 200, json: async () => REG }
         : { ok: true, status: 200, json: async () => ENROLLED };
@@ -120,7 +119,7 @@ const codeMsgs = (calls) => calls.filter((c) => c.kind === "sendMessage" && c.bo
       .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") + "\n",
     len: c.body.text.length }));
 
-test("/mywg private: conf code text + Hiddify document file; group refused no CF call; admin unlimited", async () => {
+test("/mywg private: MASQUE paste + file only; group refused; admin unlimited; /cfwg redirects", async () => {
   const { calls, fake } = fakeAll();
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
@@ -128,16 +127,14 @@ test("/mywg private: conf code text + Hiddify document file; group refused no CF
   assert.equal(fileDocs.length, 1);
   assert.equal(fileDocs[0].filename, "MYWG Hiddify.json");
   const docs = codeMsgs(calls);
-  assert.equal(docs.length, 4);
+  assert.equal(docs.length, 1);
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
-  assert.match(docs[0].caption, /1\/5 MYWG conf/);
-  assert.match(fileDocs[0].caption, /5\/5 MYWG Hiddify file/);
-  assert.match(docs[1].caption, /2\/5 MYWG Shadowrocket/);
-  assert.match(docs[1].content, /^wg:\/\/162\.159\.192\.1:2408\?/);
-  assert.match(docs[2].caption, /3\/5 .* AmneziaWG/);
-  assert.match(docs[3].caption, /4\/5 MYWG Hiddify/);
+  assert.match(docs[0].caption, /1\/2 MYWG Hiddify/);
+  assert.match(fileDocs[0].caption, /2\/2 MYWG Hiddify file/);
+  assert.ok(!JSON.stringify(calls).includes("wg://"), "no Shadowrocket");
+  assert.ok(!JSON.stringify(calls).includes("[Interface]"), "no WG conf");
   // paste block: subscription text, profile-title name + masque link
-  const pasteLines = docs[3].content.trim().split("\n");
+  const pasteLines = docs[0].content.trim().split("\n");
   assert.equal(pasteLines.length, 2);
   assert.equal(Buffer.from(pasteLines[0].split("base64:")[1], "base64").toString(), "MYWG Hiddify");
   const link = new URL(pasteLines[1]);
@@ -168,13 +165,15 @@ test("/mywg private: conf code text + Hiddify document file; group refused no CF
   assert.equal(ep.device.endpoint_h2_v4, "162.159.198.2:443");
   assert.equal(hid.route.final, "MYWG Hiddify");
   assert.match(docs[0].caption, /PRIVATE KEY/);
-  assert.match(docs[0].content, /^\[Interface\]/);
-  assert.match(docs[0].content, /\[Interface\]/);
-  assert.match(docs[0].content, /Endpoint = engage\.cloudflareclient\.com:2408/);
-  // admin unlimited: /cfwg immediately after generates again, no cooldown
+  // /cfwg removed: redirects to MYWG, no Cloudflare call
+  const cfBefore = calls.filter((c) => c.kind === "cloudflare").length;
   const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/cfwg" } };
   await handleUpdate(wgcfMsg, env, fake);
-  assert.match(calls.at(-1).body.text, /<pre>/);
+  assert.match(calls.at(-1).body.text, /only MASQUE connects/);
+  assert.equal(calls.filter((c) => c.kind === "cloudflare").length, cfBefore);
+  // admin unlimited: /mywg immediately after generates again
+  await handleUpdate(priv, env, fake);
+  assert.ok(calls.filter((c) => c.kind === "cloudflare").length > cfBefore);
   // group refused
   _resetCooldowns();
   const before = calls.filter((c) => c.kind === "cloudflare").length;
@@ -184,35 +183,20 @@ test("/mywg private: conf code text + Hiddify document file; group refused no CF
   assert.match(calls.at(-1).body.text, /private chat/);
 });
 
-test("help + menu mention MYWG conf + MYWG Hiddify, aliases kept", async () => {
-  assert.match((await route("/help")).text, /\/mywg — conf \+ Hiddify paste \+ file/);
+test("help + menu MASQUE only, aliases kept", async () => {
+  assert.match((await route("/help")).text, /\/mywg — Hiddify MASQUE paste \+ file/);
   const buttons = mainMenu().inline_keyboard.flat();
   assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
   assert.match((await route("/masque")).text, /private chat/);
   assert.match((await route("/usque")).text, /private chat/);
 });
 
-test("/mywg partial failure: sends successful config text + error note, admin unlimited retry", async () => {
-  for (const opts of [{ failWarp: true }, { failMasque: true }]) {
-    _resetCooldowns();
-    const { calls, fake } = fakeAll(opts);
-    const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
-    assert.equal(await handleUpdate(priv, env, fake), true);
-    const docs = codeMsgs(calls);
-    const fileDocs = calls.filter((c) => c.kind === "document");
-    if (opts.failWarp) { assert.equal(docs.length, 1); assert.equal(fileDocs.length, 1); }
-    else { assert.equal(docs.length, 3); assert.equal(fileDocs.length, 0); }
-    assert.match(calls.at(-1).body.text, /couldn't be generated\/sent/);
-    // admin unlimited: immediate retry generates again
-    const cf = calls.filter((c) => c.kind === "cloudflare").length;
-    await handleUpdate(priv, env, fake);
-    assert.ok(calls.filter((c) => c.kind === "cloudflare").length > cf);
-  }
-  // both fail: single clear error, no documents
+test("/mywg failure: single clear error, no documents, admin retry", async () => {
   _resetCooldowns();
-  const { calls, fake } = fakeAll({ failMasque: true, failWarp: true });
+  const { calls, fake } = fakeAll({ failMasque: true });
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
   assert.equal(calls.filter((c) => c.kind === "document").length, 0);
+  assert.equal(codeMsgs(calls).length, 0);
   assert.match(calls.at(-1).body.text, /generation failed/);
 });

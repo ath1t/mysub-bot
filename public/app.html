@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MySub — Mini App</title>
-<meta name="description" content="Free MySub subscription links: all nodes, by country, and WARP.">
+<meta name="description" content="Free MySub subscription links: all nodes and by country.">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{
@@ -109,10 +109,6 @@
   <p class="note">Country is the GeoIP country of the node's ingress IP, not a guaranteed exit location.</p>
 </section>
 
-<section aria-labelledby="h-warp">
-  <h2 id="h-warp">WARP</h2>
-  <div id="warp"></div>
-</section>
 
 <footer>
   <a href="https://ath1t.is-a.dev/mysub/" id="site-link">ath1t.is-a.dev/mysub</a>
@@ -195,8 +191,6 @@ const subs = document.getElementById("subs");
   ["📦", "sing-box", "sing-box outbound config", "singbox.json"],
 ].forEach(([icon, title, desc, path]) => subs.appendChild(linkCard(icon, title, desc, path)));
 
-document.getElementById("warp").appendChild(
-  linkCard("🌀", "WARP", "Hiddify-specific WARP config", "warp.txt"));
 
 const COUNTRIES = [
   ["SG", "Singapore"], ["MM", "Myanmar"], ["TH", "Thailand"], ["JP", "Japan"],

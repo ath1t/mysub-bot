@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { validateServerField, getServerSettings, setServerSetting,
   resetServerSettings, recordIssuance, getIssuance } from "../lib/admin.js";
 import { handleUpdate, handleAdmin, serverEditorMessage } from "../lib/bot.js";
-import { buildProfile } from "../lib/wgcf.js";
 import { buildHiddifyMasqueConfig } from "../lib/usque.js";
 
 function fake() {
@@ -39,39 +38,29 @@ const cb=(data)=>({callback_query:{id:"q1",data,from:{id:111},
 const msg=(text)=>({message:{text,from:{id:111},chat:{id:9,type:"private"}}});
 
 test("validation strict",()=>{
-  assert.equal(validateServerField("customEndpoint","162.159.192.1:2408").ok,true);
+  assert.equal(validateServerField("customEndpoint","162.159.198.1:443").ok,true);
   assert.equal(validateServerField("customEndpoint","bad host:99999").ok,false);
   assert.equal(validateServerField("customEndpoint","evil.com:0").ok,false);
-  assert.equal(validateServerField("mtu","100").ok,false);
-  assert.equal(validateServerField("mtu","1400").value,1400);
-  assert.equal(validateServerField("dns","1.1.1.1, 8.8.8.8").ok,true);
-  assert.equal(validateServerField("dns","a b c d e").ok,false);
+  assert.equal(validateServerField("mtu","1400").ok,false); // WG field removed
+  assert.equal(validateServerField("endpointMode","freeport").ok,false);
+  assert.equal(validateServerField("endpointMode","custom").ok,true);
   assert.equal(validateServerField("portOverride","off").value,null);
   assert.equal(validateServerField("vhttp","h3").ok,true);
   assert.equal(validateServerField("vhttp","h9").ok,false);
 });
 
-test("settings apply to profile + hiddify, reset restores",async()=>{
+test("settings apply to hiddify, reset restores",async()=>{
   const {fetchImpl}=fake();
-  await setServerSetting(env,"mtu","1400",fetchImpl);
-  await setServerSetting(env,"dns","9.9.9.9",fetchImpl);
-  await setServerSetting(env,"allowedIps","v4",fetchImpl);
-  await setServerSetting(env,"keepalive","0",fetchImpl);
   await setServerSetting(env,"scanner","off",fetchImpl);
   await setServerSetting(env,"vhttp","h2",fetchImpl);
   const sv=await getServerSettings(env,fetchImpl);
-  const prof=buildProfile({privateKey:"k",v4:"172.16.0.2",v6:"2606:4700:110::2",
-    peerKey:"p",endpoint:"162.159.192.1:2408",reserved:[1,2,3]},sv);
-  assert.match(prof,/MTU = 1400/); assert.match(prof,/DNS = 9\.9\.9\.9/);
-  assert.match(prof,/AllowedIPs = 0\.0\.0\.0\/0\n/);
-  assert.match(prof,/PersistentKeepalive = 0/);
   const hid=buildHiddifyMasqueConfig({private_key:"k",endpoint_public_key:"p",
     ipv4:"172.16.0.2",ipv6:"2606:4700:110::2",endpoint_v4:"162.159.198.1",
     endpoint_v6:"2606:4700:103::",endpoint_h2_v4:"162.159.198.2",endpoint_h2_v6:"",id:"i"},
     "MYWG01AA",sv);
   assert.match(hid,/"vhttp": "h2"/); assert.match(hid,/"enabled": false/);
   await resetServerSettings(env,fetchImpl);
-  assert.equal((await getServerSettings(env,fetchImpl)).mtu,1280);
+  assert.equal((await getServerSettings(env,fetchImpl)).vhttp,"auto");
 });
 
 test("interactive: callback edits in place + toast, no new message",async()=>{
@@ -85,35 +74,36 @@ test("interactive: callback edits in place + toast, no new message",async()=>{
   const edit=tg.find(c=>c.method==="editMessageText");
   assert.match(edit.body.text,/Server editor/);
   assert.ok(edit.body.reply_markup.inline_keyboard.flat()
-    .some(b=>b.callback_data==="adm:srv:edit:mtu"));
+    .some(b=>b.callback_data==="adm:srv:edit:customEndpoint"));
 });
 
 test("editor text-input flow: prompt, invalid retry, save, cancel",async()=>{
   const {fetchImpl,tg}=fake();
-  await handleUpdate(cb("adm:srv:edit:mtu"),env,fetchImpl);
+  await handleUpdate(cb("adm:srv:edit:portOverride"),env,fetchImpl);
   assert.match(tg.at(-1).body.text,/Send the new value/);
-  await handleUpdate(msg("9999"),env,fetchImpl);
+  await handleUpdate(msg("99999"),env,fetchImpl);
   assert.match(tg.at(-1).body.text,/Invalid value/);
-  await handleUpdate(msg("1400"),env,fetchImpl);
+  await handleUpdate(msg("8443"),env,fetchImpl);
   assert.match(tg.at(-1).body.text,/Saved/);
-  assert.equal((await getServerSettings(env,fetchImpl)).mtu,1400);
-  await handleUpdate(cb("adm:srv:edit:dns"),env,fetchImpl);
+  assert.equal((await getServerSettings(env,fetchImpl)).portOverride,8443);
+  await handleUpdate(cb("adm:srv:edit:customEndpoint"),env,fetchImpl);
   await handleUpdate(msg("/cancel"),env,fetchImpl);
   assert.match(tg.at(-1).body.text,/cancelled/);
-  assert.equal((await getServerSettings(env,fetchImpl)).dns.includes("1.1.1.1"),true);
+  assert.equal((await getServerSettings(env,fetchImpl)).customEndpoint,"162.159.198.1:443");
 });
 
 test("per-key endpoint edit updates registry only",async()=>{
   const {fetchImpl,tg}=fake();
-  const id=await recordIssuance(env,{type:"cfwg",userId:111,endpoint:"162.159.192.1:2408"},fetchImpl);
+  const id=await recordIssuance(env,{type:"cfwg",userId:111,endpoint:"162.159.198.1:443"},fetchImpl);
   await handleAdmin({chatId:9,userId:111},env,fetchImpl,`adm:editend:${id}`,{messageId:42});
   assert.match(tg.at(-1).body.text,/Registry only/);
-  await handleUpdate(msg("162.159.193.5:500"),env,fetchImpl);
-  assert.equal((await getIssuance(env,id,fetchImpl)).endpoint,"162.159.193.5:500");
+  await handleUpdate(msg("162.159.198.5:8443"),env,fetchImpl);
+  assert.equal((await getIssuance(env,id,fetchImpl)).endpoint,"162.159.198.5:8443");
 });
 
 test("editor view max 2 buttons/row",()=>{
-  const m=serverEditorMessage({endpointMode:"freeport",customEndpoint:"engage.cloudflareclient.com:2408",
-    portOverride:null,dns:"1.1.1.1",mtu:1280,keepalive:25,allowedIps:"v4",scanner:true,vhttp:"auto"});
+  const m=serverEditorMessage({endpointMode:"fixed",customEndpoint:"162.159.198.1:443",
+    portOverride:null,scanner:true,vhttp:"auto"});
+  assert.ok(!/Freeport|Phone|Scan edges|DNS|MTU|Keepalive|AllowedIPs/.test(m.text+JSON.stringify(m.reply_markup)));
   assert.ok(m.reply_markup.inline_keyboard.every(r=>r.length<=2));
 });

@@ -133,17 +133,17 @@ test("settings view: toggle + default-expiry buttons flip state", async () => {
   const { fetchImpl, kv, sent } = fake();
   await handleAdmin(admin, env, fetchImpl, "adm:settings");
   let flat = sent.at(-1).reply_markup.inline_keyboard.flat();
-  for (const cb of ["adm:tog:global", "adm:tog:cfwg", "adm:tog:mywg",
-      "adm:tog:freeport", "adm:setexp:0", "adm:setexp:30"])
+  for (const cb of ["adm:tog:global", "adm:tog:mywg",
+      "adm:setexp:0", "adm:setexp:30"])
     assert.ok(flat.some((x) => x.callback_data === cb), cb);
   assert.match(sent.at(-1).text, /Settings/);
   assert.match(sent.at(-1).text, /Admin unlimited/);
 
-  await handleAdmin(admin, env, fetchImpl, "adm:tog:cfwg"); // on -> off
-  assert.equal(kv.get("mysub:svc:cfwg"), "off");
-  assert.match(sent.at(-1).text, /cfwg 🔴/);
-  await handleAdmin(admin, env, fetchImpl, "adm:tog:cfwg"); // off -> on
-  assert.equal(kv.get("mysub:svc:cfwg"), "on");
+  await handleAdmin(admin, env, fetchImpl, "adm:tog:mywg"); // on -> off
+  assert.equal(kv.get("mysub:svc:mywg"), "off");
+  assert.match(sent.at(-1).text, /mywg 🔴/);
+  await handleAdmin(admin, env, fetchImpl, "adm:tog:mywg"); // off -> on
+  assert.equal(kv.get("mysub:svc:mywg"), "on");
 
   await handleAdmin(admin, env, fetchImpl, "adm:setexp:7");
   assert.equal(kv.get("mysub:expiry:days"), "7");
