@@ -370,7 +370,7 @@ test("P1e invalid stored custom endpoint: generation refuses + device deleted", 
   hashes.set("mysub:server", { endpointMode: "custom", customEndpoint: "bad host:99999" });
   assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
   assert.equal(codeBlocks(sent).length, 1, "Amnezia copy still delivered");
-  assert.ok(codeBlocks(sent)[0].text.includes("[Interface]"));
+  assert.match(codeBlocks(sent)[0].text, /vpn:\/\/[A-Za-z0-9_-]+/);
   assert.equal(cfDeletes.length, 1);
   assert.match(cfDeletes[0], /masque-dev/);
   assert.match(sent.map((m) => m.text).join("\n"), /invalid custom endpoint/);

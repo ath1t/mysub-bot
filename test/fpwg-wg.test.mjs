@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateWgKeypair, buildWgConf, generateWgAccount } from "../lib/wgcf.js";
+import { generateWgKeypair, buildWgConf, generateWgAccount, buildAmneziaVpnLink, decodeAmneziaVpnLink } from "../lib/wgcf.js";
 import { validWgEdge, fetchFreeportWgEdge } from "../lib/freeport.js";
 import { handleUpdate } from "../lib/bot.js";
 import { generateKeyPairSync } from "node:crypto";
@@ -94,12 +94,36 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   const texts = calls.filter((c) => c.kind === "sendMessage").map((c) => c.body.text);
   assert.match(texts[0], /1\/2 FPWG Amnezia/);
   assert.ok(texts[0].includes("AmneziaVPN app"));
-  assert.ok(texts[0].includes("[Interface]"));
-  assert.ok(texts[0].includes("Endpoint = 162.159.192.84:1701"));
-  assert.ok(!texts[0].includes("Reserved ="), "no Reserved in FPWG Amnezia");
-  assert.match(texts[0], /Jc = \d+/); assert.match(texts[0], /H4 = 4/);
+  const link = texts[0].match(/vpn:\/\/[A-Za-z0-9_-]+/)[0];
+  const decoded = decodeAmneziaVpnLink(link);
+  assert.equal(decoded.description, "FPWG");
+  assert.equal(decoded.hostName, "162.159.192.84");
+  const inner = decoded.containers[0].awg.config;
+  assert.ok(inner.startsWith("[Interface]"));
+  assert.ok(inner.includes("Endpoint = 162.159.192.84:1701"));
+  assert.ok(!inner.includes("Reserved ="), "no Reserved in FPWG Amnezia");
+  assert.match(inner, /Jc = \d+/); assert.match(inner, /H4 = 4/);
+  assert.equal(JSON.parse(decoded.containers[0].awg.last_config).config, inner);
   assert.match(texts[1], /2\/2 FPWG Hiddify/);
   assert.ok(texts[1].includes("masque://"));
   assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
   assert.equal(texts.filter((t) => t.includes("<pre>")).length, 2, "exactly 2 copy blocks");
+});
+
+test("amnezia vpn:// link round-trip: qCompress JSON, auto-name, IP host", () => {
+  const { privateKey, publicKey } = generateWgKeypair();
+  const conf = buildWgConf({ privateKey, addressV4: "172.16.0.2",
+    peerPublicKey: publicKey, endpoint: "162.159.192.1:2408" });
+  const link = buildAmneziaVpnLink(conf, "MYWG01AA");
+  assert.match(link, /^vpn:\/\/[A-Za-z0-9_-]+$/);
+  const d = decodeAmneziaVpnLink(link);
+  assert.equal(d.description, "MYWG01AA");
+  assert.equal(d.defaultContainer, "amneziawg");
+  assert.equal(d.hostName, "162.159.192.1"); assert.equal(d.port, 2408);
+  assert.equal(d.dns1, "1.1.1.1"); assert.equal(d.dns2, "1.0.0.1");
+  assert.equal(d.containers[0].container, "amneziawg");
+  assert.equal(d.containers[0].awg.config, conf);
+  assert.match(d.containers[0].awg.Jc, /^\d+$/);
+  assert.equal(JSON.parse(d.containers[0].awg.last_config).Endpoint,
+    "162.159.192.1:2408");
 });

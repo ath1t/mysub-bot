@@ -132,14 +132,20 @@ test("/mywg private: exactly 2 copyable blocks (Amnezia + Hiddify), no documents
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
   assert.match(docs[0].caption, /1\/2 MYWG Amnezia/);
   assert.ok(docs[0].caption.includes("AmneziaVPN app"));
-  assert.ok(docs[0].content.startsWith("[Interface]\n"));
-  assert.match(docs[0].content, /Endpoint = engage\.cloudflareclient\.com:2408/);
-  assert.ok(!/^Reserved/m.test(docs[0].content), "no Reserved in MYWG Amnezia");
-  assert.match(docs[0].content, /^Jc = \d+$/m);
-  assert.match(docs[0].content, /^S1 = 0$/m);
-  assert.match(docs[0].content, /^H4 = 4$/m);
-  assert.match(docs[0].content, /AllowedIPs = 0\.0\.0\.0\/0/);
-  assert.ok(!docs[0].content.includes("::/0"));
+  assert.match(docs[0].content.trim(), /^vpn:\/\/[A-Za-z0-9_-]+$/);
+  const { decodeAmneziaVpnLink } = await import("../lib/wgcf.js");
+  const amz = decodeAmneziaVpnLink(docs[0].content.trim());
+  assert.equal(amz.description, "MYWG");
+  assert.equal(amz.hostName, "162.159.192.1");
+  const inner = amz.containers[0].awg.config;
+  assert.ok(inner.startsWith("[Interface]\n"));
+  assert.match(inner, /Endpoint = 162\.159\.192\.1:2408/);
+  assert.ok(!/^Reserved/m.test(inner), "no Reserved in MYWG Amnezia");
+  assert.match(inner, /^Jc = \d+$/m);
+  assert.match(inner, /^S1 = 0$/m);
+  assert.match(inner, /^H4 = 4$/m);
+  assert.match(inner, /AllowedIPs = 0\.0\.0\.0\/0/);
+  assert.ok(!inner.includes("::/0"));
   assert.match(docs[1].caption, /2\/2 MYWG Hiddify/);
   assert.ok(!JSON.stringify(calls).includes("wg://"), "no Shadowrocket");
   // paste block: subscription text, profile-title name + masque link
