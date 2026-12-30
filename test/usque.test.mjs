@@ -102,7 +102,12 @@ function fakeAll({ failMasque = false, failWarp = false } = {}) {
         ? { ok: true, status: 200, json: async () => REG }
         : { ok: true, status: 200, json: async () => ENROLLED };
     }
-    if (url.endsWith("/sendDocument")) calls.push({ kind: "document" });
+    if (url.endsWith("/sendDocument")) {
+      const f = opts.body.get("document");
+      calls.push({ kind: "document", filename: f.name, caption: opts.body.get("caption"),
+        content: await f.text() });
+      return { ok: true, json: async () => ({ ok: true }) };
+    }
     calls.push({ kind: url.split("/").pop(), body: JSON.parse(opts.body) });
     return { ok: true, json: async () => ({ ok: true }) };
   };
@@ -115,33 +120,34 @@ const codeMsgs = (calls) => calls.filter((c) => c.kind === "sendMessage" && c.bo
       .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") + "\n",
     len: c.body.text.length }));
 
-test("/mywg private: sends 2 copyable code texts, no documents; group refused no CF call; shared cooldown with /cfwg", async () => {
+test("/mywg private: conf code text + Hiddify document file; group refused no CF call; shared cooldown with /cfwg", async () => {
   const { calls, fake } = fakeAll();
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
-  assert.equal(calls.filter((c) => c.kind === "document").length, 0);
+  const fileDocs = calls.filter((c) => c.kind === "document");
+  assert.equal(fileDocs.length, 1);
+  assert.equal(fileDocs[0].filename, "MYWG Hiddify.json");
   const docs = codeMsgs(calls);
-  assert.equal(docs.length, 2);
+  assert.equal(docs.length, 1);
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
   assert.match(docs[0].caption, /1\/2 MYWG conf/);
-  assert.match(docs[1].caption, /2\/2 MYWG Hiddify \(v5\.5\.5\+\)/);
-  // MYWG Hiddify = warp endpoint JSON (mode masque), pure JSON object,
-  // no outbounds (link/outbound forms failed in SingboxParser on 5.9.15)
-  assert.ok(!docs[1].content.includes("secret-token"));
-  const hid = JSON.parse(docs[1].content);
-  assert.equal(hid.outbounds, undefined);
-  assert.equal(hid.endpoints.length, 1);
-  const ep = hid.endpoints[0];
-  assert.equal(ep.type, "warp");
+  assert.match(fileDocs[0].caption, /2\/2 MYWG Hiddify \(v5\.5\.5\+\)/);
+  // MYWG Hiddify file = original imported shape: masque outbound +
+  // profile-title header, scanner on. Paste variants failed on 5.9.15.
+  assert.ok(!fileDocs[0].content.includes("secret-token"));
+  assert.match(fileDocs[0].content, /^#profile-title: MYWG Hiddify\n/);
+  const hid = JSON.parse(fileDocs[0].content.split("\n").slice(1).join("\n"));
+  assert.equal(hid.outbounds.length, 1);
+  const ep = hid.outbounds[0];
+  assert.equal(ep.type, "masque");
   assert.equal(ep.tag, "MYWG Hiddify");
-  assert.equal(ep.mode, "masque");
-  assert.equal(ep.masque.vhttp, "auto");
+  assert.equal(ep.vhttp, "auto");
   assert.equal(ep.scanner.enabled, true);
-  assert.equal(ep.masque.device.id, "device-uuid");
-  assert.equal(Buffer.from(ep.masque.device.private_key, "base64").length, 121);
-  assert.equal(ep.masque.device.ipv4, "172.16.0.2");
-  assert.equal(ep.masque.device.endpoint_v4, "162.159.198.1:443");
-  assert.equal(ep.masque.device.endpoint_h2_v4, "162.159.198.2:443");
+  assert.equal(ep.device.id, "device-uuid");
+  assert.equal(Buffer.from(ep.device.private_key, "base64").length, 121);
+  assert.equal(ep.device.ipv4, "172.16.0.2");
+  assert.equal(ep.device.endpoint_v4, "162.159.198.1:443");
+  assert.equal(ep.device.endpoint_h2_v4, "162.159.198.2:443");
   assert.equal(hid.route.final, "MYWG Hiddify");
   assert.match(docs[0].caption, /PRIVATE KEY/);
   assert.match(docs[0].content, /^# MYWG conf\n/);
@@ -175,8 +181,9 @@ test("/mywg partial failure: sends successful config text + error note, cooldown
     const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
     assert.equal(await handleUpdate(priv, env, fake), true);
     const docs = codeMsgs(calls);
-    assert.deepEqual(docs.map((d) => d.caption.slice(0, 6)),
-      opts.failWarp ? ["📱 2/2"] : ["🔑 1/2"]);
+    const fileDocs = calls.filter((c) => c.kind === "document");
+    if (opts.failWarp) { assert.equal(docs.length, 0); assert.equal(fileDocs.length, 1); }
+    else { assert.equal(docs.length, 1); assert.equal(fileDocs.length, 0); }
     assert.match(calls.at(-1).body.text, /couldn't be generated\/sent/);
     // cooldown recorded once: immediate retry throttled, no new CF calls
     const cf = calls.filter((c) => c.kind === "cloudflare").length;

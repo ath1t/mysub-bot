@@ -40,21 +40,22 @@ datacenter IPs, in which case the bot replies with a retry message.
 ## /mywg — MYWG conf + MYWG Hiddify generator
 
 `/mywg` (aliases `/usque`, `/masque`, or the 🚀 MYWG menu button) sends
-**two copyable text messages** (tap each code block to copy) (the
+**MYWG conf as copyable text + MYWG Hiddify as a document file** (the
 WireGuard `.conf` is a separate fresh account from the MASQUE device —
 one device can't be both protocols):
 
-1. **MYWG conf** — WireGuard config (wgcf-style) for WireGuard /
-   Hiddify / sing-box.
-2. **MYWG Hiddify** — pure-JSON sing-box `warp` endpoint
-   (`mode: "masque"`, enrolled `masque.device`, `vhttp: "auto"`
-   HTTP/3 + HTTP/2 fallback, scanner on so it searches alternate
-   endpoints/ports when `162.159.198.2:443` is refused); copy only
-   the code block, paste via Hiddify Add profile → Clipboard;
-   requires **Hiddify v5.5.5+**. (Earlier masque-outbound JSON and
-   `masque://` link forms failed on-device in SingboxParser on
-   5.9.15.) MASQUE enrollment (usque-style ECDSA P-256) is internal;
-   access token dropped.
+1. **MYWG conf** — WireGuard config (wgcf-style) code block for
+   WireGuard / Hiddify / sing-box.
+2. **MYWG Hiddify** — `MYWG Hiddify.json` document: sing-box `masque`
+   outbound (enrolled device, `vhttp: "auto"` HTTP/3 + HTTP/2
+   fallback, scanner on so it searches alternate endpoints/ports when
+   `162.159.198.2:443` is refused); save/open the file and import into
+   Hiddify as a profile; requires **Hiddify v5.5.5+**. File delivery is
+   deliberate: this shape imported on-device (5.9.15) and reached
+   connect stage, while every Telegram copy-paste variant (outbound
+   JSON, warp-endpoint JSON, `masque://` link) failed in
+   SingboxParser. MASQUE enrollment (usque-style ECDSA P-256) is
+   internal; access token dropped.
 
 Private chat only; all configs contain private keys — never share them. Same per-user 60s cooldown as
 `/cfwg` (shared bucket, counts once per `/mywg`), keys generated per
