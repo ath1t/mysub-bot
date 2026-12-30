@@ -25,3 +25,9 @@ test("admin menu grouped, max 2/row", () => {
   assert.deepEqual(kb.flat().map((b) => b.callback_data),
     ["adm:list", "adm:stats", "adm:settings", "menu"]);
 });
+
+test("help is a 3-step flow; home states copy counts", () => {
+  assert.match(helpMessage().text, /1 · Generate/);
+  assert.match(helpMessage().text, /2 · Import/);
+  assert.match(startMessage().text, /MYWG: 1 copy · FPWG: 2 copies/);
+});

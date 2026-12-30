@@ -84,6 +84,9 @@ test("detail buttons + limit/unlimit/extend/expire-now callbacks", async () => {
   const id = await recordIssuance(env,
     { type: "mywg-conf", userId: 111, endpoint: "e", account: acct }, fetchImpl);
   await handleAdmin(admin, env, fetchImpl, `adm:view:${id}`);
+  assert.ok(sent.at(-1).reply_markup.inline_keyboard.flat()
+    .some((x) => x.callback_data === `adm:limits:${id}`), "limits submenu");
+  await handleAdmin(admin, env, fetchImpl, `adm:limits:${id}`);
   const flat = sent.at(-1).reply_markup.inline_keyboard.flat();
   for (const cb of [`adm:lim:${id}:1`, `adm:lim:${id}:7`, `adm:lim:${id}:30`,
       `adm:lim:${id}:90`, `adm:unlim:${id}`, `adm:ext:${id}`, `adm:expnow:${id}`])

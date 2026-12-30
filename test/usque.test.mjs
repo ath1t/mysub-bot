@@ -166,7 +166,7 @@ test("/mywg private: exactly 1 copyable paste, no documents; group refused; admi
 });
 
 test("help + menu MASQUE only, aliases kept", async () => {
-  assert.match((await route("/help")).text, /\/mywg — Hiddify MASQUE paste \(1 copy\)/);
+  assert.match((await route("/help")).text, /\/mywg — 1 copy for Hiddify/);
   const buttons = mainMenu().inline_keyboard.flat();
   assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
   assert.match((await route("/masque")).text, /private chat/);

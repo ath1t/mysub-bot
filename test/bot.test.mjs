@@ -12,7 +12,7 @@ test("links are raw + jsDelivr mirror", () => {
 });
 
 test("start/help/sub/country routes", async () => {
-  assert.match((await route("/start")).text, /Generate a key/);
+  assert.match((await route("/start")).text, /MASQUE keys/);
   assert.match((await route("/help")).text, /\/country SG/);
   const sub = await route("/sub");
   for (const p of ["sub/base64.txt", "top100.txt", "clash.yaml", "singbox.json"])
@@ -56,7 +56,7 @@ test("mini app web_app button + page", async () => {
   const app = flat.find((b) => b.web_app);
   assert.deepEqual(app.web_app, { url: MINI_APP_URL });
   assert.match(app.text, /Mini App/);
-  assert.match((await route("/app")).text, /Generate a key/);
+  assert.match((await route("/app")).text, /MASQUE keys/);
   const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
   for (const s of ["telegram-web-app.js", "Telegram.WebApp", "themeChanged",
     "HapticFeedback", "sub/manifest.json", "sub/base64.txt",
