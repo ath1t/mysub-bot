@@ -128,15 +128,16 @@ test("/mywg private: conf code text + Hiddify document file; group refused no CF
   assert.equal(fileDocs.length, 1);
   assert.equal(fileDocs[0].filename, "MYWG Hiddify.json");
   const docs = codeMsgs(calls);
-  assert.equal(docs.length, 3);
+  assert.equal(docs.length, 4);
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
-  assert.match(docs[0].caption, /1\/4 MYWG conf/);
-  assert.match(fileDocs[0].caption, /4\/4 MYWG Hiddify file/);
-  assert.match(docs[1].caption, /2\/4 MYWG Shadowrocket/);
+  assert.match(docs[0].caption, /1\/5 MYWG conf/);
+  assert.match(fileDocs[0].caption, /5\/5 MYWG Hiddify file/);
+  assert.match(docs[1].caption, /2\/5 MYWG Shadowrocket/);
   assert.match(docs[1].content, /^wg:\/\/162\.159\.192\.1:2408\?/);
-  assert.match(docs[2].caption, /3\/4 MYWG Hiddify/);
+  assert.match(docs[2].caption, /3\/5 .* AmneziaWG/);
+  assert.match(docs[3].caption, /4\/5 MYWG Hiddify/);
   // paste block: subscription text, profile-title name + masque link
-  const pasteLines = docs[2].content.trim().split("\n");
+  const pasteLines = docs[3].content.trim().split("\n");
   assert.equal(pasteLines.length, 2);
   assert.equal(Buffer.from(pasteLines[0].split("base64:")[1], "base64").toString(), "MYWG Hiddify");
   const link = new URL(pasteLines[1]);
@@ -200,7 +201,7 @@ test("/mywg partial failure: sends successful config text + error note, admin un
     const docs = codeMsgs(calls);
     const fileDocs = calls.filter((c) => c.kind === "document");
     if (opts.failWarp) { assert.equal(docs.length, 1); assert.equal(fileDocs.length, 1); }
-    else { assert.equal(docs.length, 2); assert.equal(fileDocs.length, 0); }
+    else { assert.equal(docs.length, 3); assert.equal(fileDocs.length, 0); }
     assert.match(calls.at(-1).body.text, /couldn't be generated\/sent/);
     // admin unlimited: immediate retry generates again
     const cf = calls.filter((c) => c.kind === "cloudflare").length;
