@@ -17,10 +17,24 @@ async function readBody(req) {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+// Forward EVERY env var lib/ reads — omitting ADMIN_IDS / Upstash here
+// silently disables admin panel, registry and durable rate limit.
+export function envFromProcess(p = process.env) {
+  return {
+    BOT_TOKEN: p.BOT_TOKEN,
+    WEBHOOK_SECRET: p.WEBHOOK_SECRET,
+    ADMIN_IDS: p.ADMIN_IDS,
+    UPSTASH_REDIS_REST_URL: p.UPSTASH_REDIS_REST_URL,
+    UPSTASH_REDIS_REST_TOKEN: p.UPSTASH_REDIS_REST_TOKEN,
+    KV_REST_API_URL: p.KV_REST_API_URL,
+    KV_REST_API_TOKEN: p.KV_REST_API_TOKEN,
+  };
+}
+
 export default async function handler(req, res) {
   if (req.method === "GET") return res.status(200).json({ ok: true, service: "mysub-bot" });
   if (req.method !== "POST") return res.status(405).json({ ok: false });
-  const env = { BOT_TOKEN: process.env.BOT_TOKEN, WEBHOOK_SECRET: process.env.WEBHOOK_SECRET };
+  const env = envFromProcess();
   if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET) return res.status(503).send("not configured");
   if (!secretMatches(req.headers["x-telegram-bot-api-secret-token"], env.WEBHOOK_SECRET))
     return res.status(401).send("unauthorized");
