@@ -136,6 +136,13 @@ test("/mywg private: sends config.json document; group refused no CF call; share
   assert.ok(!docs[2].content.includes(JSON.parse(docs[0].content).access_token));
   assert.match(ob.device.endpoint_v4, /:443$/);
   assert.match(ob.device.endpoint_public_key, /BEGIN PUBLIC KEY/);
+  // scanner on: pinned .1/.2:443 gets refused on some ISPs; scanner
+  // searches 162.159.198.0/24 + alternate ports and fails over
+  assert.deepEqual(ob.scanner, { enabled: true });
+  assert.equal(hid.route.final, "MYWG MASQUE");
+  assert.equal(ob.device.endpoint_h2_v4, "162.159.198.2:443");
+  assert.equal(ob.device.endpoint_v6, "[2606:4700:103::1]:443");
+  assert.equal(ob.device.endpoint_h2_v6, "[2606:4700:103::2]:443");
   assert.match(docs[1].caption, /PRIVATE KEY/);
   assert.match(docs[1].content, /\[Interface\]/);
   assert.match(docs[1].content, /Endpoint = engage\.cloudflareclient\.com:2408/);

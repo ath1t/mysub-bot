@@ -46,8 +46,10 @@ both protocols):
 2. `mysub-mywg.conf` — WireGuard config (wgcf-style) for WireGuard /
    Hiddify / sing-box.
 3. `mysub-mywg-hiddify.json` — Hiddify sing-box `masque` outbound
-   (`vhttp: auto`, HTTP/3 + HTTP/2 fallback) from the **same** enrolled
-   device as file 1; requires **Hiddify v5.5.5+**. Format per
+   (`vhttp: auto`, HTTP/3 + HTTP/2 fallback, `scanner.enabled` so it
+   searches alternate endpoints/ports when `162.159.198.2:443` is
+   refused) from the **same** enrolled device as file 1; requires
+   **Hiddify v5.5.5+**. Format per
    hiddify.com/core/features/protocols/warp-masque/.
 
 Private chat only; all files contain private keys and file 1 also
