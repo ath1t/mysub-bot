@@ -23,8 +23,8 @@ counts · `/help`
 `/cfwg` (alias `/wgcf`, or the 🔑 CFWG menu button) registers a **fresh free
 Cloudflare WARP account** (wgcf-style: `POST
 https://api.cloudflareclient.com/v0a5641/reg` with a locally generated
-X25519 public key) and sends back a WireGuard `mysub-cfwg.conf` document
-for WireGuard / Hiddify / sing-box. Private chat only — the file contains
+X25519 public key) and sends back the WireGuard conf as **copyable text** (tap the code
+block to copy, paste into WireGuard / Hiddify / sing-box). Private chat only — it contains
 a private key, so group requests are refused. The keypair is generated
 per request, sent only to the requesting user, and never logged or
 stored; the account token/device id are discarded, so there is no
@@ -36,26 +36,26 @@ datacenter IPs, in which case the bot replies with a retry message.
 ## /mywg — MYWG MASQUE + conf generator
 
 `/mywg` (aliases `/usque`, `/masque`, or the 🚀 MYWG menu button) sends
-**three documents** (MASQUE + Hiddify share one enrolled device; the
+**three copyable text messages** (tap each code block to copy) (MASQUE + Hiddify share one enrolled device; the
 WireGuard `.conf` is a separate fresh account — one device can't be
 both protocols):
 
-1. `mysub-mywg.json` — real **MASQUE** config (usque-style: placeholder
+1. **MASQUE json** — real MASQUE config (usque-style: placeholder
    registration, then ECDSA P-256 enrollment with `tunnel_type: masque`)
    for import into usque-app / usque CLI.
-2. `mysub-mywg.conf` — WireGuard config (wgcf-style) for WireGuard /
+2. **WireGuard conf** — WireGuard config (wgcf-style) for WireGuard /
    Hiddify / sing-box.
-3. `mysub-mywg-hiddify.json` — Hiddify sing-box `masque` outbound
+3. **Hiddify MASQUE json** — Hiddify sing-box `masque` outbound
    (`vhttp: auto`, HTTP/3 + HTTP/2 fallback, `scanner.enabled` so it
    searches alternate endpoints/ports when `162.159.198.2:443` is
-   refused) from the **same** enrolled device as file 1; requires
+   refused) from the **same** enrolled device as message 1; requires
    **Hiddify v5.5.5+**. Format per
    hiddify.com/core/features/protocols/warp-masque/.
 
-Private chat only; all files contain private keys and file 1 also
+Private chat only; all configs contain private keys and message 1 also
 an access token — never share them. Same per-user 60s cooldown as
 `/cfwg` (shared bucket, counts once per `/mywg`), keys generated per
-request, never logged or stored. Partial failure sends whichever file
+request, never logged or stored. Partial failure sends whichever config
 succeeded plus an error note. Uses Cloudflare's undocumented client API
 (same as Diniboy1123/usque and ViRb3/wgcf); may rate-limit datacenter
 IPs, in which case the bot replies with a retry message.

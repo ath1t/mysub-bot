@@ -94,17 +94,7 @@ function fakeTelegramAndCloudflare({ regOk = true } = {}) {
         ? { ok: true, status: 200, json: async () => REG_RESPONSE }
         : { ok: false, status: 500, json: async () => ({}) };
     }
-    if (url.endsWith("/sendDocument")) {
-      const form = opts.body;
-      calls.push({
-        kind: "document",
-        chatId: form.get("chat_id"),
-        filename: form.get("document").name,
-        caption: form.get("caption"),
-        conf: await form.get("document").text(),
-      });
-      return { ok: true, json: async () => ({ ok: true }) };
-    }
+    if (url.endsWith("/sendDocument")) calls.push({ kind: "document" });
     calls.push({ kind: url.split("/").pop(), body: JSON.parse(opts.body) });
     return { ok: true, json: async () => ({ ok: true }) };
   };
@@ -114,22 +104,24 @@ function fakeTelegramAndCloudflare({ regOk = true } = {}) {
 const env = { BOT_TOKEN: "TEST" };
 const privMsg = (id = 42) => ({ message: { chat: { id: 7, type: "private" }, from: { id }, text: "/cfwg" } });
 
-test("/cfwg private: sends conf document only to requester, key nowhere else", async () => {
+test("/cfwg private: sends copyable code text only to requester, no document, key nowhere else", async () => {
   const { calls, fake } = fakeTelegramAndCloudflare();
   assert.equal(await handleUpdate(privMsg(), env, fake), true);
-  const doc = calls.find((c) => c.kind === "document");
-  assert.ok(doc);
-  assert.equal(doc.chatId, "7");
-  assert.equal(doc.filename, "mysub-cfwg.conf");
-  assert.match(doc.caption, /CFWG/);
-  assert.match(doc.conf, /PrivateKey = [A-Za-z0-9+/]{43}=/);
-  assert.match(doc.caption, /PRIVATE KEY/);
-  const priv = doc.conf.match(/PrivateKey = (\S+)/)[1];
+  assert.equal(calls.filter((c) => c.kind === "document").length, 0);
+  const msgs = calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>"));
+  assert.equal(msgs.length, 1);
+  const { text, parse_mode, chat_id } = msgs[0].body;
+  assert.equal(parse_mode, "HTML"); assert.equal(chat_id, 7);
+  assert.ok(text.length < 4096, `message ${text.length} chars`);
+  assert.match(text, /CFWG conf — .*Tap code block to copy/);
+  assert.match(text, /PRIVATE KEY/);
+  const conf = text.match(/<pre>([\s\S]*)<\/pre>/)[1];
+  assert.match(conf, /\[Interface\]\nPrivateKey = [A-Za-z0-9+/]{43}=/);
+  const priv = conf.match(/PrivateKey = (\S+)/)[1];
   for (const c of calls) {
-    if (c.kind === "document") continue;
+    if (c === msgs[0]) continue;
     assert.ok(!JSON.stringify(c).includes(priv), `private key leaked in ${c.kind}`);
   }
-  assert.ok(calls.findIndex((c) => c.kind === "cloudflare") < calls.findIndex((c) => c.kind === "document"));
 });
 
 test("/cfwg group + callback in group: refused, no Cloudflare call", async () => {
@@ -146,7 +138,7 @@ test("/cfwg cooldown: second request throttled, no second registration", async (
   await handleUpdate(privMsg(), env, fake);
   await handleUpdate(privMsg(), env, fake);
   assert.equal(calls.filter((c) => c.kind === "cloudflare" && c.method === "POST").length, 1);
-  assert.equal(calls.filter((c) => c.kind === "document").length, 1);
+  assert.equal(calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>")).length, 1);
   assert.match(calls.at(-1).body.text, /wait \d+s/);
   // different user unaffected; cooldown math with injected clock
   assert.equal(checkCooldown("other", Date.now()), 0);
@@ -156,7 +148,7 @@ test("/cfwg cooldown: second request throttled, no second registration", async (
   assert.equal(checkCooldown("u", 1_061_000), 0);
 });
 
-test("/cfwg Cloudflare failure: generic error, no document", async () => {
+test("/cfwg Cloudflare failure: generic error, no config", async () => {
   const { calls, fake } = fakeTelegramAndCloudflare({ regOk: false });
   assert.equal(await handleUpdate(privMsg(), env, fake), true);
   assert.equal(calls.filter((c) => c.kind === "document").length, 0);
@@ -170,4 +162,13 @@ test("help + menu mention CFWG, aliases kept, route fallback", async () => {
   assert.ok(buttons.some((b) => b.callback_data === "warp" && /CFWG links/.test(b.text)));
   assert.match((await route("/cfwg")).text, /private chat/);
   assert.match((await route("/wgcf")).text, /private chat/); // alias
+});
+
+test("codeMessage escapes HTML, config round-trips", async () => {
+  const { codeMessage, escapeHtml } = await import("../lib/bot.js");
+  assert.equal(escapeHtml("<a>&</a>"), "&lt;a&gt;&amp;&lt;/a&gt;");
+  const m = codeMessage("label", "[Interface]\nPrivateKey = a<b>&c=\n");
+  assert.ok(m.startsWith("label\n<pre>"));
+  assert.ok(!m.includes("a<b>"));
+  assert.ok(m.length < 4096);
 });

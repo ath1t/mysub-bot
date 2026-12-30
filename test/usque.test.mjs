@@ -102,30 +102,32 @@ function fakeAll({ failMasque = false, failWarp = false } = {}) {
         ? { ok: true, status: 200, json: async () => REG }
         : { ok: true, status: 200, json: async () => ENROLLED };
     }
-    if (url.endsWith("/sendDocument")) {
-      calls.push({ kind: "document", filename: opts.body.get("document").name,
-        caption: opts.body.get("caption"), content: await opts.body.get("document").text() });
-      return { ok: true, json: async () => ({ ok: true }) };
-    }
+    if (url.endsWith("/sendDocument")) calls.push({ kind: "document" });
     calls.push({ kind: url.split("/").pop(), body: JSON.parse(opts.body) });
     return { ok: true, json: async () => ({ ok: true }) };
   };
   return { calls, fake };
 }
 const env = { BOT_TOKEN: "TEST" };
+const codeMsgs = (calls) => calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>"))
+  .map((c) => ({ caption: c.body.text.split("\n<pre>")[0],
+    content: c.body.text.match(/<pre>([\s\S]*)<\/pre>/)[1]
+      .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") + "\n",
+    len: c.body.text.length }));
 
-test("/mywg private: sends config.json document; group refused no CF call; shared cooldown with /cfwg", async () => {
+test("/mywg private: sends 3 copyable code texts, no documents; group refused no CF call; shared cooldown with /cfwg", async () => {
   const { calls, fake } = fakeAll();
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
-  const docs = calls.filter((c) => c.kind === "document");
-  assert.deepEqual(docs.map((d) => d.filename),
-    ["mysub-mywg.json", "mysub-mywg.conf", "mysub-mywg-hiddify.json"]);
+  assert.equal(calls.filter((c) => c.kind === "document").length, 0);
+  const docs = codeMsgs(calls);
+  assert.equal(docs.length, 3);
+  for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
   assert.match(docs[0].caption, /1\/3.*MASQUE/);
   assert.match(docs[0].caption, /PRIVATE KEY \+ ACCESS TOKEN/);
   assert.equal(JSON.parse(docs[0].content).id, "device-uuid");
   assert.match(docs[1].caption, /2\/3.*WireGuard/);
-  assert.match(docs[2].caption, /3\/3.*Hiddify \(v5\.5\.5\+/);
+  assert.match(docs[2].caption, /3\/3.*Hiddify.*v5\.5\.5+/);
   const hid = JSON.parse(docs[2].content.split("\n").slice(1).join("\n"));
   assert.match(docs[2].content, /^#profile-title: MYWG MASQUE/);
   const ob = hid.outbounds[0];
@@ -167,15 +169,15 @@ test("help + menu mention MYWG MASQUE, aliases kept", async () => {
   assert.match((await route("/usque")).text, /private chat/);
 });
 
-test("/mywg partial failure: sends successful doc + error note, cooldown once", async () => {
+test("/mywg partial failure: sends successful config text + error note, cooldown once", async () => {
   for (const opts of [{ failWarp: true }, { failMasque: true }]) {
     _resetCooldowns();
     const { calls, fake } = fakeAll(opts);
     const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
     assert.equal(await handleUpdate(priv, env, fake), true);
-    const docs = calls.filter((c) => c.kind === "document");
-    assert.deepEqual(docs.map((d) => d.filename),
-      opts.failWarp ? ["mysub-mywg.json", "mysub-mywg-hiddify.json"] : ["mysub-mywg.conf"]);
+    const docs = codeMsgs(calls);
+    assert.deepEqual(docs.map((d) => d.caption.slice(0, 6)),
+      opts.failWarp ? ["🚀 1/3", "📱 3/3"] : ["🔑 2/3"]);
     assert.match(calls.at(-1).body.text, /couldn't be generated\/sent/);
     // cooldown recorded once: immediate retry throttled, no new CF calls
     const cf = calls.filter((c) => c.kind === "cloudflare").length;
