@@ -83,7 +83,7 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
     return { ok: true, json: async () => ({ ok: true }) };
   };
   const env = { BOT_TOKEN: "t", WEBHOOK_SECRET: "s", ADMIN_IDS: "42" };
-  const msg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/fpwg" } };
+  const msg = { callback_query: { id: "1", data: "fpwg-now", from: { id: 42 }, message: { message_id: 5, chat: { id: 7, type: "private" } } } };
   assert.equal(await handleUpdate(msg, env, fake), true);
   const texts = calls.filter((c) => c.kind === "sendMessage").map((c) => c.body.text);
   assert.match(texts[0], /1\/2 FPWG WARP conf/);

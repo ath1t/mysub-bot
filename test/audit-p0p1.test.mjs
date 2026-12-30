@@ -264,7 +264,7 @@ test("P1b record failure: key withheld, CF device deleted, admin warned, no expi
 
 test("P1b FPWG partial record failure: failed copy deleted+withheld, other delivered", async () => {
   const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 1 }); // WG record fails
-  assert.equal(await handleUpdate(msg("/fpwg"), env, fetchImpl), true);
+  assert.equal(await handleUpdate({ callback_query: { id: "1", data: "fpwg-now", from: { id: 111 }, message: { message_id: 5, chat: { id: 111, type: "private" } } } }, env, fetchImpl), true); // /fpwg offers probe first
   assert.equal(codeBlocks(sent).length, 1); // MASQUE copy only
   assert.ok(codeBlocks(sent)[0].text.includes("masque://"));
   assert.equal(cfDeletes.length, 1);

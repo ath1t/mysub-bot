@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FPWG phone edge probe</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;padding:24px 18px;font-family:-apple-system,system-ui,sans-serif;
+background:var(--tg-theme-bg-color,#0b0f14);color:var(--tg-theme-text-color,#eef4f8);
+max-width:520px;margin-inline:auto;line-height:1.5}
+h1{font-size:22px;margin:0 0 6px}p{color:var(--tg-theme-hint-color,#8fa3b3)}
+#bar{font-family:ui-monospace,Menlo,monospace;font-size:20px;letter-spacing:2px;margin:22px 0 8px}
+#status{font-size:15px}button{font:inherit;font-weight:600;border:0;border-radius:12px;
+padding:13px 18px;width:100%;margin-top:18px;background:var(--tg-theme-button-color,#2ea6ff);
+color:var(--tg-theme-button-text-color,#fff)}button:disabled{opacity:.5}
+small{display:block;margin-top:14px;color:var(--tg-theme-hint-color,#8fa3b3)}
+</style></head><body>
+<h1>🛰 FPWG phone probe</h1>
+<p>Timing WARP edges from your phone (~15s), then FPWG keys are generated with the fastest edges for your network.</p>
+<div id="bar" aria-live="polite">░░░░░░░░░░ 0%</div>
+<div id="status">Ready.</div>
+<button id="go" type="button">▶ Start probe</button>
+<small>Fetch-timing only — not a real handshake. No keys or secrets leave this page.</small>
+<script>
+"use strict";
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+// Keep in sync with lib/probe.js PROBE_CANDIDATES.
+const CANDIDATES = [
+  ...[1,2].flatMap(n => [443,8443,4443].map(port =>
+    ({kind:"masque", addr:"162.159.198."+n, port}))),
+  ...["162.159.192.1","162.159.193.1","162.159.194.1","188.114.97.1"]
+    .flatMap(addr => [2408,500,1701,4500].map(port => ({kind:"wg", addr, port}))),
+];
+const bar = document.getElementById("bar"), status = document.getElementById("status"),
+      go = document.getElementById("go");
+function draw(done, total) {
+  const pct = Math.round(done / total * 100), filled = Math.round(pct / 10);
+  bar.textContent = "█".repeat(filled) + "░".repeat(10 - filled) + " " + pct + "%";
+}
+async function probeOne(c) {
+  const t0 = performance.now();
+  try {
+    await fetch("https://" + c.addr + ":" + c.port + "/", {
+      mode: "no-cors", cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    });
+  } catch (e) { /* refused/reset still timed: edge answered or ISP dropped it */ }
+  return { ...c, ms: Math.round(performance.now() - t0) };
+}
+go.addEventListener("click", async () => {
+  if (!tg || !tg.initData) {
+    status.textContent = "⚠️ Open this from the bot's Generate FPWG button.";
+    return;
+  }
+  go.disabled = true;
+  const results = [];
+  // Batches of 4: ~15s worst case, gentle on the radio.
+  for (let i = 0; i < CANDIDATES.length; i += 4) {
+    results.push(...await Promise.all(CANDIDATES.slice(i, i + 4).map(probeOne)));
+    draw(Math.min(i + 4, CANDIDATES.length), CANDIDATES.length);
+    status.textContent = "Probing edges… " + results.length + "/" + CANDIDATES.length;
+  }
+  status.textContent = "Sending results, generating FPWG…";
+  try {
+    const res = await fetch("/api/probe", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ initData: tg.initData, results }),
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    draw(1, 1);
+    status.textContent = "✅ Done — FPWG keys sent in chat.";
+    setTimeout(() => tg.close(), 900);
+  } catch (e) {
+    status.textContent = "⚠️ Probe failed (" + e.message + "). Use /fpwg → Generate now.";
+    go.disabled = false;
+  }
+});
+</script></body></html>

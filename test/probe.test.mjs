@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { pickPhoneEdges, verifyInitData, acceptProbe, getPhoneEdges,
+  PROBE_CANDIDATES } from "../lib/probe.js";
+import { handleUpdate, fpwgOfferMessage, mainMenu } from "../lib/bot.js";
+
+function initData(token, userId, authDate = Math.floor(Date.now() / 1000)) {
+  const params = new URLSearchParams({
+    auth_date: String(authDate),
+    query_id: "AAE",
+    user: JSON.stringify({ id: userId, first_name: "T" }),
+  });
+  const check = [...params.entries()].sort(([a], [b]) => a < b ? -1 : 1)
+    .map(([k, v]) => `${k}=${v}`).join("\n");
+  const secret = createHmac("sha256", "WebAppData").update(token).digest();
+  params.set("hash", createHmac("sha256", secret).update(check).digest("hex"));
+  return params.toString();
+}
+const results = [
+  { kind: "masque", addr: "162.159.198.1", port: 443, ms: 900 },
+  { kind: "masque", addr: "162.159.198.2", port: 8443, ms: 120 },
+  { kind: "wg", addr: "162.159.192.1", port: 2408, ms: 800 },
+  { kind: "wg", addr: "188.114.97.1", port: 4500, ms: 200 },
+  { kind: "wg", addr: "8.8.8.8", port: 2408, ms: 1 },        // poisoned: dropped
+  { kind: "masque", addr: "162.159.198.1", port: 443, ms: -5 }, // invalid ms
+];
+
+test("probe candidates all in WARP ranges", () => {
+  assert.equal(PROBE_CANDIDATES.length, 22);
+  assert.ok(pickPhoneEdges(PROBE_CANDIDATES.map((c) => ({ ...c, ms: 100 }))));
+});
+
+test("pickPhoneEdges: fastest valid, poisoned dropped", () => {
+  assert.deepEqual(pickPhoneEdges(results), {
+    masque: { h3: { addr: "162.159.198.2", port: 8443 },
+              h2: { addr: "162.159.198.2", port: 8443 } },
+    wg: { addr: "188.114.97.1", port: 4500 },
+  });
+  assert.equal(pickPhoneEdges([]), null);
+  assert.equal(pickPhoneEdges([{ kind: "wg", addr: "8.8.8.8", port: 1, ms: 1 }]), null);
+  assert.equal(pickPhoneEdges("nope"), null);
+});
+
+test("initData HMAC + freshness", () => {
+  assert.equal(verifyInitData(initData("tok", 42), "tok")?.id, 42);
+  assert.equal(verifyInitData(initData("tok", 42), "wrong"), null);
+  assert.equal(verifyInitData(initData("tok", 42, 1), "tok"), null); // stale
+  assert.equal(verifyInitData("garbage", "tok"), null);
+});
+
+test("acceptProbe: admin-only, stores edges", async () => {
+  const store = new Map();
+  const fakeRedis = async (url, opts) => {
+    const cmds = JSON.parse(opts.body);
+    return { ok: true, json: async () => cmds.map(([op, k, v]) => {
+      if (op === "SET") { store.set(k, v); return { result: "OK" }; }
+      return { result: store.get(k) ?? null };
+    }) };
+  };
+  const env = { BOT_TOKEN: "tok", ADMIN_IDS: "42",
+    UPSTASH_REDIS_REST_URL: "https://redis.example", UPSTASH_REDIS_REST_TOKEN: "x" };
+  const ok = await acceptProbe(env, { initData: initData("tok", 42), results }, fakeRedis);
+  assert.equal(ok.ok, true);
+  assert.equal(ok.edges.wg.addr, "188.114.97.1");
+  assert.deepEqual(await getPhoneEdges(env, 42, fakeRedis), ok.edges);
+  // stale stored edges -> null (Freeport fallback)
+  assert.equal(await getPhoneEdges(env, 42, fakeRedis, Date.now() + 11 * 60_000), null);
+  const denied = await acceptProbe(env, { initData: initData("tok", 7), results }, fakeRedis);
+  assert.deepEqual([denied.ok, denied.status], [false, 403]);
+  const bad = await acceptProbe(env, { initData: "x", results }, fakeRedis);
+  assert.deepEqual([bad.ok, bad.status], [false, 401]);
+});
+
+test("/fpwg offers probe + generate-now; home FPWG opens probe", async () => {
+  const offer = fpwgOfferMessage();
+  const flat = offer.reply_markup.inline_keyboard.flat();
+  assert.ok(flat.some((b) => b.web_app?.url.endsWith("/probe.html")));
+  assert.ok(flat.some((b) => b.callback_data === "fpwg-now"));
+  assert.ok(mainMenu().inline_keyboard.flat()
+    .some((b) => b.web_app?.url.endsWith("/probe.html")));
+  const calls = [];
+  const fake = async (url, opts) => {
+    calls.push(JSON.parse(opts.body));
+    return { ok: true, json: async () => ({ ok: true }) };
+  };
+  const env = { BOT_TOKEN: "t", WEBHOOK_SECRET: "s", ADMIN_IDS: "42" };
+  const msg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/fpwg" } };
+  assert.equal(await handleUpdate(msg, env, fake), true);
+  assert.match(calls.at(-1).text, /Probe edges from your phone/);
+});

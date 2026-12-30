@@ -7,7 +7,8 @@ test("home is uncrowded: MASQUE only, 3 primary actions + More, max 2/row", () =
   const kb = rows(mainMenu());
   assert.ok(kb.every((r) => r.length <= 2));
   assert.deepEqual(kb.flat().map((b) => b.callback_data),
-    ["mywg", "fpwg", "adm:list", "adm:home", "more"]);
+    ["mywg", undefined, "adm:list", "adm:home", "more"]); // FPWG = probe Mini App
+  assert.ok(kb.flat().some((b) => b.web_app?.url.endsWith("/probe.html")));
   assert.ok(startMessage().text.length < 120);
 });
 test("more/help/sub/country hierarchical with back nav, max 2/row", async () => {

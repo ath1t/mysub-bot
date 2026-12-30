@@ -196,7 +196,12 @@ delivered key cannot change; regenerate MYWG for a key using it.
 
 ## /fpwg — FPWG (WARP conf + Freeport best-edge MASQUE)
 
-`/fpwg` (or 🛰 Generate FPWG) is MYWG with the endpoint taken
+🛰 Generate FPWG opens the **phone edge probe** Mini App first
+(`public/probe.html`): fetch-timing of MASQUE/WG edge candidates
+from the phone (~15s, animated progress), signed `initData` POST to
+`/api/probe` (HMAC-verified, admin-only, WARP-range validated), then
+FPWG generates with phone-best edges. `/fpwg` offers probe +
+⚡ Generate now. Probe skipped/failed/stale (>10 min) → endpoint taken
 **directly, unmodified** from Freeport's public edge-board API
 (`freeport-edge-board.freeport-mhd.workers.dev/v1/edges?p=masque-h3`
 + `p=masque-h2`): best H3 edge seeds the MASQUE endpoint, best H2
@@ -205,7 +210,7 @@ MASQUE endpoints. Output: exactly **2 copyable blocks** (no files) —
 1/2 WARP WireGuard conf (separate fresh account,
 best `p=wireguard` edge verbatim, Reserved bytes, IPv4-only) +
 2/2 Hiddify MASQUE paste, each key named
-`FPWGxx`, same registry/expiry/admin. Note: WireGuard UDP may not
+`FPWGxx`, same registry/expiry/admin. Note: probe is fetch-timing, not a real handshake; WireGuard UDP may not
 connect on some ISPs; MASQUE is the proven path.
 
 Credit: Freeport (AGPL-3.0). No Freeport code is embedded or copied
