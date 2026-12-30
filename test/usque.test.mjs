@@ -115,27 +115,26 @@ const codeMsgs = (calls) => calls.filter((c) => c.kind === "sendMessage" && c.bo
       .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") + "\n",
     len: c.body.text.length }));
 
-test("/mywg private: sends 3 copyable code texts, no documents; group refused no CF call; shared cooldown with /cfwg", async () => {
+test("/mywg private: sends 2 copyable code texts, no documents; group refused no CF call; shared cooldown with /cfwg", async () => {
   const { calls, fake } = fakeAll();
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
   assert.equal(calls.filter((c) => c.kind === "document").length, 0);
   const docs = codeMsgs(calls);
-  assert.equal(docs.length, 3);
+  assert.equal(docs.length, 2);
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
-  assert.match(docs[0].caption, /1\/3.*MASQUE/);
-  assert.match(docs[0].caption, /PRIVATE KEY \+ ACCESS TOKEN/);
-  assert.equal(JSON.parse(docs[0].content).id, "device-uuid");
-  assert.match(docs[1].caption, /2\/3.*WireGuard/);
-  assert.match(docs[2].caption, /3\/3.*Hiddify.*v5\.5\.5+/);
-  const hid = JSON.parse(docs[2].content.split("\n").slice(1).join("\n"));
-  assert.match(docs[2].content, /^#profile-title: MYWG MASQUE/);
+  assert.match(docs[0].caption, /1\/2.*conf/);
+  assert.match(docs[1].caption, /2\/2.*Hiddify.*v5\.5\.5+/);
+  // pure JSON only: no comment/header lines (breaks SingboxParser paste)
+  assert.ok(!docs[1].content.includes("#"), "no # lines in hiddify block");
+  const hid = JSON.parse(docs[1].content);
+  assert.equal(typeof hid, "object"); assert.ok(!Array.isArray(hid));
   const ob = hid.outbounds[0];
   assert.equal(ob.type, "masque"); assert.equal(ob.vhttp, "auto");
-  assert.equal(ob.device.id, "device-uuid"); // same enrollment as doc 1
-  assert.equal(ob.device.private_key, JSON.parse(docs[0].content).private_key);
+  assert.equal(ob.device.id, "device-uuid");
+  assert.ok(ob.device.private_key);
   assert.equal(ob.device.access_token, undefined);
-  assert.ok(!docs[2].content.includes(JSON.parse(docs[0].content).access_token));
+  assert.ok(!docs[1].content.includes("secret-token")); // access token never sent
   assert.match(ob.device.endpoint_v4, /:443$/);
   assert.match(ob.device.endpoint_public_key, /BEGIN PUBLIC KEY/);
   // scanner on: pinned .1/.2:443 gets refused on some ISPs; scanner
@@ -145,9 +144,9 @@ test("/mywg private: sends 3 copyable code texts, no documents; group refused no
   assert.equal(ob.device.endpoint_h2_v4, "162.159.198.2:443");
   assert.equal(ob.device.endpoint_v6, "[2606:4700:103::1]:443");
   assert.equal(ob.device.endpoint_h2_v6, "[2606:4700:103::2]:443");
-  assert.match(docs[1].caption, /PRIVATE KEY/);
-  assert.match(docs[1].content, /\[Interface\]/);
-  assert.match(docs[1].content, /Endpoint = engage\.cloudflareclient\.com:2408/);
+  assert.match(docs[0].caption, /PRIVATE KEY/);
+  assert.match(docs[0].content, /\[Interface\]/);
+  assert.match(docs[0].content, /Endpoint = engage\.cloudflareclient\.com:2408/);
   // shared cooldown: /wgcf immediately after is throttled
   const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/cfwg" } };
   await handleUpdate(wgcfMsg, env, fake);
@@ -162,7 +161,7 @@ test("/mywg private: sends 3 copyable code texts, no documents; group refused no
 });
 
 test("help + menu mention MYWG MASQUE, aliases kept", async () => {
-  assert.match((await route("/help")).text, /\/mywg — MYWG: MASQUE/);
+  assert.match((await route("/help")).text, /\/mywg — MYWG: WireGuard/);
   const buttons = mainMenu().inline_keyboard.flat();
   assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
   assert.match((await route("/masque")).text, /private chat/);
@@ -177,7 +176,7 @@ test("/mywg partial failure: sends successful config text + error note, cooldown
     assert.equal(await handleUpdate(priv, env, fake), true);
     const docs = codeMsgs(calls);
     assert.deepEqual(docs.map((d) => d.caption.slice(0, 6)),
-      opts.failWarp ? ["🚀 1/3", "📱 3/3"] : ["🔑 2/3"]);
+      opts.failWarp ? ["📱 2/2"] : ["🔑 1/2"]);
     assert.match(calls.at(-1).body.text, /couldn't be generated\/sent/);
     // cooldown recorded once: immediate retry throttled, no new CF calls
     const cf = calls.filter((c) => c.kind === "cloudflare").length;
