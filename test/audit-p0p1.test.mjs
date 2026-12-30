@@ -244,7 +244,8 @@ test("P1b record-before-send: recorded first, caption expiry from record", async
   assert.match(codes[1].text, /2\/2 MYWG\d{2,}[A-Z]{2} Hiddify/);
   assert.notEqual(codes[0].text.match(/MYWG\d{2,}[A-Z]{2}/)[0],
     codes[1].text.match(/MYWG\d{2,}[A-Z]{2}/)[0], "separate registry names");
-  for (const c of codes) assert.match(c.text, /⏳ 30d/); // recorded expiry
+  assert.match(codes[1].text, /⏳ 30d/); // Hiddify recorded expiry; Amnezia shared key has none
+  assert.ok(!codes[0].text.includes("⏳"));
   assert.ok(events.indexOf("record") < events.indexOf("telegram-code"),
     `record must precede delivery: ${events}`);
   const name = codes[1].text.match(/MYWG\d{2,}[A-Z]{2}/)[0];
@@ -258,11 +259,9 @@ test("P1b MYWG record failure: failed copy withheld+deleted, other delivered", a
   assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
   assert.equal(codeBlocks(sent).length, 1); // Hiddify copy only, recorded
   assert.ok(codeBlocks(sent)[0].text.includes("masque://"));
-  assert.equal(cfDeletes.length, 1);
-  assert.match(cfDeletes[0], /wg-dev/);
+  assert.equal(cfDeletes.length, 0); // Amnezia shared key: no device to delete
   const text = sent.map((m) => m.text).join("\n");
   assert.match(text, /MYWG Amnezia NOT delivered:.*registry recording failed/);
-  assert.match(text, /device was <b>deleted<\/b>/);
   assert.match(text, /config above is ready/);
 });
 
@@ -271,8 +270,7 @@ test("P1b FPWG partial record failure: failed copy deleted+withheld, other deliv
   assert.equal(await handleUpdate({ callback_query: { id: "1", data: "fpwg-now", from: { id: 111 }, message: { message_id: 5, chat: { id: 111, type: "private" } } } }, env, fetchImpl), true); // /fpwg offers probe first
   assert.equal(codeBlocks(sent).length, 1); // MASQUE copy only
   assert.ok(codeBlocks(sent)[0].text.includes("masque://"));
-  assert.equal(cfDeletes.length, 1);
-  assert.match(cfDeletes[0], /wg-dev/);
+  assert.equal(cfDeletes.length, 0);
   const text = sent.map((m) => m.text).join("\n");
   assert.match(text, /FPWG Amnezia NOT delivered/);
   assert.match(text, /config above is ready/);

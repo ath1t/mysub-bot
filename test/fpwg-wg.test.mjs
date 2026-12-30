@@ -97,16 +97,8 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   const texts = calls.filter((c) => c.kind === "sendMessage").map((c) => c.body.text);
   assert.match(texts[0], /1\/2 FPWG Amnezia/);
   assert.ok(texts[0].includes("AmneziaVPN app"));
-  const link = texts[0].match(/vpn:\/\/[A-Za-z0-9_-]+/)[0];
-  const decoded = decodeAmneziaVpnLink(link);
-  assert.equal(decoded.description, "FPWG");
-  assert.equal(decoded.hostName, "162.159.192.84");
-  const inner = JSON.parse(decoded.containers[0].awg.last_config).config;
-  assert.ok(inner.startsWith("[Interface]"));
-  assert.ok(inner.includes("Endpoint = 162.159.192.84:1701"));
-  assert.ok(!inner.includes("Reserved ="), "no Reserved in FPWG Amnezia");
-  assert.match(inner, /Jc = \d+/); assert.match(inner, /H4 = 50462980/); // reserved [1,2,3] in H word
-  assert.equal(JSON.parse(decoded.containers[0].awg.last_config).config, inner);
+  assert.ok(texts[0].includes("/setamnezia"), "placeholder instructs setup");
+  assert.ok(texts[0].includes("Amnezia key not set"));
   assert.match(texts[1], /2\/2 FPWG Hiddify/);
   assert.ok(texts[1].includes("masque://"));
   assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
