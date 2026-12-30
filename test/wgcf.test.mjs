@@ -112,15 +112,16 @@ function fakeTelegramAndCloudflare({ regOk = true } = {}) {
 }
 
 const env = { BOT_TOKEN: "TEST" };
-const privMsg = (id = 42) => ({ message: { chat: { id: 7, type: "private" }, from: { id }, text: "/wgcf" } });
+const privMsg = (id = 42) => ({ message: { chat: { id: 7, type: "private" }, from: { id }, text: "/cfwg" } });
 
-test("/wgcf private: sends conf document only to requester, key nowhere else", async () => {
+test("/cfwg private: sends conf document only to requester, key nowhere else", async () => {
   const { calls, fake } = fakeTelegramAndCloudflare();
   assert.equal(await handleUpdate(privMsg(), env, fake), true);
   const doc = calls.find((c) => c.kind === "document");
   assert.ok(doc);
   assert.equal(doc.chatId, "7");
-  assert.equal(doc.filename, "mysub-warp.conf");
+  assert.equal(doc.filename, "mysub-cfwg.conf");
+  assert.match(doc.caption, /CFWG/);
   assert.match(doc.conf, /PrivateKey = [A-Za-z0-9+/]{43}=/);
   assert.match(doc.caption, /PRIVATE KEY/);
   const priv = doc.conf.match(/PrivateKey = (\S+)/)[1];
@@ -131,16 +132,16 @@ test("/wgcf private: sends conf document only to requester, key nowhere else", a
   assert.ok(calls.findIndex((c) => c.kind === "cloudflare") < calls.findIndex((c) => c.kind === "document"));
 });
 
-test("/wgcf group + callback in group: refused, no Cloudflare call", async () => {
+test("/cfwg group + callback in group: refused, no Cloudflare call", async () => {
   const { calls, fake } = fakeTelegramAndCloudflare();
-  const group = { message: { chat: { id: -100, type: "supergroup" }, from: { id: 42 }, text: "/wgcf" } };
+  const group = { message: { chat: { id: -100, type: "supergroup" }, from: { id: 42 }, text: "/cfwg" } };
   assert.equal(await handleUpdate(group, env, fake), true);
   assert.equal(calls.filter((c) => c.kind === "cloudflare").length, 0);
   assert.equal(calls.filter((c) => c.kind === "document").length, 0);
   assert.match(calls.find((c) => c.kind === "sendMessage").body.text, /private chat/);
 });
 
-test("/wgcf cooldown: second request throttled, no second registration", async () => {
+test("/cfwg cooldown: second request throttled, no second registration", async () => {
   const { calls, fake } = fakeTelegramAndCloudflare();
   await handleUpdate(privMsg(), env, fake);
   await handleUpdate(privMsg(), env, fake);
@@ -155,16 +156,18 @@ test("/wgcf cooldown: second request throttled, no second registration", async (
   assert.equal(checkCooldown("u", 1_061_000), 0);
 });
 
-test("/wgcf Cloudflare failure: generic error, no document", async () => {
+test("/cfwg Cloudflare failure: generic error, no document", async () => {
   const { calls, fake } = fakeTelegramAndCloudflare({ regOk: false });
   assert.equal(await handleUpdate(privMsg(), env, fake), true);
   assert.equal(calls.filter((c) => c.kind === "document").length, 0);
   assert.match(calls.at(-1).body.text, /generation failed/);
 });
 
-test("help + menu mention wgcf, route fallback", async () => {
-  assert.match((await route("/help")).text, /\/wgcf/);
-  const datas = mainMenu().inline_keyboard.flat().map((b) => b.callback_data);
-  assert.ok(datas.includes("wgcf") && datas.includes("warp"));
-  assert.match((await route("/wgcf")).text, /private chat/);
+test("help + menu mention CFWG, aliases kept, route fallback", async () => {
+  assert.match((await route("/help")).text, /\/cfwg — CFWG/);
+  const buttons = mainMenu().inline_keyboard.flat();
+  assert.ok(buttons.some((b) => b.callback_data === "cfwg" && /CFWG/.test(b.text)));
+  assert.ok(buttons.some((b) => b.callback_data === "warp" && /CFWG links/.test(b.text)));
+  assert.match((await route("/cfwg")).text, /private chat/);
+  assert.match((await route("/wgcf")).text, /private chat/); // alias
 });

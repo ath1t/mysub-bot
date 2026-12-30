@@ -2,9 +2,10 @@
 
 Public Telegram bot that hands out [MySub](https://ath1t.is-a.dev/mysub/)
 subscription links: all nodes, Top 100, Clash, sing-box, per-country, and
-WARP — each as a main (raw.githubusercontent.com) + mirror (jsDelivr) link.
-It also generates personal Cloudflare WARP WireGuard configs on request
-(`/wgcf` or `/usque`, wgcf-style). It never proxies traffic.
+CFWG — each as a main (raw.githubusercontent.com) + mirror (jsDelivr) link.
+It also generates personal WireGuard configs on request: **CFWG**
+(Cloudflare WARP WireGuard, `/cfwg`) and **MYWG** (MySub WireGuard,
+`/mywg`), wgcf-style. It never proxies traffic.
 
 Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 `lib/bot.js`). No Cloudflare.
@@ -12,33 +13,33 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 ## Commands
 
 `/start` menu · `/app` Mini App · `/sub` subscriptions ·
-`/country SG` (any 2-letter code) · `/warp` WARP links for Hiddify ·
-`/wgcf` generate a personal WARP WireGuard `.conf` ·
-`/usque` generate a personal WARP WireGuard `.conf` · `/stats` node
+`/country SG` (any 2-letter code) · `/warp` CFWG links for Hiddify ·
+`/cfwg` generate a CFWG `.conf` (alias `/wgcf`) ·
+`/mywg` generate a MYWG `.conf` (aliases `/usque`, `/masque`) · `/stats` node
 counts · `/help`
 
-## /wgcf — WARP config generator
+## /cfwg — CFWG config generator
 
-`/wgcf` (or the 🔑 Generate WARP menu button) registers a **fresh free
+`/cfwg` (alias `/wgcf`, or the 🔑 CFWG menu button) registers a **fresh free
 Cloudflare WARP account** (wgcf-style: `POST
 https://api.cloudflareclient.com/v0a5641/reg` with a locally generated
-X25519 public key) and sends back a WireGuard `mysub-warp.conf` document
+X25519 public key) and sends back a WireGuard `mysub-cfwg.conf` document
 for WireGuard / Hiddify / sing-box. Private chat only — the file contains
 a private key, so group requests are refused. The keypair is generated
 per request, sent only to the requesting user, and never logged or
 stored; the account token/device id are discarded, so there is no
-recovery — run `/wgcf` again for a fresh config. Per-user 60s cooldown
+recovery — run `/cfwg` again for a fresh config. Per-user 60s cooldown
 (best-effort, in-memory per serverless instance). This uses Cloudflare's
 undocumented client API (same as ViRb3/wgcf); it may rate-limit or refuse
 datacenter IPs, in which case the bot replies with a retry message.
 
-## /usque — WARP WireGuard config generator
+## /mywg — MYWG config generator
 
-`/usque` (alias `/masque`, or the 🚀 WARP conf menu button) registers a
-fresh free WARP account (wgcf-style, same as `/wgcf`) and sends back one
-document: `mysub-warp.conf`, a WireGuard config for WireGuard / Hiddify /
+`/mywg` (aliases `/usque`, `/masque`, or the 🚀 MYWG menu button) registers a
+fresh free account (wgcf-style, same as `/cfwg`) and sends back one
+document: `mysub-mywg.conf`, a WireGuard config for WireGuard / Hiddify /
 sing-box. Private chat only; the file contains a private key, never share
-it. Same per-user 60s cooldown as `/wgcf` (shared bucket), keys generated
+it. Same per-user 60s cooldown as `/cfwg` (shared bucket), keys generated
 per request, never logged or stored. Uses Cloudflare's undocumented
 client API (same as ViRb3/wgcf); may rate-limit datacenter IPs, in which
 case the bot replies with a retry message.
@@ -49,7 +50,7 @@ The bot menu's **🚀 Open Mini App** `web_app` button opens the main
 MySub site, <https://ath1t.is-a.dev/mysub/>, as the Telegram Mini App.
 `public/app.html` (<https://mysub-bot.vercel.app/app.html>) is kept as a
 fallback page: a lightweight mobile UI with subscription / country /
-WARP copy buttons and live stats from `sub/manifest.json`, following
+CFWG copy buttons and live stats from `sub/manifest.json`, following
 Telegram theme params with haptics; it also works as a plain web page
 outside Telegram. Optional BotFather polish: `/setmenubutton` pointing
 at <https://ath1t.is-a.dev/mysub/>.
@@ -86,7 +87,7 @@ at <https://ath1t.is-a.dev/mysub/>.
    ```
 
 5. Optional BotFather polish: `/setcommands` with
-   `sub`, `country`, `warp`, `wgcf`, `usque`, `stats`, `help`; `/setdescription`.
+   `sub`, `country`, `warp`, `cfwg`, `mywg`, `stats`, `help`; `/setdescription`.
 
 The webhook fails closed (503) until both env vars are set, and rejects
 requests without the matching `x-telegram-bot-api-secret-token` header.

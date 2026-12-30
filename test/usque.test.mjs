@@ -31,12 +31,13 @@ const env = { BOT_TOKEN: "test-token" };
 
 beforeEach(() => _resetCooldowns());
 
-test("/usque private: sends exactly one .conf document, no json; group refused; shared cooldown", async () => {
+test("/mywg private: sends exactly one .conf document, no json; group refused; shared cooldown", async () => {
   const { calls, fake } = fakeAll();
-  const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/usque" } };
+  const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
   const docs = calls.filter((c) => c.kind === "document");
-  assert.deepEqual(docs.map((d) => d.filename), ["mysub-warp.conf"]);
+  assert.deepEqual(docs.map((d) => d.filename), ["mysub-mywg.conf"]);
+  assert.match(docs[0].caption, /MYWG/);
   assert.match(docs[0].caption, /WireGuard/);
   assert.match(docs[0].caption, /PRIVATE KEY/);
   assert.match(docs[0].content, /\[Interface\]/);
@@ -44,20 +45,20 @@ test("/usque private: sends exactly one .conf document, no json; group refused; 
   const cf = calls.filter((c) => c.kind === "cloudflare");
   assert.ok(cf.length >= 1);
   assert.ok(cf.every((c) => !c.url.includes("v0a4471")));
-  const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/wgcf" } };
+  const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/cfwg" } };
   await handleUpdate(wgcfMsg, env, fake);
   assert.match(calls.at(-1).body.text, /wait \d+s/);
   _resetCooldowns();
   const before = calls.filter((c) => c.kind === "cloudflare").length;
-  const group = { message: { chat: { id: -100, type: "supergroup" }, from: { id: 43 }, text: "/usque" } };
+  const group = { message: { chat: { id: -100, type: "supergroup" }, from: { id: 43 }, text: "/mywg" } };
   assert.equal(await handleUpdate(group, env, fake), true);
   assert.equal(calls.filter((c) => c.kind === "cloudflare").length, before);
   assert.match(calls.at(-1).body.text, /private chat/);
 });
 
-test("/usque failure: no documents, clear retry note, cooldown once", async () => {
+test("/mywg failure: no documents, clear retry note, cooldown once", async () => {
   const { calls, fake } = fakeAll({ failWarp: true });
-  const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/usque" } };
+  const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
   assert.equal(calls.filter((c) => c.kind === "document").length, 0);
   assert.match(calls.at(-1).body.text, /generation failed/);
@@ -67,12 +68,14 @@ test("/usque failure: no documents, clear retry note, cooldown once", async () =
   assert.equal(calls.filter((c) => c.kind === "cloudflare").length, cf);
 });
 
-test("help + menu mention usque conf only", async () => {
+test("help + menu mention MYWG conf only, aliases kept", async () => {
   const help = (await route("/help")).text;
-  assert.match(help, /\/usque — generate a personal WARP WireGuard \.conf/);
+  assert.match(help, /\/mywg — MYWG/);
   assert.ok(!help.includes("config.json"));
   const buttons = mainMenu().inline_keyboard.flat();
-  assert.ok(buttons.some((b) => b.callback_data === "usque" && /WARP conf/.test(b.text)));
-  assert.ok(!buttons.some((b) => /MASQUE/.test(b.text)));
-  assert.match((await route("/masque")).text, /private chat/);
+  assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
+  assert.ok(!buttons.some((b) => /MASQUE|usque/i.test(b.text)));
+  assert.match((await route("/mywg")).text, /private chat/);
+  assert.match((await route("/usque")).text, /private chat/); // alias
+  assert.match((await route("/masque")).text, /private chat/); // alias
 });
