@@ -118,3 +118,10 @@ Health check: `GET /api/webhook` → `{"ok":true,"service":"mysub-bot"}`.
 npm test          # node --test, no dependencies
 npm run dev       # vercel dev (needs .env.local with the two vars)
 ```
+
+## Credits
+
+Best-edge WARP endpoint selection uses the freeport edge board
+(<https://freeport-edge-board.freeport-mhd.workers.dev/v1/edges>):
+returned endpoints are validated against Cloudflare WARP ranges,
+cached 15 minutes, with `engage.cloudflareclient.com:2408` fallback.
