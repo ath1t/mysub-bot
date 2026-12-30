@@ -141,10 +141,17 @@ type, timestamp, HMAC-hashed user ID, endpoint, status, expiry —
 active/terminated/expired, expiring ≤7d, registrations this hour),
 recent conf/keys list (`/keys` — each issuance has its own buttons:
 ℹ️ detail, 🛑 terminate with confirm step, 👤 ban / 🔓 unban its user,
-one by one), `/terminate <id>`, `/terminateall yes`, `/toggle
-global|cfwg|mywg|freeport on|off` (generator/endpoint services),
-`/setexpiry <days>` (0 = never, default 30, new issuances),
-rate-limit reset, unban-all.
+one by one). Detail view = **full per-key control**: ⏳ limit
+1/7/30/90 days, ♾️ unlimited (clears expiry), 🔄 extend +30d,
+🚫 expire now (confirm; deletes device, no reissue ban) — or commands
+`/limit <id> <days|unlimited>` and `/unlimit <id>`. `/admin` settings
+view shows default expiry, service toggles and limits with inline
+buttons: flip `global|cfwg|mywg|freeport` on/off, set default expiry
+never/7/30/90d. Also `/terminate <id>`, `/terminateall yes`, `/toggle
+global|cfwg|mywg|freeport on|off`, `/setexpiry <days>` (0 = never,
+default 30, new issuances), rate-limit reset, unban-all. Admin is
+never blocked by ban/cooldown/caps/toggles (generation unlimited);
+toggles/limits apply to non-admins only (bot is admin-only anyway).
 
 **Real expiry / terminate-delete:** to delete a device after its
 expiry (or on terminate), the Cloudflare account ID + access token
