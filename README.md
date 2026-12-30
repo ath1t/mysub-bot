@@ -42,14 +42,13 @@ one device can't be both protocols):
 
 1. **MYWG conf** — WireGuard config (wgcf-style) for WireGuard /
    Hiddify / sing-box.
-2. **MYWG Hiddify** — Hiddify sing-box `masque` outbound
-   (`vhttp: auto`, HTTP/3 + HTTP/2 fallback, `scanner.enabled` so it
+2. **MYWG Hiddify** — single-line `masque://` share link (ray2sing
+   form, `transport=auto` HTTP/3 + HTTP/2 fallback, scanner on so it
    searches alternate endpoints/ports when `162.159.198.2:443` is
-   refused), pure JSON (no comment/header lines — they break
-   Hiddify's paste-import parser); requires **Hiddify v5.5.5+**.
-   MASQUE enrollment (usque-style ECDSA P-256) is internal; only the
-   Hiddify config is sent. Format per
-   hiddify.com/core/features/protocols/warp-masque/.
+   refused); paste via Hiddify Add profile → Clipboard; requires
+   **Hiddify v5.5.5+**. (Pasted sing-box JSON failed on-device in
+   SingboxParser.) MASQUE enrollment (usque-style ECDSA P-256) is
+   internal; only the link is sent, access token dropped.
 
 Private chat only; all configs contain private keys — never share them. Same per-user 60s cooldown as
 `/cfwg` (shared bucket, counts once per `/mywg`), keys generated per
