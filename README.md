@@ -1,6 +1,6 @@
 # MySub Telegram Bot
 
-Public Telegram bot that hands out [MySub](https://ath1t.is-a.dev/mysub/)
+**Private, admin-only** Telegram bot (usable only by `ADMIN_IDS`; everyone else is silently ignored, fail-closed if unset; admin generation is unlimited — no cooldown/caps/ban/toggle limits) that hands out [MySub](https://ath1t.is-a.dev/mysub/)
 subscription links: all nodes, Top 100, Clash, sing-box, per-country, and
 CFWG — each as a main (raw.githubusercontent.com) + mirror (jsDelivr) link.
 It also generates personal configs on request: **CFWG** (Cloudflare WARP

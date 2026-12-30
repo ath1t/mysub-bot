@@ -101,7 +101,7 @@ function fakeTelegramAndCloudflare({ regOk = true } = {}) {
   return { calls, fake };
 }
 
-const env = { BOT_TOKEN: "TEST" };
+const env = { BOT_TOKEN: "TEST", ADMIN_IDS: "42,43" };
 const privMsg = (id = 42) => ({ message: { chat: { id: 7, type: "private" }, from: { id }, text: "/cfwg" } });
 
 test("/cfwg private: sends copyable code text only to requester, no document, key nowhere else", async () => {
@@ -133,13 +133,12 @@ test("/cfwg group + callback in group: refused, no Cloudflare call", async () =>
   assert.match(calls.find((c) => c.kind === "sendMessage").body.text, /private chat/);
 });
 
-test("/cfwg cooldown: second request throttled, no second registration", async () => {
+test("/cfwg admin unlimited: second request generates again, no cooldown", async () => {
   const { calls, fake } = fakeTelegramAndCloudflare();
   await handleUpdate(privMsg(), env, fake);
   await handleUpdate(privMsg(), env, fake);
-  assert.equal(calls.filter((c) => c.kind === "cloudflare" && c.method === "POST").length, 1);
-  assert.equal(calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>")).length, 1);
-  assert.match(calls.at(-1).body.text, /wait \d+s/);
+  assert.equal(calls.filter((c) => c.kind === "cloudflare" && c.method === "POST").length, 2);
+  assert.equal(calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>")).length, 2);
   // different user unaffected; cooldown math with injected clock
   assert.equal(checkCooldown("other", Date.now()), 0);
   _resetCooldowns();

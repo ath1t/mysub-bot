@@ -113,14 +113,14 @@ function fakeAll({ failMasque = false, failWarp = false } = {}) {
   };
   return { calls, fake };
 }
-const env = { BOT_TOKEN: "TEST" };
+const env = { BOT_TOKEN: "TEST", ADMIN_IDS: "42,43" };
 const codeMsgs = (calls) => calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>"))
   .map((c) => ({ caption: c.body.text.split("\n<pre>")[0],
     content: c.body.text.match(/<pre>([\s\S]*)<\/pre>/)[1]
       .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") + "\n",
     len: c.body.text.length }));
 
-test("/mywg private: conf code text + Hiddify document file; group refused no CF call; shared cooldown with /cfwg", async () => {
+test("/mywg private: conf code text + Hiddify document file; group refused no CF call; admin unlimited", async () => {
   const { calls, fake } = fakeAll();
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
@@ -153,10 +153,10 @@ test("/mywg private: conf code text + Hiddify document file; group refused no CF
   assert.match(docs[0].content, /^# MYWG conf\n/);
   assert.match(docs[0].content, /\[Interface\]/);
   assert.match(docs[0].content, /Endpoint = engage\.cloudflareclient\.com:2408/);
-  // shared cooldown: /wgcf immediately after is throttled
+  // admin unlimited: /cfwg immediately after generates again, no cooldown
   const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/cfwg" } };
   await handleUpdate(wgcfMsg, env, fake);
-  assert.match(calls.at(-1).body.text, /wait \d+s/);
+  assert.match(calls.at(-1).body.text, /<pre>/);
   // group refused
   _resetCooldowns();
   const before = calls.filter((c) => c.kind === "cloudflare").length;
@@ -174,7 +174,7 @@ test("help + menu mention MYWG conf + MYWG Hiddify, aliases kept", async () => {
   assert.match((await route("/usque")).text, /private chat/);
 });
 
-test("/mywg partial failure: sends successful config text + error note, cooldown once", async () => {
+test("/mywg partial failure: sends successful config text + error note, admin unlimited retry", async () => {
   for (const opts of [{ failWarp: true }, { failMasque: true }]) {
     _resetCooldowns();
     const { calls, fake } = fakeAll(opts);
@@ -185,11 +185,10 @@ test("/mywg partial failure: sends successful config text + error note, cooldown
     if (opts.failWarp) { assert.equal(docs.length, 0); assert.equal(fileDocs.length, 1); }
     else { assert.equal(docs.length, 1); assert.equal(fileDocs.length, 0); }
     assert.match(calls.at(-1).body.text, /couldn't be generated\/sent/);
-    // cooldown recorded once: immediate retry throttled, no new CF calls
+    // admin unlimited: immediate retry generates again
     const cf = calls.filter((c) => c.kind === "cloudflare").length;
     await handleUpdate(priv, env, fake);
-    assert.match(calls.at(-1).body.text, /wait \d+s/);
-    assert.equal(calls.filter((c) => c.kind === "cloudflare").length, cf);
+    assert.ok(calls.filter((c) => c.kind === "cloudflare").length > cf);
   }
   // both fail: single clear error, no documents
   _resetCooldowns();

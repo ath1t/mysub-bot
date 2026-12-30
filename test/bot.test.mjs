@@ -40,13 +40,13 @@ test("handleUpdate replies + answers callback, ignores non-text", async () => {
     calls.push([url, JSON.parse(opts.body)]);
     return { ok: true, json: async () => ({ ok: true }) };
   };
-  const env = { BOT_TOKEN: "TEST" };
-  assert.equal(await handleUpdate({ message: { chat: { id: 7 }, text: "/sub" } }, env, fake), true);
+  const env = { BOT_TOKEN: "TEST", ADMIN_IDS: "42,43" };
+  assert.equal(await handleUpdate({ message: { chat: { id: 7 }, from: { id: 42 }, text: "/sub" } }, env, fake), true);
   assert.equal(calls[0][1].chat_id, 7);
   assert.equal(await handleUpdate(
-    { callback_query: { id: "q1", data: "warp", message: { chat: { id: 7 } } } }, env, fake), true);
+    { callback_query: { id: "q1", data: "warp", from: { id: 42 }, message: { chat: { id: 7 } } } }, env, fake), true);
   assert.ok(calls.some(([u]) => u.endsWith("/answerCallbackQuery")));
-  assert.equal(await handleUpdate({ message: { chat: { id: 7 }, photo: [] } }, env, fake), false);
+  assert.equal(await handleUpdate({ message: { chat: { id: 7 }, from: { id: 42 }, photo: [] } }, env, fake), false);
 });
 
 test("mini app web_app button + page", async () => {
