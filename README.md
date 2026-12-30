@@ -3,8 +3,10 @@
 Public Telegram bot that hands out [MySub](https://ath1t.is-a.dev/mysub/)
 subscription links: all nodes, Top 100, Clash, sing-box, per-country, and
 WARP — each as a main (raw.githubusercontent.com) + mirror (jsDelivr) link.
-It also generates a personal Cloudflare WARP WireGuard config on request
-(`/wgcf`, wgcf-style registration). It never proxies traffic.
+It also generates personal Cloudflare WARP configs on request: WireGuard
+(`/wgcf`, wgcf-style) and MASQUE (`/usque`, usque-style, for
+[usque](https://github.com/Diniboy1123/usque) /
+[usque-app](https://github.com/GeorgeXie2333/usque-app)). It never proxies traffic.
 
 Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 `lib/bot.js`). No Cloudflare.
@@ -13,7 +15,8 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 
 `/start` menu · `/app` Mini App · `/sub` subscriptions ·
 `/country SG` (any 2-letter code) · `/warp` WARP links for Hiddify ·
-`/wgcf` generate a personal WARP WireGuard `.conf` · `/stats` node
+`/wgcf` generate a personal WARP WireGuard `.conf` ·
+`/usque` generate a WARP MASQUE `config.json` · `/stats` node
 counts · `/help`
 
 ## /wgcf — WARP config generator
@@ -29,6 +32,20 @@ stored; the account token/device id are discarded, so there is no
 recovery — run `/wgcf` again for a fresh config. Per-user 60s cooldown
 (best-effort, in-memory per serverless instance). This uses Cloudflare's
 undocumented client API (same as ViRb3/wgcf); it may rate-limit or refuse
+datacenter IPs, in which case the bot replies with a retry message.
+
+## /usque — WARP MASQUE config generator
+
+`/usque` (alias `/masque`, or the 🚀 Generate MASQUE menu button)
+registers a fresh free WARP account and enrolls an ECDSA P-256 key for
+MASQUE (usque-style: `POST https://api.cloudflareclient.com/v0a4471/reg`,
+then `PATCH /reg/{id}` with `key_type: secp256r1`,
+`tunnel_type: masque`), sending back `mysub-usque-config.json` — import
+it into usque-app or rename to `config.json` for the usque CLI. Private
+chat only; the file contains a private key **and access token**, never
+share it. Same per-user 60s cooldown as `/wgcf` (shared bucket), keys
+generated per request, never logged or stored. Uses Cloudflare's
+undocumented client API (same as usque/usque-app); may rate-limit
 datacenter IPs, in which case the bot replies with a retry message.
 
 ## Mini App
@@ -74,7 +91,7 @@ at <https://ath1t.is-a.dev/mysub/>.
    ```
 
 5. Optional BotFather polish: `/setcommands` with
-   `sub`, `country`, `warp`, `wgcf`, `stats`, `help`; `/setdescription`.
+   `sub`, `country`, `warp`, `wgcf`, `usque`, `stats`, `help`; `/setdescription`.
 
 The webhook fails closed (503) until both env vars are set, and rejects
 requests without the matching `x-telegram-bot-api-secret-token` header.
