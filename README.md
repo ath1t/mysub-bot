@@ -182,3 +182,18 @@ terminate is soft-only (registry revoke + reissue ban) — the panel
 warns. Issuances from before this feature have no retained
 credentials and stay soft-only. Risk accepted by owner: Redis +
 encryption-key leak together would expose retained account tokens.
+
+**Interactive UX + Server editor:** button navigation edits the same
+message in place (`editMessageText`, fallback to send), callback
+toasts confirm actions, generation shows a ⏳ loading state then ✅
+done (configs still arrive as new copyable/file messages), keys
+pagination/toggles/confirms update in place. Admin **Server editor**
+(Settings → 🖥 Server editor, or `/server`): endpoint mode
+(freeport best / fixed engage / custom host:port), custom endpoint,
+port override, DNS, MTU, PersistentKeepalive, AllowedIPs
+(IPv4 / IPv4+IPv6), Hiddify scanner on/off, vhttp auto/h3/h2 —
+buttons + validated text-input flow (send value as next message,
+`/cancel` aborts, invalid values retry), stored in Redis, applied to
+**new** CFWG/MYWG generation only, ♻️ reset-to-defaults included.
+Per-key ✏️ Edit endpoint updates the registry endpoint only — a
+delivered conf cannot change; regenerate for a conf using it.
