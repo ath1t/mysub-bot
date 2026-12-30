@@ -128,10 +128,25 @@ test("/mywg private: conf code text + Hiddify document file; group refused no CF
   assert.equal(fileDocs.length, 1);
   assert.equal(fileDocs[0].filename, "MYWG Hiddify.json");
   const docs = codeMsgs(calls);
-  assert.equal(docs.length, 1);
+  assert.equal(docs.length, 2);
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
-  assert.match(docs[0].caption, /1\/2 MYWG conf/);
-  assert.match(fileDocs[0].caption, /2\/2 MYWG Hiddify/);
+  assert.match(docs[0].caption, /1\/3 MYWG conf/);
+  assert.match(fileDocs[0].caption, /3\/3 MYWG Hiddify file/);
+  assert.match(docs[1].caption, /2\/3 MYWG Hiddify/);
+  // paste block: subscription text, profile-title name + masque link
+  const pasteLines = docs[1].content.trim().split("\n");
+  assert.equal(pasteLines.length, 2);
+  assert.equal(Buffer.from(pasteLines[0].split("base64:")[1], "base64").toString(), "MYWG Hiddify");
+  const link = new URL(pasteLines[1]);
+  assert.equal(link.protocol, "masque:");
+  assert.equal(decodeURIComponent(link.hash.slice(1)), "MYWG Hiddify");
+  assert.ok(link.searchParams.get("key"));
+  assert.ok(!link.searchParams.get("peer").includes("BEGIN"), "peer DER not PEM");
+  assert.equal(link.searchParams.get("addr"), "172.16.0.2");
+  assert.equal(link.searchParams.get("endpoint"), "162.159.198.1:443");
+  assert.equal(link.searchParams.get("cfdef"), "162.159.198.2:443");
+  assert.equal(link.searchParams.get("transport"), "auto");
+  assert.equal(link.searchParams.get("scanner"), "1");
   // MYWG Hiddify file = original imported shape: masque outbound +
   // profile-title header, scanner on. Paste variants failed on 5.9.15.
   assert.ok(!fileDocs[0].content.includes("secret-token"));
@@ -167,7 +182,7 @@ test("/mywg private: conf code text + Hiddify document file; group refused no CF
 });
 
 test("help + menu mention MYWG conf + MYWG Hiddify, aliases kept", async () => {
-  assert.match((await route("/help")).text, /\/mywg — conf \+ Hiddify file/);
+  assert.match((await route("/help")).text, /\/mywg — conf \+ Hiddify paste \+ file/);
   const buttons = mainMenu().inline_keyboard.flat();
   assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
   assert.match((await route("/masque")).text, /private chat/);
@@ -182,7 +197,7 @@ test("/mywg partial failure: sends successful config text + error note, admin un
     assert.equal(await handleUpdate(priv, env, fake), true);
     const docs = codeMsgs(calls);
     const fileDocs = calls.filter((c) => c.kind === "document");
-    if (opts.failWarp) { assert.equal(docs.length, 0); assert.equal(fileDocs.length, 1); }
+    if (opts.failWarp) { assert.equal(docs.length, 1); assert.equal(fileDocs.length, 1); }
     else { assert.equal(docs.length, 1); assert.equal(fileDocs.length, 0); }
     assert.match(calls.at(-1).body.text, /couldn't be generated\/sent/);
     // admin unlimited: immediate retry generates again
