@@ -135,7 +135,15 @@ Admin-only (Telegram user IDs in `ADMIN_IDS`, fail-closed when unset;
 non-admins get the generic reply, no hint). Send `/myid` to the bot to
 get your ID, set `ADMIN_IDS` in Vercel Production env, redeploy.
 
-Every CFWG/MYWG issuance is recorded in Upstash Redis: random ID,
+Every CFWG/MYWG issuance gets a **unique name** — `MYWG01AA`,
+`CFWG01AB` (`<TYPE><seq ≥2 digits, grows past 99><2 random letters>`,
+per-type Redis counter, MYWG conf + Hiddify share the MYWG counter).
+The name is in the generation caption, conf comment (`# MYWG01AA`),
+Hiddify profile-title/tag/filename (`MYWG01AA.json`), `/keys`
+list/detail, and commands accept name or ID: `/keys MYWG01AA`,
+`/terminate MYWG01AA`, `/limit MYWG01AA 7`, `/unlimit MYWG01AA`.
+Pre-naming issuances are backfilled on `/keys` list. Every issuance
+is recorded in Upstash Redis: name, random ID,
 type, timestamp, HMAC-hashed user ID, endpoint, status, expiry —
 **never** private keys. Panel: stats (today/total,
 active/terminated/expired, expiring ≤7d, registrations this hour),
@@ -144,10 +152,10 @@ recent conf/keys list (`/keys` — each issuance has its own buttons:
 one by one). Detail view = **full per-key control**: ⏳ limit
 1/7/30/90 days, ♾️ unlimited (clears expiry), 🔄 extend +30d,
 🚫 expire now (confirm; deletes device, no reissue ban) — or commands
-`/limit <id> <days|unlimited>` and `/unlimit <id>`. `/admin` settings
+`/limit <name|id> <days|unlimited>` and `/unlimit <name|id>`. `/admin` settings
 view shows default expiry, service toggles and limits with inline
 buttons: flip `global|cfwg|mywg|freeport` on/off, set default expiry
-never/7/30/90d. Also `/terminate <id>`, `/terminateall yes`, `/toggle
+never/7/30/90d. Also `/terminate <name|id>`, `/terminateall yes`, `/toggle
 global|cfwg|mywg|freeport on|off`, `/setexpiry <days>` (0 = never,
 default 30, new issuances), rate-limit reset, unban-all. Admin is
 never blocked by ban/cooldown/caps/toggles (generation unlimited);
