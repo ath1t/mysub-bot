@@ -180,9 +180,7 @@ delivered key cannot change; regenerate MYWG for a key using it.
 edge the HTTP/2 fallback, verbatim addr:port. API down → default
 MASQUE endpoints. Output named `FPWGxx`, same registry/expiry/admin.
 
-Credit: [Freeport](https://github.com/mhammaddawudi/freeport) by
-mhammaddawudi, AGPL-3.0. No Freeport code is embedded or copied in
-this bot — only its public API is fetched, so AGPL copyleft does not
-attach to this codebase; upstream is credited here and in the bot
-caption. If Freeport code were ever embedded, the combined work
-would need AGPL-3.0 licensing + source offer.
+Credit: Freeport (AGPL-3.0). No Freeport code is embedded or copied
+in this bot — only its public API is fetched, so AGPL copyleft does
+not attach to this codebase. If Freeport code were ever embedded,
+the combined work would need AGPL-3.0 licensing + source offer.
