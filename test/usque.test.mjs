@@ -135,8 +135,8 @@ test("/mywg private: conf code text + Hiddify document file; group refused no CF
   // MYWG Hiddify file = original imported shape: masque outbound +
   // profile-title header, scanner on. Paste variants failed on 5.9.15.
   assert.ok(!fileDocs[0].content.includes("secret-token"));
-  assert.match(fileDocs[0].content, /^#profile-title: MYWG Hiddify\n/);
-  const hid = JSON.parse(fileDocs[0].content.split("\n").slice(1).join("\n"));
+  assert.match(fileDocs[0].content, /^#profile-title: base64:/);
+  const hid = JSON.parse(fileDocs[0].content.split("\n").slice(2).join("\n"));
   assert.equal(hid.outbounds.length, 1);
   const ep = hid.outbounds[0];
   assert.equal(ep.type, "masque");

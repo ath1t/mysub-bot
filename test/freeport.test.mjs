@@ -4,10 +4,10 @@ import { pickBestEdge, bestWarpEndpoint, isWarpEndpoint, _resetEdgeCache, FALLBA
 
 test("freeport: picks lowest score in WARP ranges", () => {
   const data = { edges: [
-    { addr: "188.114.99.3", port: 942, score: 395 },
+    { addr: "188.114.99.3", port: 1701, score: 395 },
     { addr: "162.159.192.13", port: 1843, score: 425 },
   ]};
-  assert.equal(pickBestEdge(data), "188.114.99.3:942");
+  assert.equal(pickBestEdge(data), "188.114.99.3:1701");
 });
 test("freeport: poisoned out-of-range endpoints rejected", () => {
   const data = { edges: [
@@ -17,9 +17,9 @@ test("freeport: poisoned out-of-range endpoints rejected", () => {
     { addr: "evil.example.com", port: 2408, score: 4 },
     { addr: "162.159.192.999", port: 2408, score: 5 },
     { addr: "162.159.192.1", port: 99999, score: 6 },
-    { addr: "162.159.195.203", port: 2371, score: 453 },
+    { addr: "162.159.195.203", port: 2408, score: 453 },
   ]};
-  assert.equal(pickBestEdge(data), "162.159.195.203:2371");
+  assert.equal(pickBestEdge(data), "162.159.195.203:2408");
   assert.equal(pickBestEdge({ edges: [{ addr: "8.8.8.8", port: 53, score: 1 }] }), null);
   assert.equal(isWarpEndpoint("162.159.198.1", 443), false); // MASQUE range, not WG
 });

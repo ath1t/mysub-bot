@@ -121,8 +121,8 @@ test("Hiddify config carries unique name in title/tag/route", () => {
     endpoint_v6: "2606:4700:103::", endpoint_h2_v4: "162.159.198.2",
     endpoint_h2_v6: "", id: "device-uuid" };
   const out = buildHiddifyMasqueConfig(cfg, "MYWG02AB");
-  assert.match(out, /^#profile-title: MYWG02AB\n/);
-  const body = JSON.parse(out.split("\n").slice(1).join("\n"));
+  assert.match(out, /^#profile-title: base64:TVlXRzAyQUI=\n#content-disposition: attachment; filename="MYWG02AB\.json"\n/);
+  const body = JSON.parse(out.split("\n").slice(2).join("\n"));
   assert.equal(body.outbounds[0].tag, "MYWG02AB");
   assert.equal(body.route.final, "MYWG02AB");
 });
