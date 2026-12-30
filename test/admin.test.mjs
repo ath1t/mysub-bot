@@ -31,6 +31,7 @@ function fakeRedis() {
         .flatMap(([k, v]) => [k, String(v)]);
       else if (op === "SADD") { if (!sets.has(a[0])) sets.set(a[0], new Set());
         sets.get(a[0]).add(a[1]); result = 1; }
+      else if (op === "SREM") { result = sets.get(a[0])?.delete(a[1]) ? 1 : 0; }
       else if (op === "SISMEMBER") result = sets.get(a[0])?.has(a[1]) ? 1 : 0;
       else if (op === "SCARD") result = sets.get(a[0])?.size || 0;
       else if (op === "KEYS") result = [...kv.keys()].filter((k) => k.startsWith("mysub:reg:"));
@@ -86,4 +87,64 @@ test("admin panel renders stats for admin", async () => {
   assert.equal(await handleAdmin({ chatId: 1, userId: 111 }, env, fetchImpl, "/admin"), true);
   assert.match(fakeRedis.sent.at(-1).text, /Admin panel/);
   assert.match(fakeRedis.sent.at(-1).text, /cannot remotely kill/);
+});
+
+test("one-by-one: /keys buttons, confirm, terminate one leaves others", async () => {
+  const { fetchImpl, kv } = fakeRedis();
+  const a = await recordIssuance(env, { type: "cfwg", userId: 555, endpoint: "162.159.192.1:2408" }, fetchImpl, 1000);
+  const b = await recordIssuance(env, { type: "mywg-conf", userId: 777, endpoint: "162.159.193.2:2408" }, fetchImpl, 2000);
+  const admin = { chatId: 1, userId: 111 };
+
+  assert.equal(await handleAdmin(admin, env, fetchImpl, "/keys"), true);
+  const list = fakeRedis.sent.at(-1);
+  const flat = list.reply_markup.inline_keyboard.flat();
+  for (const id of [a, b]) {
+    assert.ok(flat.some((x) => x.callback_data === `adm:view:${id}`), `view ${id}`);
+    assert.ok(flat.some((x) => x.callback_data === `adm:term:${id}`), `term ${id}`);
+    assert.ok(flat.some((x) => x.callback_data === `adm:ban:${id}`), `ban ${id}`);
+  }
+  assert.ok(flat.every((x) => Buffer.byteLength(x.callback_data) <= 64));
+
+  // Detail view
+  await handleAdmin(admin, env, fetchImpl, `adm:view:${a}`);
+  assert.match(fakeRedis.sent.at(-1).text, /Issuance/);
+  assert.match(fakeRedis.sent.at(-1).text, /162\.159\.192\.1:2408/);
+  assert.match(fakeRedis.sent.at(-1).text, /active/);
+
+  // Confirm step must not terminate yet
+  await handleAdmin(admin, env, fetchImpl, `adm:term:${a}`);
+  assert.match(fakeRedis.sent.at(-1).text, /Terminate/);
+  assert.ok(fakeRedis.sent.at(-1).reply_markup.inline_keyboard.flat()
+    .some((x) => x.callback_data === `adm:termok:${a}`));
+  assert.equal(JSON.parse(kv.get(`mysub:iss:${a}`)).status, "active");
+
+  // Confirmed: only a terminated, b untouched, a's user banned, b's not
+  await handleAdmin(admin, env, fetchImpl, `adm:termok:${a}`);
+  assert.equal(JSON.parse(kv.get(`mysub:iss:${a}`)).status, "terminated");
+  assert.equal(JSON.parse(kv.get(`mysub:iss:${b}`)).status, "active");
+  assert.equal((await generationGate(env, "cfwg", 555, fetchImpl)).reason, "banned");
+  assert.equal((await generationGate(env, "cfwg", 777, fetchImpl)).ok, true);
+
+  // Non-admin callback: gated, no state change
+  assert.equal(await handleAdmin({ chatId: 1, userId: 999 }, env, fetchImpl, `adm:termok:${b}`), null);
+  assert.equal(JSON.parse(kv.get(`mysub:iss:${b}`)).status, "active");
+});
+
+test("one-by-one: ban/unban user without changing issuance status", async () => {
+  const { fetchImpl, kv } = fakeRedis();
+  const id = await recordIssuance(env, { type: "cfwg", userId: 888, endpoint: "e:2408" }, fetchImpl);
+  const admin = { chatId: 1, userId: 111 };
+  await handleAdmin(admin, env, fetchImpl, `adm:ban:${id}`);
+  assert.equal((await generationGate(env, "cfwg", 888, fetchImpl)).reason, "banned");
+  assert.equal(JSON.parse(kv.get(`mysub:iss:${id}`)).status, "active");
+  // List now offers Unban for that row
+  await handleAdmin(admin, env, fetchImpl, "/keys");
+  assert.ok(fakeRedis.sent.at(-1).reply_markup.inline_keyboard.flat()
+    .some((x) => x.callback_data === `adm:uban:${id}`));
+  await handleAdmin(admin, env, fetchImpl, `adm:uban:${id}`);
+  assert.equal((await generationGate(env, "cfwg", 888, fetchImpl)).ok, true);
+  assert.equal(JSON.parse(kv.get(`mysub:iss:${id}`)).status, "active");
+  // Malformed callback id: no crash, no panel action
+  assert.equal(await handleAdmin(admin, env, fetchImpl, "adm:termok:zzzz"), true);
+  assert.equal(JSON.parse(kv.get(`mysub:iss:${id}`)).status, "active");
 });

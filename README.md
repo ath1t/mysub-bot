@@ -138,8 +138,10 @@ get your ID, set `ADMIN_IDS` in Vercel Production env, redeploy.
 Every CFWG/MYWG issuance is recorded in Upstash Redis: random ID,
 type, timestamp, HMAC-hashed user ID, endpoint, status — **never**
 private keys or Cloudflare tokens. Panel: stats (today/total,
-active/terminated, registrations this hour), recent conf/keys list,
-`/terminate <id>`, `/terminateall yes`, `/toggle
+active/terminated, registrations this hour), recent conf/keys list
+(`/keys` — each issuance has its own buttons: ℹ️ detail,
+🛑 terminate with confirm step, 👤 ban / 🔓 unban its user, one by
+one), `/terminate <id>`, `/terminateall yes`, `/toggle
 global|cfwg|mywg|freeport on|off` (generator/endpoint services),
 rate-limit reset, unban-all.
 
