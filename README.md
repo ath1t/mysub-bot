@@ -177,8 +177,13 @@ Issuances from before this feature have no retained credentials and
 stay soft-only. Risk accepted by owner: Redis +
 encryption-key leak together would expose retained account tokens.
 
-**Interactive UX + Server editor:** button navigation edits the same
-message in place (`editMessageText`, fallback to send), callback
+**One-tab interactive UX + Server editor:** ONE tab message per chat
+(id persisted in Redis) — home/keys/admin/settings/help/probe prompt
+and text commands (`/start`, `/keys`, `/admin`…) all edit that same
+message in place, never a new menu message. Generation loading/done
+frames live in the tab; the copy block is the only separate message
+(tap-copy), with ‹ Back to tab (homes the tab, removes the copy).
+Callback
 toasts confirm actions, keys pagination/toggles/confirms update in
 place. **Animated buttons** (Telegram-native: inline buttons can't
 run CSS, so motion is live state change) — semantic colored styles

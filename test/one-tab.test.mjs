@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleUpdate } from "../lib/bot.js";
+
+// Fake Telegram + Upstash: tab id persists in fake Redis.
+function harness() {
+  const calls = []; const kv = new Map();
+  const fetchImpl = async (url, opts = {}) => {
+    const body = JSON.parse(opts.body || "{}");
+    if (url.includes("upstash")) {
+      const results = body.map(([cmd, key, val]) => {
+        if (cmd === "GET") return { result: kv.get(key) ?? null };
+        if (cmd === "SET") { kv.set(key, val); return { result: "OK" }; }
+        return { result: null };
+      });
+      return { ok: true, json: async () => results };
+    }
+    const method = url.split("/").pop();
+    calls.push({ method, body });
+    return { ok: true, json: async () => ({ ok: true, result: { message_id: 555 } }) };
+  };
+  const env = { BOT_TOKEN: "T", ADMIN_IDS: "42",
+    UPSTASH_REDIS_REST_URL: "https://x.upstash.io", UPSTASH_REDIS_REST_TOKEN: "t" };
+  const msg = (text) => ({ message: { message_id: 1, chat: { id: 7, type: "private" },
+    from: { id: 42 }, text } });
+  const cb = (data, mid = 555) => ({ callback_query: { id: "q", data,
+    from: { id: 42 }, message: { message_id: mid, chat: { id: 7, type: "private" } } } });
+  return { calls, env, fetchImpl, msg, cb };
+}
+
+test("one tab: /start sends once, later commands edit same message", async () => {
+  const { calls, env, fetchImpl, msg } = harness();
+  await handleUpdate(msg("/start"), env, fetchImpl);
+  await handleUpdate(msg("/help"), env, fetchImpl);
+  await handleUpdate(msg("/start"), env, fetchImpl);
+  await handleUpdate(msg("/fpwg"), env, fetchImpl);
+  const sends = calls.filter((c) => c.method === "sendMessage");
+  const edits = calls.filter((c) => c.method === "editMessageText");
+  assert.equal(sends.length, 1, JSON.stringify(calls.map(c=>c.method)));
+  assert.equal(edits.length, 3);
+  assert.ok(edits.every((e) => e.body.message_id === 555));
+});
+
+test("one tab: callback navigation edits, copy back deletes copy + homes tab", async () => {
+  const { calls, env, fetchImpl, msg, cb } = harness();
+  await handleUpdate(msg("/start"), env, fetchImpl);
+  await handleUpdate(cb("more"), env, fetchImpl);
+  await handleUpdate(cb("help"), env, fetchImpl);
+  await handleUpdate(cb("menu"), env, fetchImpl);
+  // copy block (message 999) back button -> tab 555
+  await handleUpdate(cb("tab:555", 999), env, fetchImpl);
+  const sends = calls.filter((c) => c.method === "sendMessage");
+  assert.equal(sends.length, 1);
+  const del = calls.find((c) => c.method === "deleteMessage");
+  assert.equal(del.body.message_id, 999);
+  const lastEdit = calls.filter((c) => c.method === "editMessageText").at(-1);
+  assert.equal(lastEdit.body.message_id, 555);
+  assert.match(lastEdit.body.text, /MySub/);
+});
