@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateWgKeypair, buildWgConf, reservedFromClientId,
-  generateWgAccount } from "../lib/wgcf.js";
+import { generateWgKeypair, buildWgConf, generateWgAccount } from "../lib/wgcf.js";
 import { validWgEdge, fetchFreeportWgEdge } from "../lib/freeport.js";
 import { handleUpdate } from "../lib/bot.js";
 import { generateKeyPairSync } from "node:crypto";
@@ -10,10 +9,8 @@ test("wg keypair raw 32-byte base64 + conf shape", () => {
   const { privateKey, publicKey } = generateWgKeypair();
   assert.equal(Buffer.from(privateKey, "base64").length, 32);
   assert.equal(Buffer.from(publicKey, "base64").length, 32);
-  assert.deepEqual(reservedFromClientId(Buffer.from([1, 2, 3]).toString("base64")), [1, 2, 3]);
-  assert.equal(reservedFromClientId(""), null);
   const conf = buildWgConf({ privateKey, addressV4: "172.16.0.2",
-    peerPublicKey: publicKey, reserved: [1, 2, 3],
+    peerPublicKey: publicKey,
     endpoint: "162.159.192.84:1701" });
   assert.ok(conf.startsWith("[Interface]\n")); // no comment breaking import
   assert.match(conf, /Address = 172\.16\.0\.2\/32/);
@@ -21,7 +18,7 @@ test("wg keypair raw 32-byte base64 + conf shape", () => {
   assert.match(conf, /AllowedIPs = 0\.0\.0\.0\/0/);
   assert.ok(!conf.includes("::/0"));
   assert.match(conf, /Endpoint = 162\.159\.192\.84:1701/);
-  assert.match(conf, /Reserved = 1, 2, 3/);
+  assert.ok(!/^Reserved/m.test(conf), "Amnezia parser rejects Reserved");
   // AmneziaWG: junk randomised in range, S/H standard for WARP server
   const num = (k) => Number(conf.match(new RegExp(`^${k} = (\\d+)$`, "m"))[1]);
   assert.ok(num("Jc") >= 4 && num("Jc") <= 12);
@@ -56,7 +53,7 @@ test("generateWgAccount registers + conf endpoint verbatim", async () => {
   };
   const { conf, account } = await generateWgAccount("162.159.192.84:1701", fake);
   assert.match(conf, /Endpoint = 162\.159\.192\.84:1701/);
-  assert.match(conf, /Reserved = 9, 8, 7/);
+  assert.ok(!/^Reserved/m.test(conf), "no Reserved line");
   assert.deepEqual(account, { id: "wg1", token: "tok", apiVersion: "v0a5641" });
 });
 
@@ -99,7 +96,7 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   assert.ok(texts[0].includes("AmneziaVPN app"));
   assert.ok(texts[0].includes("[Interface]"));
   assert.ok(texts[0].includes("Endpoint = 162.159.192.84:1701"));
-  assert.ok(texts[0].includes("Reserved = 1, 2, 3"));
+  assert.ok(!texts[0].includes("Reserved ="), "no Reserved in FPWG Amnezia");
   assert.match(texts[0], /Jc = \d+/); assert.match(texts[0], /H4 = 4/);
   assert.match(texts[1], /2\/2 FPWG Hiddify/);
   assert.ok(texts[1].includes("masque://"));

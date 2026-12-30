@@ -134,7 +134,7 @@ test("/mywg private: exactly 2 copyable blocks (Amnezia + Hiddify), no documents
   assert.ok(docs[0].caption.includes("AmneziaVPN app"));
   assert.ok(docs[0].content.startsWith("[Interface]\n"));
   assert.match(docs[0].content, /Endpoint = engage\.cloudflareclient\.com:2408/);
-  assert.match(docs[0].content, /Reserved = 1, 2, 3/);
+  assert.ok(!/^Reserved/m.test(docs[0].content), "no Reserved in MYWG Amnezia");
   assert.match(docs[0].content, /^Jc = \d+$/m);
   assert.match(docs[0].content, /^S1 = 0$/m);
   assert.match(docs[0].content, /^H4 = 4$/m);

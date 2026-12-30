@@ -30,7 +30,7 @@ enrollment, usque-style ECDSA P-256 internal; access token dropped),
 then sends exactly **2 copyable blocks** (no files), each key with
 its own `MYWGxx` name, registry record and expiry:
 
-**1/2 Amnezia** — AmneziaWG conf (engage endpoint, Reserved bytes,
+**1/2 Amnezia** — AmneziaWG conf (engage endpoint, no Reserved line — Amnezia parser rejects it,
 IPv4-only, DNS 1.1.1.1, MTU 1280, junk Jc/Jmin/Jmax randomised,
 S1/S2/H1-H4 standard 0/0/1/2/3/4); copy → AmneziaVPN app → Add → paste.
 
@@ -212,7 +212,7 @@ FPWG generates with phone-best edges. `/fpwg` offers probe +
 edge the HTTP/2 fallback, verbatim addr:port. API down → default
 MASQUE endpoints. Output: exactly **2 copyable blocks** (no files) —
 1/2 AmneziaWG conf for the AmneziaVPN app (separate fresh account,
-phone-probe/Freeport `p=wireguard` edge verbatim, Reserved bytes,
+phone-probe/Freeport `p=wireguard` edge verbatim, no Reserved line,
 IPv4-only, DNS 1.1.1.1, MTU 1280, junk Jc/Jmin/Jmax randomised,
 S1/S2/H1-H4 standard 0/0/1/2/3/4 for the WARP server) +
 2/2 Hiddify MASQUE paste (auto-name FPWGxx), each key named
