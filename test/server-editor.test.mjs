@@ -114,6 +114,6 @@ test("per-key endpoint edit updates registry only",async()=>{
 
 test("editor view max 2 buttons/row",()=>{
   const m=serverEditorMessage({endpointMode:"freeport",customEndpoint:"engage.cloudflareclient.com:2408",
-    portOverride:null,dns:"1.1.1.1",mtu:1280,keepalive:25,allowedIps:"v4v6",scanner:true,vhttp:"auto"});
+    portOverride:null,dns:"1.1.1.1",mtu:1280,keepalive:25,allowedIps:"v4",scanner:true,vhttp:"auto"});
   assert.ok(m.reply_markup.inline_keyboard.every(r=>r.length<=2));
 });

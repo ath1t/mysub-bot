@@ -57,9 +57,9 @@ test("parse + build profile", () => {
     reserved: [0, 0, 0],
   });
   const conf = buildProfile({ privateKey: "PRIV=", ...parsed });
-  assert.match(conf, /\[Interface\]\nPrivateKey = PRIV=\nAddress = 172\.16\.0\.2\/32, 2606:4700:110:8f85:1234:5678:9abc:def0\/128\nDNS = 1\.1\.1\.1, 1\.0\.0\.1, 2606:4700:4700::1111, 2606:4700:4700::1001\nMTU = 1280/);
+  assert.match(conf, /Address = 172\.16\.0\.2\/32\nDNS = 1\.1\.1\.1, 1\.0\.0\.1\nMTU = 1280/);
   assert.match(conf, /Reserved = 0, 0, 0/);
-  assert.match(conf, /\[Peer\]\nPublicKey = bmXOC\+F1FxEMF9dyiK2H5\/1SUtzH0JuVo51h2wPfgyo=\nReserved = 0, 0, 0\nAllowedIPs = 0\.0\.0\.0\/0, ::\/0\nEndpoint = engage\.cloudflareclient\.com:2408\nPersistentKeepalive = 25/);
+  assert.match(conf, /\[Peer\]\nPublicKey = bmXOC\+F1FxEMF9dyiK2H5\/1SUtzH0JuVo51h2wPfgyo=\nReserved = 0, 0, 0\nAllowedIPs = 0\.0\.0\.0\/0\nEndpoint = engage\.cloudflareclient\.com:2408\nPersistentKeepalive = 25/);
 });
 
 test("parse rejects injection / malformed responses, defaults bad endpoint", () => {

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { inflateSync } from "node:zlib";
-import { buildAmneziaProfile, buildAmneziaVpnLink, amneziaParams } from "../lib/wgcf.js";
+import { buildAmneziaProfile, buildAmneziaVpnLink, amneziaParams, amneziaMtuVariant } from "../lib/wgcf.js";
 const reg = { privateKey: "a".repeat(43)+"=", v4: "172.16.0.2", v6: "2606:4700::2",
   peerKey: "b".repeat(43)+"=", endpoint: "engage.cloudflareclient.com:2408", reserved: [1,2,3] };
 test("AWG params in Amnezia ranges, S/H standard for plain WG server", () => {
@@ -20,4 +20,15 @@ test("vpn:// link qCompress round-trip", () => {
   const raw = Buffer.from(buildAmneziaVpnLink(c).slice(6), "base64url");
   assert.equal(raw.readUInt32BE(0), Buffer.byteLength(c));
   assert.equal(inflateSync(raw.subarray(4)).toString(), c);
+});
+
+test("AWG IPv4-only, v4 DNS, MTU<=1280, keepalive 25; MTU1200 variant", () => {
+  const c = buildAmneziaProfile(reg, { allowedIps:"v4v6", mtu:1500,
+    dns:"1.1.1.1, 2606:4700:4700::1111" }, () => 0.5);
+  assert.match(c, /^Address = 172\.16\.0\.2\/32$/m);
+  assert.match(c, /^DNS = 1\.1\.1\.1$/m);
+  assert.match(c, /^AllowedIPs = 0\.0\.0\.0\/0$/m);
+  assert.match(c, /^MTU = 1280$/m);
+  assert.match(c, /^PersistentKeepalive = 25$/m);
+  assert.match(amneziaMtuVariant(c), /^MTU = 1200$/m);
 });
