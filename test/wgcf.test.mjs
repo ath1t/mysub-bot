@@ -111,7 +111,7 @@ test("/cfwg private: sends copyable code text only to requester, no document, ke
   assert.equal(await handleUpdate(privMsg(), env, fake), true);
   assert.equal(calls.filter((c) => c.kind === "document").length, 0);
   const msgs = calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>"));
-  assert.equal(msgs.length, 1);
+  assert.equal(msgs.length, 2); // conf + Shadowrocket wg link
   const { text, parse_mode, chat_id } = msgs[0].body;
   assert.equal(parse_mode, "HTML"); assert.equal(chat_id, 7);
   assert.ok(text.length < 4096, `message ${text.length} chars`);
@@ -121,7 +121,7 @@ test("/cfwg private: sends copyable code text only to requester, no document, ke
   assert.match(conf, /\[Interface\]\nPrivateKey = [A-Za-z0-9+/]{43}=/);
   const priv = conf.match(/PrivateKey = (\S+)/)[1];
   for (const c of calls) {
-    if (c === msgs[0]) continue;
+    if (msgs.includes(c)) continue;
     assert.ok(!JSON.stringify(c).includes(priv), `private key leaked in ${c.kind}`);
   }
 });
@@ -140,7 +140,7 @@ test("/cfwg admin unlimited: second request generates again, no cooldown", async
   await handleUpdate(privMsg(), env, fake);
   await handleUpdate(privMsg(), env, fake);
   assert.equal(calls.filter((c) => c.kind === "cloudflare" && c.method === "POST").length, 2);
-  assert.equal(calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>")).length, 2);
+  assert.equal(calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>")).length, 4);
   // different user unaffected; cooldown math with injected clock
   assert.equal(checkCooldown("other", Date.now()), 0);
   _resetCooldowns();
