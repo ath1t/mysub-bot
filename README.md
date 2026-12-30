@@ -3,7 +3,8 @@
 Public Telegram bot that hands out [MySub](https://ath1t.is-a.dev/mysub/)
 subscription links: all nodes, Top 100, Clash, sing-box, per-country, and
 WARP — each as a main (raw.githubusercontent.com) + mirror (jsDelivr) link.
-Link directory only: it never proxies traffic.
+It also generates a personal Cloudflare WARP WireGuard config on request
+(`/wgcf`, wgcf-style registration). It never proxies traffic.
 
 Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 `lib/bot.js`). No Cloudflare.
@@ -11,8 +12,24 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 ## Commands
 
 `/start` menu · `/app` Mini App · `/sub` subscriptions ·
-`/country SG` (any 2-letter code) · `/warp` WARP for Hiddify ·
-`/stats` node counts · `/help`
+`/country SG` (any 2-letter code) · `/warp` WARP links for Hiddify ·
+`/wgcf` generate a personal WARP WireGuard `.conf` · `/stats` node
+counts · `/help`
+
+## /wgcf — WARP config generator
+
+`/wgcf` (or the 🔑 Generate WARP menu button) registers a **fresh free
+Cloudflare WARP account** (wgcf-style: `POST
+https://api.cloudflareclient.com/v0a5641/reg` with a locally generated
+X25519 public key) and sends back a WireGuard `mysub-warp.conf` document
+for WireGuard / Hiddify / sing-box. Private chat only — the file contains
+a private key, so group requests are refused. The keypair is generated
+per request, sent only to the requesting user, and never logged or
+stored; the account token/device id are discarded, so there is no
+recovery — run `/wgcf` again for a fresh config. Per-user 60s cooldown
+(best-effort, in-memory per serverless instance). This uses Cloudflare's
+undocumented client API (same as ViRb3/wgcf); it may rate-limit or refuse
+datacenter IPs, in which case the bot replies with a retry message.
 
 ## Mini App
 
@@ -57,7 +74,7 @@ at <https://ath1t.is-a.dev/mysub/>.
    ```
 
 5. Optional BotFather polish: `/setcommands` with
-   `sub`, `country`, `warp`, `stats`, `help`; `/setdescription`.
+   `sub`, `country`, `warp`, `wgcf`, `stats`, `help`; `/setdescription`.
 
 The webhook fails closed (503) until both env vars are set, and rejects
 requests without the matching `x-telegram-bot-api-secret-token` header.
