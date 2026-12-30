@@ -179,9 +179,16 @@ encryption-key leak together would expose retained account tokens.
 
 **Interactive UX + Server editor:** button navigation edits the same
 message in place (`editMessageText`, fallback to send), callback
-toasts confirm actions, generation shows a ⏳ loading state then ✅
-done (configs still arrive as new copyable/file messages), keys
-pagination/toggles/confirms update in place. Admin **Server editor**
+toasts confirm actions, keys pagination/toggles/confirms update in
+place. **Animated buttons** (Telegram-native: inline buttons can't
+run CSS, so motion is live state change) — semantic colored styles
+(primary generate / success done / danger failed), generation
+edits the tapped message through milestone progress frames
+(spinner + ASCII bar `████░░░░░░ 40%` + `⏳ Generating MYWG… 40%`
+button, throttled ≥700 ms, ≤6 edits) ending `✅ MYWG ready`
+(success) or `⚠️ failed` + Retry; the FPWG probe Mini App button
+pulses while probing, fills an animated progress track, and flips
+▶ → ⏳ → ✅/🔄 with haptics (reduced-motion respected). Admin **Server editor**
 (Settings → 🖥 Server editor, or `/server`): MASQUE endpoint mode
 (fixed / custom host:port — custom IPv4/hostname/[IPv6]:port is
 applied exactly as entered, entered port included, and invalid
