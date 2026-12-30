@@ -181,3 +181,19 @@ test("not set: 2 blocks with placeholder instruction", async () => {
   assert.ok(delivered[0].text.includes("Amnezia key not set"));
   assert.ok(delivered[1].text.includes("masque://"));
 });
+
+test("setamnezia always replies: @bot suffix, bracketed key, delete failure", async () => {
+  const { fetchImpl, kv, sent } = fake();
+  const flaky = async (url, opts) => {
+    if (String(url).includes("deleteMessage")) throw new Error("tg down");
+    return fetchImpl(url, opts);
+  };
+  assert.equal(await handleUpdate(
+    msg(`/setamnezia@mysubmm_bot <${fixture()}>`), env, flaky), true);
+  assert.match(kv.get(AMNEZIA_REDIS_KEY), /^v1\./);
+  assert.match(sent.at(-1).text, /Amnezia key saved/);
+  // invalid key also replies, never silent
+  sent.length = 0;
+  assert.equal(await handleUpdate(msg("/setamnezia vpn://bad"), env, fetchImpl), true);
+  assert.match(sent.at(-1).text, /Invalid Amnezia key/);
+});
