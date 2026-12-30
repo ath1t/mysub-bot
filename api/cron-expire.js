@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { envFromProcess } from "./webhook.js";
-import { sweepExpired } from "../lib/admin.js";
+import { sweepExpired, alertAdmins, alertSweepFailure } from "../lib/admin.js";
 
 /** Constant-time Bearer check. Both sides are hashed first so
  * timingSafeEqual always compares equal-length buffers and the
@@ -19,11 +19,21 @@ export function cronAuthorized(header, secret) {
 export default async function handler(req, res) {
   const env = envFromProcess();
   if (!env.CRON_SECRET) {
+    await alertAdmins(env, "cron not configured (CRON_SECRET unset)", "daily cron");
     return res.status(503).json({ ok: false, error: "cron not configured" });
   }
   if (!cronAuthorized(req.headers.authorization, env.CRON_SECRET)) {
+    // Throttled 24h, so probing this endpoint cannot spam the admin.
+    await alertAdmins(env, "cron authorization failed (secret mismatch)", "daily cron");
     return res.status(401).json({ ok: false });
   }
-  const r = await sweepExpired(env);
-  return res.status(200).json({ ok: true, ...r });
+  try {
+    const r = await sweepExpired(env);
+    const alert = await alertSweepFailure(env, r, "daily cron");
+    const failed = Boolean(r.unavailable || r.failed > 0 || r.skipped > 0);
+    return res.status(failed ? 500 : 200).json({ ok: !failed, ...r, alerted: alert.sent > 0 });
+  } catch {
+    await alertAdmins(env, "cron sweep threw an error", "daily cron");
+    return res.status(500).json({ ok: false, error: "sweep failed" });
+  }
 }

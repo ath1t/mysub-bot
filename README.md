@@ -152,7 +152,12 @@ ciphertext wiped after). Daily Vercel Cron (`/api/cron-expire`,
 **`CRON_SECRET` required** — the endpoint fails closed with 503
 without it; Vercel sends the Bearer header automatically when the
 env var is set) plus a throttled opportunistic sweep delete expired
-devices; expiry does not ban reissue, manual terminate does. The
+devices — so expiry is **enforced at the next daily sweep**, not at
+the exact shown timestamp (UI says so). Sweep/cron failure
+(unavailable registry, failed/skipped terminations, cron secret
+mismatch/unset) sends a Telegram alert to `ADMIN_IDS` only,
+deduped/throttled 24h per reason. Expiry does not ban reissue,
+manual terminate does. The
 sweep re-checks each record (active + `expires_at` passed) before
 deleting, so extended keys are never killed by a stale queue entry.
 If retained credentials cannot be decrypted (key unset/rotated),
