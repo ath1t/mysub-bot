@@ -1,4 +1,5 @@
 import { handleUpdate, secretMatches } from "../lib/bot.js";
+import { isAdmin } from "../lib/admin.js";
 
 // Vercel serverless: POST /api/webhook (Telegram), GET = health.
 // Fails closed without both env vars. No Cloudflare.
@@ -44,6 +45,21 @@ export default async function handler(req, res) {
   if (body === null) return res.status(413).send("too large");
   let update;
   try { update = JSON.parse(body); } catch { return res.status(400).send("bad json"); }
-  try { await handleUpdate(update, env); } catch { /* 200 avoids Telegram retry duplicates */ }
+  try { await handleUpdate(update, env); } catch (e) {
+    // Never silent: log for Vercel runtime logs + emergency reply to
+    // the admin so a crash doesn't look like a dead bot. 200 below
+    // still avoids Telegram retry duplicates.
+    console.error("handleUpdate failed:", e?.stack || e);
+    const chatId = update?.callback_query?.message?.chat?.id ?? update?.message?.chat?.id;
+    const senderId = update?.message?.from?.id ?? update?.callback_query?.from?.id;
+    if (chatId && isAdmin(senderId, env)) {
+      await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId,
+          text: "⚠️ Bot hit an error — send /start to retry." }),
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => null);
+    }
+  }
   return res.status(200).json({ ok: true });
 }

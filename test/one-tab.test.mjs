@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { handleUpdate } from "../lib/bot.js";
 
 // Fake Telegram + Upstash: tab id persists in fake Redis.
-function harness() {
-  const calls = []; const kv = new Map();
+function harness(harnessOpts = {}) {
+  const calls = []; const kv = new Map(); let nextId = 555;
   const fetchImpl = async (url, opts = {}) => {
     const body = JSON.parse(opts.body || "{}");
     if (url.includes("upstash")) {
@@ -17,6 +17,11 @@ function harness() {
     }
     const method = url.split("/").pop();
     calls.push({ method, body });
+    if (method === "editMessageText" && harnessOpts.editFails)
+      return { ok: true, json: async () => ({ ok: false,
+        description: "Bad Request: message to edit not found" }) };
+    if (method === "sendMessage")
+      return { ok: true, json: async () => ({ ok: true, result: { message_id: nextId++ } }) };
     return { ok: true, json: async () => ({ ok: true, result: { message_id: 555 } }) };
   };
   const env = { BOT_TOKEN: "T", ADMIN_IDS: "42",
@@ -28,7 +33,7 @@ function harness() {
   return { calls, env, fetchImpl, msg, cb };
 }
 
-test("one tab: /start sends once, later commands edit same message", async () => {
+test("one tab: text commands send fresh tab at bottom + delete old", async () => {
   const { calls, env, fetchImpl, msg } = harness();
   await handleUpdate(msg("/start"), env, fetchImpl);
   await handleUpdate(msg("/help"), env, fetchImpl);
@@ -36,9 +41,22 @@ test("one tab: /start sends once, later commands edit same message", async () =>
   await handleUpdate(msg("/fpwg"), env, fetchImpl);
   const sends = calls.filter((c) => c.method === "sendMessage");
   const edits = calls.filter((c) => c.method === "editMessageText");
-  assert.equal(sends.length, 1, JSON.stringify(calls.map(c=>c.method)));
-  assert.equal(edits.length, 3);
-  assert.ok(edits.every((e) => e.body.message_id === 555));
+  const dels = calls.filter((c) => c.method === "deleteMessage");
+  assert.equal(sends.length, 4, JSON.stringify(calls.map(c=>c.method)));
+  assert.equal(edits.length, 0); // never invisible edit of old tab
+  assert.equal(dels.length, 3); // old tab removed each time: one tab
+  assert.deepEqual(dels.map((d) => d.body.message_id), [555, 556, 557]);
+});
+
+test("one tab: stale/deleted tab edit failure falls back to new tab", async () => {
+  const { calls, env, fetchImpl, msg, cb } = harness({ editFails: true });
+  await handleUpdate(msg("/start"), env, fetchImpl); // tab 555
+  await handleUpdate(cb("more", 555), env, fetchImpl); // edit fails -> send
+  const sends = calls.filter((c) => c.method === "sendMessage");
+  assert.equal(sends.length, 2);
+  assert.match(sends[1].body.text, /More/);
+  const del = calls.find((c) => c.method === "deleteMessage");
+  assert.equal(del.body.message_id, 555); // stale tab cleaned, id updated
 });
 
 test("one tab: callback navigation edits, copy back deletes copy + homes tab", async () => {
