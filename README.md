@@ -171,14 +171,18 @@ buttons + validated text-input flow (send value as next message,
 Per-key ✏️ Edit endpoint updates the registry endpoint only — a
 delivered key cannot change; regenerate MYWG for a key using it.
 
-## /fpwg — FPWG (Freeport best-edge MASQUE)
+## /fpwg — FPWG (WARP conf + Freeport best-edge MASQUE)
 
 `/fpwg` (or 🛰 Generate FPWG) is MYWG with the endpoint taken
 **directly, unmodified** from Freeport's public edge-board API
 (`freeport-edge-board.freeport-mhd.workers.dev/v1/edges?p=masque-h3`
 + `p=masque-h2`): best H3 edge seeds the MASQUE endpoint, best H2
 edge the HTTP/2 fallback, verbatim addr:port. API down → default
-MASQUE endpoints. Output named `FPWGxx`, same registry/expiry/admin.
+MASQUE endpoints. Output: 1/3 copyable WARP WireGuard conf (separate fresh account,
+best `p=wireguard` edge verbatim, Reserved bytes, IPv4-only) +
+2/3 Hiddify MASQUE paste + 3/3 file backup, each key named
+`FPWGxx`, same registry/expiry/admin. Note: WireGuard UDP may not
+connect on some ISPs; MASQUE is the proven path.
 
 Credit: Freeport (AGPL-3.0). No Freeport code is embedded or copied
 in this bot — only its public API is fetched, so AGPL copyleft does

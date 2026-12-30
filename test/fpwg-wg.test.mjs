@@ -1,0 +1,97 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateWgKeypair, buildWgConf, reservedFromClientId,
+  generateWgAccount } from "../lib/wgcf.js";
+import { validWgEdge, fetchFreeportWgEdge } from "../lib/freeport.js";
+import { handleUpdate } from "../lib/bot.js";
+import { generateKeyPairSync } from "node:crypto";
+
+test("wg keypair raw 32-byte base64 + conf shape", () => {
+  const { privateKey, publicKey } = generateWgKeypair();
+  assert.equal(Buffer.from(privateKey, "base64").length, 32);
+  assert.equal(Buffer.from(publicKey, "base64").length, 32);
+  assert.deepEqual(reservedFromClientId(Buffer.from([1, 2, 3]).toString("base64")), [1, 2, 3]);
+  assert.equal(reservedFromClientId(""), null);
+  const conf = buildWgConf({ privateKey, addressV4: "172.16.0.2",
+    peerPublicKey: publicKey, reserved: [1, 2, 3],
+    endpoint: "162.159.192.84:1701" });
+  assert.ok(conf.startsWith("[Interface]\n")); // no comment breaking import
+  assert.match(conf, /Address = 172\.16\.0\.2\/32/);
+  assert.match(conf, /DNS = 1\.1\.1\.1, 1\.0\.0\.1/);
+  assert.match(conf, /AllowedIPs = 0\.0\.0\.0\/0/);
+  assert.ok(!conf.includes("::/0"));
+  assert.match(conf, /Endpoint = 162\.159\.192\.84:1701/);
+  assert.match(conf, /Reserved = 1, 2, 3/);
+});
+
+test("freeport WG edge validation + verbatim fetch", async () => {
+  assert.ok(validWgEdge({ addr: "162.159.192.84", port: 1701 }));
+  assert.ok(validWgEdge({ addr: "188.114.97.1", port: 4500 }));
+  assert.equal(validWgEdge({ addr: "162.159.198.1", port: 443 }), false);
+  assert.equal(validWgEdge({ addr: "8.8.8.8", port: 2408 }), false);
+  const ok = async () => ({ ok: true, json: async () => ({ edges: [
+    { addr: "8.8.8.8", port: 2408 }, { addr: "162.159.193.5", port: 500 }] }) });
+  assert.deepEqual(await fetchFreeportWgEdge(ok), { addr: "162.159.193.5", port: 500 });
+  assert.equal(await fetchFreeportWgEdge(async () => { throw new Error("down"); }), null);
+});
+
+test("generateWgAccount registers + conf endpoint verbatim", async () => {
+  const fake = async (url, opts) => {
+    assert.ok(url.includes("v0a5641/reg"));
+    const body = JSON.parse(opts.body);
+    assert.equal(Buffer.from(body.key, "base64").length, 32);
+    return { ok: true, json: async () => ({ id: "wg1", token: "tok", config: {
+      client_id: Buffer.from([9, 8, 7]).toString("base64"),
+      interface: { addresses: { v4: "172.16.0.2/32", v6: "2606:4700:110::2/128" } },
+      peers: [{ public_key: "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=" }] } }) };
+  };
+  const { conf, account } = await generateWgAccount("162.159.192.84:1701", fake);
+  assert.match(conf, /Endpoint = 162\.159\.192\.84:1701/);
+  assert.match(conf, /Reserved = 9, 8, 7/);
+  assert.deepEqual(account, { id: "wg1", token: "tok", apiVersion: "v0a5641" });
+});
+
+test("/fpwg flow: 1/3 WARP conf + 2/3 paste + 3/3 file", async () => {
+  const pin = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
+    .publicKey.export({ type: "spki", format: "pem" });
+  const calls = [];
+  const fake = async (url, opts = {}) => {
+    if (url.includes("freeport-edge-board")) {
+      const p = new URL(url).searchParams.get("p");
+      const edge = p === "wireguard" ? { addr: "162.159.192.84", port: 1701 }
+        : p === "masque-h3" ? { addr: "162.159.198.1", port: 4500 }
+        : { addr: "162.159.198.114", port: 8095 };
+      return { ok: true, json: async () => ({ edges: [edge] }) };
+    }
+    if (url.includes("api.cloudflareclient.com")) {
+      if (url.includes("v0a5641")) return { ok: true, json: async () => ({
+        id: "wg1", token: "tok", config: {
+          client_id: Buffer.from([1, 2, 3]).toString("base64"),
+          interface: { addresses: { v4: "172.16.0.2/32" } },
+          peers: [{ public_key: "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=" }] } }) };
+      return opts.method === "POST"
+        ? { ok: true, json: async () => ({ id: "dev1", token: "tok2" }) }
+        : { ok: true, json: async () => ({ id: "dev1", config: {
+            interface: { addresses: { v4: "172.16.0.2/32", v6: "2606:4700:110::2/128" } },
+            peers: [{ public_key: pin, endpoint: { v4: "162.159.198.1:0", v6: "[2606:4700:103::]:0" } }] } }) };
+    }
+    if (url.endsWith("/sendDocument")) {
+      calls.push({ kind: "document", caption: opts.body.get("caption") });
+      return { ok: true, json: async () => ({ ok: true }) };
+    }
+    calls.push({ kind: url.split("/").pop(), body: JSON.parse(opts.body) });
+    return { ok: true, json: async () => ({ ok: true }) };
+  };
+  const env = { BOT_TOKEN: "t", WEBHOOK_SECRET: "s", ADMIN_IDS: "42" };
+  const msg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/fpwg" } };
+  assert.equal(await handleUpdate(msg, env, fake), true);
+  const texts = calls.filter((c) => c.kind === "sendMessage").map((c) => c.body.text);
+  assert.match(texts[0], /1\/3 FPWG WARP conf/);
+  assert.ok(texts[0].includes("[Interface]"));
+  assert.ok(texts[0].includes("Endpoint = 162.159.192.84:1701"));
+  assert.ok(texts[0].includes("Reserved = 1, 2, 3"));
+  assert.match(texts[1], /2\/3 FPWG/);
+  assert.ok(texts[1].includes("masque://"));
+  const doc = calls.find((c) => c.kind === "document");
+  assert.match(doc.caption, /3\/3 FPWG file/);
+});
