@@ -170,3 +170,19 @@ buttons + validated text-input flow (send value as next message,
 **new** MYWG generation only, ♻️ reset-to-defaults included.
 Per-key ✏️ Edit endpoint updates the registry endpoint only — a
 delivered key cannot change; regenerate MYWG for a key using it.
+
+## /fpwg — FPWG (Freeport best-edge MASQUE)
+
+`/fpwg` (or 🛰 Generate FPWG) is MYWG with the endpoint taken
+**directly, unmodified** from Freeport's public edge-board API
+(`freeport-edge-board.freeport-mhd.workers.dev/v1/edges?p=masque-h3`
++ `p=masque-h2`): best H3 edge seeds the MASQUE endpoint, best H2
+edge the HTTP/2 fallback, verbatim addr:port. API down → default
+MASQUE endpoints. Output named `FPWGxx`, same registry/expiry/admin.
+
+Credit: [Freeport](https://github.com/mhammaddawudi/freeport) by
+mhammaddawudi, AGPL-3.0. No Freeport code is embedded or copied in
+this bot — only its public API is fetched, so AGPL copyleft does not
+attach to this codebase; upstream is credited here and in the bot
+caption. If Freeport code were ever embedded, the combined work
+would need AGPL-3.0 licensing + source offer.
