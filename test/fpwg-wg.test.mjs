@@ -22,6 +22,15 @@ test("wg keypair raw 32-byte base64 + conf shape", () => {
   assert.ok(!conf.includes("::/0"));
   assert.match(conf, /Endpoint = 162\.159\.192\.84:1701/);
   assert.match(conf, /Reserved = 1, 2, 3/);
+  // AmneziaWG: junk randomised in range, S/H standard for WARP server
+  const num = (k) => Number(conf.match(new RegExp(`^${k} = (\\d+)$`, "m"))[1]);
+  assert.ok(num("Jc") >= 4 && num("Jc") <= 12);
+  assert.ok(num("Jmin") >= 40 && num("Jmin") <= 90);
+  assert.ok(num("Jmax") > num("Jmin") && num("Jmax") <= 1000);
+  assert.match(conf, /^S1 = 0$/m); assert.match(conf, /^S2 = 0$/m);
+  assert.match(conf, /^H1 = 1$/m); assert.match(conf, /^H2 = 2$/m);
+  assert.match(conf, /^H3 = 3$/m); assert.match(conf, /^H4 = 4$/m);
+  assert.match(conf, /^MTU = 1280$/m);
 });
 
 test("freeport WG edge validation + verbatim fetch", async () => {
@@ -86,11 +95,13 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   const msg = { callback_query: { id: "1", data: "fpwg-now", from: { id: 42 }, message: { message_id: 5, chat: { id: 7, type: "private" } } } };
   assert.equal(await handleUpdate(msg, env, fake), true);
   const texts = calls.filter((c) => c.kind === "sendMessage").map((c) => c.body.text);
-  assert.match(texts[0], /1\/2 FPWG WARP conf/);
+  assert.match(texts[0], /1\/2 FPWG Amnezia/);
+  assert.ok(texts[0].includes("AmneziaVPN app"));
   assert.ok(texts[0].includes("[Interface]"));
   assert.ok(texts[0].includes("Endpoint = 162.159.192.84:1701"));
   assert.ok(texts[0].includes("Reserved = 1, 2, 3"));
-  assert.match(texts[1], /2\/2 FPWG/);
+  assert.match(texts[0], /Jc = \d+/); assert.match(texts[0], /H4 = 4/);
+  assert.match(texts[1], /2\/2 FPWG Hiddify/);
   assert.ok(texts[1].includes("masque://"));
   assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
   assert.equal(texts.filter((t) => t.includes("<pre>")).length, 2, "exactly 2 copy blocks");

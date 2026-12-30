@@ -270,7 +270,7 @@ test("P1b FPWG partial record failure: failed copy deleted+withheld, other deliv
   assert.equal(cfDeletes.length, 1);
   assert.match(cfDeletes[0], /wg-dev/);
   const text = sent.map((m) => m.text).join("\n");
-  assert.match(text, /FPWG WARP conf NOT delivered/);
+  assert.match(text, /FPWG Amnezia NOT delivered/);
   assert.match(text, /config above is ready/);
 });
 

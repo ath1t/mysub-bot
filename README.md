@@ -125,7 +125,7 @@ active/terminated/expired, expiring ≤7d, registrations this hour),
 My Keys list (`/keys`, 5 per page with ‹ › pagination — ℹ️ detail +
 🛑 terminate per row; 👤 ban / 🔓 unban in detail, one by one).
 **📋 Re-copy** (detail button or `/recopy <name|id>`): the exact
-copyable block(s) delivered at generation (MYWG 1 paste; FPWG WARP
+copyable block(s) delivered at generation (MYWG 1 paste; FPWG AmneziaWG
 conf + MASQUE paste) are retained **only as AES-256-GCM ciphertext**
 (`REGISTRY_ENCRYPTION_KEY`, never plaintext/logged) and re-sent as
 copyable code blocks. Keys generated before this feature show
@@ -194,7 +194,7 @@ buttons + validated text-input flow (send value as next message,
 Per-key ✏️ Edit endpoint updates the registry endpoint only — a
 delivered key cannot change; regenerate MYWG for a key using it.
 
-## /fpwg — FPWG (WARP conf + Freeport best-edge MASQUE)
+## /fpwg — FPWG (1 copy Amnezia + 1 copy Hiddify)
 
 🛰 Generate FPWG opens the **phone edge probe** Mini App first
 (`public/probe.html`): fetch-timing of MASQUE/WG edge candidates
@@ -207,9 +207,11 @@ FPWG generates with phone-best edges. `/fpwg` offers probe +
 + `p=masque-h2`): best H3 edge seeds the MASQUE endpoint, best H2
 edge the HTTP/2 fallback, verbatim addr:port. API down → default
 MASQUE endpoints. Output: exactly **2 copyable blocks** (no files) —
-1/2 WARP WireGuard conf (separate fresh account,
-best `p=wireguard` edge verbatim, Reserved bytes, IPv4-only) +
-2/2 Hiddify MASQUE paste, each key named
+1/2 AmneziaWG conf for the AmneziaVPN app (separate fresh account,
+phone-probe/Freeport `p=wireguard` edge verbatim, Reserved bytes,
+IPv4-only, DNS 1.1.1.1, MTU 1280, junk Jc/Jmin/Jmax randomised,
+S1/S2/H1-H4 standard 0/0/1/2/3/4 for the WARP server) +
+2/2 Hiddify MASQUE paste (auto-name FPWGxx), each key named
 `FPWGxx`, same registry/expiry/admin. Note: probe is fetch-timing, not a real handshake; WireGuard UDP may not
 connect on some ISPs; MASQUE is the proven path.
 
