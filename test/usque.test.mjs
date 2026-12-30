@@ -125,28 +125,24 @@ test("/mywg private: sends 2 copyable code texts, no documents; group refused no
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
   assert.match(docs[0].caption, /1\/2 MYWG conf/);
   assert.match(docs[1].caption, /2\/2 MYWG Hiddify \(v5\.5\.5\+\)/);
-  // MYWG Hiddify = single-line masque:// share link (ray2sing form);
-  // pasted sing-box JSON failed on-device in SingboxParser.
-  const link = docs[1].content.trim();
-  assert.ok(!link.includes("\n"), "single line");
-  assert.ok(!docs[1].content.includes("secret-token")); // access token never sent
-  const u = new URL(link);
-  assert.equal(u.protocol, "masque:");
-  assert.equal(u.hostname, "device-uuid");
-  assert.equal(decodeURIComponent(u.hash.slice(1)), "MYWG Hiddify");
-  const q = u.searchParams;
-  // round-trip: keys decode back exactly (+ / = percent-encoded)
-  assert.equal(Buffer.from(q.get("key"), "base64").length, 121);
-  assert.equal(q.get("peer"), pinPem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, ""));
-  assert.equal(q.get("addr"), "172.16.0.2");
-  assert.equal(q.get("addr6"), "2606:4700:110:8f85::1");
-  assert.equal(q.get("endpoint"), "162.159.198.1:443");
-  assert.equal(q.get("endpoint6"), "[2606:4700:103::1]:443");
-  assert.equal(q.get("cfdef"), "162.159.198.2:443");
-  assert.equal(q.get("transport"), "auto");
-  assert.equal(q.get("scanner"), "1");
-  assert.equal(q.get("sni"), "consumer-masque.cloudflareclient.com");
-  assert.ok(!link.includes("+"), "no raw + (QueryUnescape would corrupt key)");
+  // MYWG Hiddify = warp endpoint JSON (mode masque), pure JSON object,
+  // no outbounds (link/outbound forms failed in SingboxParser on 5.9.15)
+  assert.ok(!docs[1].content.includes("secret-token"));
+  const hid = JSON.parse(docs[1].content);
+  assert.equal(hid.outbounds, undefined);
+  assert.equal(hid.endpoints.length, 1);
+  const ep = hid.endpoints[0];
+  assert.equal(ep.type, "warp");
+  assert.equal(ep.tag, "MYWG Hiddify");
+  assert.equal(ep.mode, "masque");
+  assert.equal(ep.masque.vhttp, "auto");
+  assert.equal(ep.scanner.enabled, true);
+  assert.equal(ep.masque.device.id, "device-uuid");
+  assert.equal(Buffer.from(ep.masque.device.private_key, "base64").length, 121);
+  assert.equal(ep.masque.device.ipv4, "172.16.0.2");
+  assert.equal(ep.masque.device.endpoint_v4, "162.159.198.1:443");
+  assert.equal(ep.masque.device.endpoint_h2_v4, "162.159.198.2:443");
+  assert.equal(hid.route.final, "MYWG Hiddify");
   assert.match(docs[0].caption, /PRIVATE KEY/);
   assert.match(docs[0].content, /^# MYWG conf\n/);
   assert.match(docs[0].content, /\[Interface\]/);

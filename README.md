@@ -28,8 +28,12 @@ block to copy, paste into WireGuard / Hiddify / sing-box). Private chat only —
 a private key, so group requests are refused. The keypair is generated
 per request, sent only to the requesting user, and never logged or
 stored; the account token/device id are discarded, so there is no
-recovery — run `/cfwg` again for a fresh config. Per-user 60s cooldown
-(best-effort, in-memory per serverless instance). This uses Cloudflare's
+recovery — run `/cfwg` again for a fresh config. Per-user 60s cooldown (in-memory) plus, when
+`UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` (or Vercel KV
+`KV_REST_API_URL`/`KV_REST_API_TOKEN`) are set, a durable global
+counter: 30 registrations/hour total, 10/day per user (CFWG counts
+1, MYWG counts 2), fail-closed if Redis is unreachable. Without
+those env vars only the per-instance in-memory cap applies. This uses Cloudflare's
 undocumented client API (same as ViRb3/wgcf); it may rate-limit or refuse
 datacenter IPs, in which case the bot replies with a retry message.
 
@@ -42,13 +46,15 @@ one device can't be both protocols):
 
 1. **MYWG conf** — WireGuard config (wgcf-style) for WireGuard /
    Hiddify / sing-box.
-2. **MYWG Hiddify** — single-line `masque://` share link (ray2sing
-   form, `transport=auto` HTTP/3 + HTTP/2 fallback, scanner on so it
-   searches alternate endpoints/ports when `162.159.198.2:443` is
-   refused); paste via Hiddify Add profile → Clipboard; requires
-   **Hiddify v5.5.5+**. (Pasted sing-box JSON failed on-device in
-   SingboxParser.) MASQUE enrollment (usque-style ECDSA P-256) is
-   internal; only the link is sent, access token dropped.
+2. **MYWG Hiddify** — pure-JSON sing-box `warp` endpoint
+   (`mode: "masque"`, enrolled `masque.device`, `vhttp: "auto"`
+   HTTP/3 + HTTP/2 fallback, scanner on so it searches alternate
+   endpoints/ports when `162.159.198.2:443` is refused); copy only
+   the code block, paste via Hiddify Add profile → Clipboard;
+   requires **Hiddify v5.5.5+**. (Earlier masque-outbound JSON and
+   `masque://` link forms failed on-device in SingboxParser on
+   5.9.15.) MASQUE enrollment (usque-style ECDSA P-256) is internal;
+   access token dropped.
 
 Private chat only; all configs contain private keys — never share them. Same per-user 60s cooldown as
 `/cfwg` (shared bucket, counts once per `/mywg`), keys generated per
