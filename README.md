@@ -94,6 +94,8 @@ at <https://ath1t.is-a.dev/mysub/>.
    |---|---|
    | `BOT_TOKEN` | token from BotFather |
    | `WEBHOOK_SECRET` | long random string, e.g. `openssl rand -hex 32` |
+| `ADMIN_IDS` | comma-separated Telegram user IDs allowed into `/admin` (get yours via `/myid`); unset = panel locked for everyone |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST (rate limits + admin registry) |
 
    CLI alternative: `npx vercel env add BOT_TOKEN production` (and same for
    `WEBHOOK_SECRET`), then `npx vercel --prod`.
@@ -126,3 +128,24 @@ Best-edge WARP endpoint selection uses the freeport edge board
 (<https://freeport-edge-board.freeport-mhd.workers.dev/v1/edges>):
 returned endpoints are validated against Cloudflare WARP ranges,
 cached 15 minutes, with `engage.cloudflareclient.com:2408` fallback.
+
+## Admin panel (`/admin`)
+
+Admin-only (Telegram user IDs in `ADMIN_IDS`, fail-closed when unset;
+non-admins get the generic reply, no hint). Send `/myid` to the bot to
+get your ID, set `ADMIN_IDS` in Vercel Production env, redeploy.
+
+Every CFWG/MYWG issuance is recorded in Upstash Redis: random ID,
+type, timestamp, HMAC-hashed user ID, endpoint, status — **never**
+private keys or Cloudflare tokens. Panel: stats (today/total,
+active/terminated, registrations this hour), recent conf/keys list,
+`/terminate <id>`, `/terminateall yes`, `/toggle
+global|cfwg|mywg|freeport on|off` (generator/endpoint services),
+rate-limit reset, unban-all.
+
+**Terminate honesty:** terminate revokes the registry entry and bans
+that user from reissue. It **cannot remotely kill an already-delivered
+conf** — Cloudflare account credentials are discarded at issuance, and
+storing them (even encrypted) was rejected because a leak would expose
+every user's account. A delivered conf keeps working until its
+Cloudflare account expires/is deleted by other means.
