@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateWgKeypair, buildWgConf, generateWgAccount, buildAmneziaVpnLink, decodeAmneziaVpnLink } from "../lib/wgcf.js";
+import { generateWgKeypair, buildWgConf, generateWgAccount, buildAmneziaVpnLink, decodeAmneziaVpnLink, warpHeaders, reservedFromClientId, pickWgEndpoint, WG_ENDPOINTS } from "../lib/wgcf.js";
 import { validWgEdge, fetchFreeportWgEdge } from "../lib/freeport.js";
 import { handleUpdate } from "../lib/bot.js";
 import { generateKeyPairSync } from "node:crypto";
@@ -55,6 +55,9 @@ test("generateWgAccount registers + conf endpoint verbatim", async () => {
   assert.match(conf, /Endpoint = 162\.159\.192\.84:1701/);
   assert.ok(!/^Reserved/m.test(conf), "no Reserved line");
   assert.deepEqual(account, { id: "wg1", token: "tok", apiVersion: "v0a5641" });
+  // client_id [9,8,7] encoded into H1-H4 type word bytes 1-3
+  for (const [k,v] of Object.entries({H1:117967105,H2:117967106,H3:117967107,H4:117967108}))
+    assert.match(conf, new RegExp(`^${k} = ${v}$`, "m"));
 });
 
 test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
@@ -102,7 +105,7 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   assert.ok(inner.startsWith("[Interface]"));
   assert.ok(inner.includes("Endpoint = 162.159.192.84:1701"));
   assert.ok(!inner.includes("Reserved ="), "no Reserved in FPWG Amnezia");
-  assert.match(inner, /Jc = \d+/); assert.match(inner, /H4 = 4/);
+  assert.match(inner, /Jc = \d+/); assert.match(inner, /H4 = 50462980/); // reserved [1,2,3] in H word
   assert.equal(JSON.parse(decoded.containers[0].awg.last_config).config, inner);
   assert.match(texts[1], /2\/2 FPWG Hiddify/);
   assert.ok(texts[1].includes("masque://"));
@@ -140,4 +143,13 @@ test("amnezia vpn:// exact client schema: amnezia-awg container", () => {
   assert.deepEqual(last.allowed_ips, ["0.0.0.0/0"]);
   assert.match(last.Jc, /^\d+$/); assert.equal(last.H4, "4");
   assert.equal(last.Endpoint, undefined);
+});
+
+test("reserved bytes encode into H1-H4; endpoint rotation list", () => {
+  assert.deepEqual(reservedFromClientId(Buffer.from([1,2,3]).toString("base64")), [1,2,3]);
+  assert.equal(reservedFromClientId(""), null);
+  assert.deepEqual(warpHeaders([1,2,3]), [50462977,50462978,50462979,50462980]);
+  assert.deepEqual(warpHeaders(null), [1,2,3,4]);
+  assert.ok(WG_ENDPOINTS.includes(pickWgEndpoint(() => Buffer.from([0,7]))));
+  assert.equal(new Set(WG_ENDPOINTS).size, WG_ENDPOINTS.length);
 });

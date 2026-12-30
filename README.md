@@ -32,7 +32,7 @@ its own `MYWGxx` name, registry record and expiry:
 
 **1/2 Amnezia** — Amnezia `vpn://` key (qCompress JSON wrapping the
 AmneziaWG conf; raw conf paste fails in AmneziaVPN, which expects a
-vpn:// key) with IP endpoint 162.159.192.1:2408, no Reserved line
+vpn:// key) with IP endpoint 162.159.192.1:2408, no Reserved line (reserved bytes encoded in H1-H4), endpoint rotates per generation
 (Amnezia parser rejects it), IPv4-only, DNS 1.1.1.1, MTU 1280, junk
 Jc/Jmin/Jmax randomised, S1/S2/H1-H4 standard 0/0/1/2/3/4;
 copy → AmneziaVPN app → + → Paste key, name auto-set.
@@ -215,7 +215,7 @@ FPWG generates with phone-best edges. `/fpwg` offers probe +
 edge the HTTP/2 fallback, verbatim addr:port. API down → default
 MASQUE endpoints. Output: exactly **2 copyable blocks** (no files) —
 1/2 Amnezia `vpn://` key for the AmneziaVPN app (separate fresh account,
-phone-probe/Freeport `p=wireguard` edge verbatim, no Reserved line,
+phone-probe/Freeport `p=wireguard` edge verbatim, no Reserved line (reserved bytes encoded in H1-H4), endpoint rotates per generation,
 IPv4-only, DNS 1.1.1.1, MTU 1280, junk Jc/Jmin/Jmax randomised,
 S1/S2/H1-H4 standard 0/0/1/2/3/4 for the WARP server) +
 2/2 Hiddify MASQUE paste (auto-name FPWGxx), each key named

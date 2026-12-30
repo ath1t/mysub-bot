@@ -136,15 +136,15 @@ test("/mywg private: exactly 2 copyable blocks (Amnezia + Hiddify), no documents
   const { decodeAmneziaVpnLink } = await import("../lib/wgcf.js");
   const amz = decodeAmneziaVpnLink(docs[0].content.trim());
   assert.equal(amz.description, "MYWG");
-  assert.equal(amz.hostName, "162.159.192.1");
+  assert.ok(["162.159.192.1","162.159.193.1","188.114.96.1","188.114.97.1"].includes(amz.hostName), "rotated WARP endpoint");
   assert.equal(amz.containers[0].container, "amnezia-awg");
   const inner = JSON.parse(amz.containers[0].awg.last_config).config;
   assert.ok(inner.startsWith("[Interface]\n"));
-  assert.match(inner, /Endpoint = 162\.159\.192\.1:2408/);
+  assert.match(inner, /Endpoint = (162.159.19[23].1|188.114.9[67].1):(2408|500|1701|4500)/);
   assert.ok(!/^Reserved/m.test(inner), "no Reserved in MYWG Amnezia");
   assert.match(inner, /^Jc = \d+$/m);
   assert.match(inner, /^S1 = 0$/m);
-  assert.match(inner, /^H4 = 4$/m);
+  assert.match(inner, /^H4 = 50462980$/m); // reserved [1,2,3] encoded
   assert.match(inner, /AllowedIPs = 0\.0\.0\.0\/0/);
   assert.ok(!inner.includes("::/0"));
   assert.match(docs[1].caption, /2\/2 MYWG Hiddify/);
