@@ -21,13 +21,13 @@ test("wg keypair raw 32-byte base64 + conf shape", () => {
   assert.ok(!/^Reserved/m.test(conf), "Amnezia parser rejects Reserved");
   // AmneziaWG: junk randomised in range, S/H standard for WARP server
   const num = (k) => Number(conf.match(new RegExp(`^${k} = (\\d+)$`, "m"))[1]);
-  assert.ok(num("Jc") >= 4 && num("Jc") <= 12);
+  assert.ok(num("Jc") >= 3 && num("Jc") <= 5);
   assert.ok(num("Jmin") >= 40 && num("Jmin") <= 90);
-  assert.ok(num("Jmax") > num("Jmin") && num("Jmax") <= 1000);
+  assert.ok(num("Jmax") > num("Jmin") && num("Jmax") <= 70);
   assert.match(conf, /^S1 = 0$/m); assert.match(conf, /^S2 = 0$/m);
   assert.match(conf, /^H1 = 1$/m); assert.match(conf, /^H2 = 2$/m);
   assert.match(conf, /^H3 = 3$/m); assert.match(conf, /^H4 = 4$/m);
-  assert.match(conf, /^MTU = 1280$/m);
+  assert.match(conf, /^MTU = 1200$/m);
 });
 
 test("freeport WG edge validation + verbatim fetch", async () => {
@@ -139,7 +139,7 @@ test("amnezia vpn:// exact client schema: amnezia-awg container", () => {
   assert.equal(last.client_ip, "172.16.0.2/32");
   assert.equal(last.server_pub_key, publicKey);
   assert.equal(last.persistent_keep_alive, "25");
-  assert.equal(last.mtu, "1280");
+  assert.equal(last.mtu, "1200");
   assert.deepEqual(last.allowed_ips, ["0.0.0.0/0"]);
   assert.match(last.Jc, /^\d+$/); assert.equal(last.H4, "4");
   assert.equal(last.Endpoint, undefined);
