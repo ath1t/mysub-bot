@@ -86,7 +86,7 @@ test("admin panel renders stats for admin", async () => {
   const { fetchImpl } = fakeRedis();
   assert.equal(await handleAdmin({ chatId: 1, userId: 111 }, env, fetchImpl, "/admin"), true);
   assert.match(fakeRedis.sent.at(-1).text, /Admin panel/);
-  assert.match(fakeRedis.sent.at(-1).text, /cannot remotely kill/);
+  assert.match(fakeRedis.sent.at(-1).text, /soft-only/);
 });
 
 test("one-by-one: /keys buttons, confirm, terminate one leaves others", async () => {

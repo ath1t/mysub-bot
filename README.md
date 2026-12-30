@@ -136,18 +136,26 @@ non-admins get the generic reply, no hint). Send `/myid` to the bot to
 get your ID, set `ADMIN_IDS` in Vercel Production env, redeploy.
 
 Every CFWG/MYWG issuance is recorded in Upstash Redis: random ID,
-type, timestamp, HMAC-hashed user ID, endpoint, status — **never**
-private keys or Cloudflare tokens. Panel: stats (today/total,
-active/terminated, registrations this hour), recent conf/keys list
-(`/keys` — each issuance has its own buttons: ℹ️ detail,
-🛑 terminate with confirm step, 👤 ban / 🔓 unban its user, one by
-one), `/terminate <id>`, `/terminateall yes`, `/toggle
+type, timestamp, HMAC-hashed user ID, endpoint, status, expiry —
+**never** private keys. Panel: stats (today/total,
+active/terminated/expired, expiring ≤7d, registrations this hour),
+recent conf/keys list (`/keys` — each issuance has its own buttons:
+ℹ️ detail, 🛑 terminate with confirm step, 👤 ban / 🔓 unban its user,
+one by one), `/terminate <id>`, `/terminateall yes`, `/toggle
 global|cfwg|mywg|freeport on|off` (generator/endpoint services),
+`/setexpiry <days>` (0 = never, default 30, new issuances),
 rate-limit reset, unban-all.
 
-**Terminate honesty:** terminate revokes the registry entry and bans
-that user from reissue. It **cannot remotely kill an already-delivered
-conf** — Cloudflare account credentials are discarded at issuance, and
-storing them (even encrypted) was rejected because a leak would expose
-every user's account. A delivered conf keeps working until its
-Cloudflare account expires/is deleted by other means.
+**Real expiry / terminate-delete:** to delete a device after its
+expiry (or on terminate), the Cloudflare account ID + access token
+are retained **only as AES-256-GCM ciphertext** in Redis, encrypted
+with `REGISTRY_ENCRYPTION_KEY` (32-byte base64, Vercel Production env
+only — never in Redis/logs, decrypted only for the DELETE call,
+ciphertext wiped after). Daily Vercel Cron (`/api/cron-expire`,
+optional `CRON_SECRET`) plus a throttled opportunistic sweep delete
+expired devices; expiry does not ban reissue, manual terminate does.
+If `REGISTRY_ENCRYPTION_KEY` is unset, expiry is inactive and
+terminate is soft-only (registry revoke + reissue ban) — the panel
+warns. Issuances from before this feature have no retained
+credentials and stay soft-only. Risk accepted by owner: Redis +
+encryption-key leak together would expose retained account tokens.

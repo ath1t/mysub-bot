@@ -1,1 +1,1 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","functions":{"api/webhook.js":{"maxDuration":30}},"rewrites":[{"destination":"/api/webhook","source":"/webhook"}]}
+{"$schema": "https://openapi.vercel.sh/vercel.json", "functions": {"api/webhook.js": {"maxDuration": 30}, "api/cron-expire.js": {"maxDuration": 60}}, "rewrites": [{"destination": "/api/webhook", "source": "/webhook"}], "crons": [{"path": "/api/cron-expire", "schedule": "17 3 * * *"}]}
