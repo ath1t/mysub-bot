@@ -6,9 +6,8 @@ generation is unlimited — no cooldown/caps/ban/toggle limits) that
 hands out [MySub](https://ath1t.is-a.dev/mysub/) subscription links:
 all nodes, Top 100, Clash, sing-box and per-country — each as a main
 (raw.githubusercontent.com) + mirror (jsDelivr) link. It also
-generates **MYWG** Hiddify MASQUE keys (`/mywg`) — MASQUE only;
-WireGuard outputs (CFWG conf, Shadowrocket, AmneziaWG) were removed
-2026-12-30 because only MASQUE connects on the owner's ISP. `/cfwg`
+generates **MYWG** keys (`/mywg`) — 1 copy AmneziaWG conf +
+1 copy Hiddify MASQUE paste, like FPWG. `/cfwg`
 replies with a redirect to `/mywg`. Old WireGuard issuances remain
 in the registry and stay manageable/deletable in `/keys`. It never
 proxies traffic.
@@ -20,17 +19,22 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 
 `/start` menu · `/app` Mini App · `/sub` subscriptions ·
 `/country SG` (any 2-letter code) ·
-`/mywg` generate MYWG Hiddify MASQUE (aliases `/usque`, `/masque`) ·
+`/mywg` generate MYWG Amnezia + Hiddify (aliases `/usque`, `/masque`) ·
 `/cfwg` removed (redirects to `/mywg`) · `/stats` node counts · `/help`
 
-## /mywg — MYWG Hiddify MASQUE generator
+## /mywg — MYWG (1 copy Amnezia + 1 copy Hiddify)
 
 `/mywg` (aliases `/usque`, `/masque`, or the 🚀 MYWG menu button)
-registers a fresh free Cloudflare WARP account and enrolls a MASQUE
-device (usque-style ECDSA P-256, internal; access token dropped),
-then sends exactly **1 copyable block** (no files):
+registers fresh free Cloudflare WARP accounts (WireGuard + MASQUE
+enrollment, usque-style ECDSA P-256 internal; access token dropped),
+then sends exactly **2 copyable blocks** (no files), each key with
+its own `MYWGxx` name, registry record and expiry:
 
-**1/1 paste block** — copyable subscription text
+**1/2 Amnezia** — AmneziaWG conf (engage endpoint, Reserved bytes,
+IPv4-only, DNS 1.1.1.1, MTU 1280, junk Jc/Jmin/Jmax randomised,
+S1/S2/H1-H4 standard 0/0/1/2/3/4); copy → AmneziaVPN app → Add → paste.
+
+**2/2 Hiddify** — copyable subscription text
 (`#profile-title: base64:<name>` + `masque://…#<name>`); tap to
 copy → Hiddify Add profile → Clipboard, name auto-set. Hiddify v5.5.5+.
 
@@ -125,7 +129,7 @@ active/terminated/expired, expiring ≤7d, registrations this hour),
 My Keys list (`/keys`, 5 per page with ‹ › pagination — ℹ️ detail +
 🛑 terminate per row; 👤 ban / 🔓 unban in detail, one by one).
 **📋 Re-copy** (detail button or `/recopy <name|id>`): the exact
-copyable block(s) delivered at generation (MYWG 1 paste; FPWG AmneziaWG
+copyable block(s) delivered at generation (MYWG/FPWG AmneziaWG
 conf + MASQUE paste) are retained **only as AES-256-GCM ciphertext**
 (`REGISTRY_ENCRYPTION_KEY`, never plaintext/logged) and re-sent as
 copyable code blocks. Keys generated before this feature show

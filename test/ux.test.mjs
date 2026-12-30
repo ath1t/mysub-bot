@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { route, mainMenu, moreMenu, adminMenu, startMessage, helpMessage } from "../lib/bot.js";
 
 const rows = (m) => m.inline_keyboard;
-test("home is uncrowded: MASQUE only, 3 primary actions + More, max 2/row", () => {
+test("home is uncrowded: 3 primary actions + More, max 2/row", () => {
   const kb = rows(mainMenu());
   assert.ok(kb.every((r) => r.length <= 2));
   assert.deepEqual(kb.flat().map((b) => b.callback_data),
@@ -30,5 +30,5 @@ test("admin menu grouped, max 2/row", () => {
 test("help is a 3-step flow; home states copy counts", () => {
   assert.match(helpMessage().text, /1 · Generate/);
   assert.match(helpMessage().text, /2 · Import/);
-  assert.match(startMessage().text, /MYWG: 1 copy · FPWG: 2 copies/);
+  assert.match(startMessage().text, /MYWG: 2 copies · FPWG: 2 copies/);
 });

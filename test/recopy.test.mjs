@@ -141,12 +141,17 @@ test("cleanup: terminate/expire/delete/ban remove stored copy", async () => {
   assert.equal(JSON.parse(kv.get(`mysub:iss:${d}`)).copy, undefined, "ban");
 });
 
-test("/mywg generation stores 1 encrypted block; /recopy re-sends it", async () => {
+test("/mywg generation stores 2 encrypted blocks; /recopy re-sends both", async () => {
   const pin = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
     .publicKey.export({ type: "spki", format: "pem" });
   const { fetchImpl: redisFetch, kv, sent } = fake();
   const fetchImpl = async (url, opts = {}) => {
     if (String(url).includes("api.cloudflareclient.com")) {
+      if (String(url).includes("v0a5641")) return { ok: true, json: async () => ({
+        id: "wgdev", token: "wgtok", config: {
+          client_id: Buffer.from([1, 2, 3]).toString("base64"),
+          interface: { addresses: { v4: "172.16.0.2/32" } },
+          peers: [{ public_key: "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=" }] } }) };
       return opts.method === "POST"
         ? { ok: true, json: async () => ({ id: "dev1", token: "tok" }) }
         : { ok: true, json: async () => ({ id: "dev1", config: {
@@ -159,18 +164,27 @@ test("/mywg generation stores 1 encrypted block; /recopy re-sends it", async () 
     from: { id: 111 }, text: "/mywg" } };
   assert.equal(await handleUpdate(msg, env, fetchImpl), true);
   const delivered = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(delivered.length, 1, "MYWG = 1 copy block");
-  const stored = [...kv.entries()].find(([k]) => /^mysub:iss:[0-9a-f]{8}$/.test(k));
-  assert.ok(stored, "record stored");
-  assert.ok(!stored[1].includes("masque://"), "paste ciphertext only");
-  const name = JSON.parse(stored[1]).name;
+  assert.equal(delivered.length, 2, "MYWG = Amnezia + Hiddify");
+  assert.match(delivered[0].text, /1\/2 MYWG\d{2,}[A-Z]{2} Amnezia/);
+  assert.match(delivered[1].text, /2\/2 MYWG\d{2,}[A-Z]{2} Hiddify/);
+  const records = [...kv.entries()].filter(([k]) => /^mysub:iss:[0-9a-f]{8}$/.test(k));
+  assert.equal(records.length, 2, "separate registry records");
+  for (const [, v] of records) {
+    assert.ok(!v.includes("masque://"), "paste ciphertext only");
+    assert.ok(!v.includes("[Interface]"), "conf ciphertext only");
+    assert.ok(!v.includes("PrivateKey"), "no plaintext private key");
+  }
+  const names = records.map(([, v]) => JSON.parse(v).name);
+  assert.notEqual(names[0], names[1], "separate names");
+  const name = names[0]; // re-copy from either key sends both
   sent.length = 0;
   const again = { message: { chat: { id: 1, type: "private" },
     from: { id: 111 }, text: `/recopy ${name}` } };
   assert.equal(await handleUpdate(again, env, fetchImpl), true);
   const resent = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(resent.length, 1);
+  assert.equal(resent.length, 2, "re-copy = both blocks");
   const extract = (t) => t.split("<pre>")[1].split("</pre>")[0];
-  assert.equal(extract(resent[0].text), extract(delivered[0].text),
-    "re-copy sends the exact delivered block");
+  assert.equal(extract(resent[0].text), extract(delivered[0].text));
+  assert.equal(extract(resent[1].text), extract(delivered[1].text),
+    "re-copy sends the exact delivered blocks");
 });
