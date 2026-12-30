@@ -123,8 +123,8 @@ test("/mywg private: sends 2 copyable code texts, no documents; group refused no
   const docs = codeMsgs(calls);
   assert.equal(docs.length, 2);
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
-  assert.match(docs[0].caption, /1\/2.*conf/);
-  assert.match(docs[1].caption, /2\/2.*Hiddify.*v5\.5\.5+/);
+  assert.match(docs[0].caption, /1\/2 MYWG conf/);
+  assert.match(docs[1].caption, /2\/2 MYWG Hiddify \(v5\.5\.5\+\)/);
   // pure JSON only: no comment/header lines (breaks SingboxParser paste)
   assert.ok(!docs[1].content.includes("#"), "no # lines in hiddify block");
   const hid = JSON.parse(docs[1].content);
@@ -140,11 +140,13 @@ test("/mywg private: sends 2 copyable code texts, no documents; group refused no
   // scanner on: pinned .1/.2:443 gets refused on some ISPs; scanner
   // searches 162.159.198.0/24 + alternate ports and fails over
   assert.deepEqual(ob.scanner, { enabled: true });
-  assert.equal(hid.route.final, "MYWG MASQUE");
+  assert.equal(ob.tag, "MYWG Hiddify");
+  assert.equal(hid.route.final, "MYWG Hiddify");
   assert.equal(ob.device.endpoint_h2_v4, "162.159.198.2:443");
   assert.equal(ob.device.endpoint_v6, "[2606:4700:103::1]:443");
   assert.equal(ob.device.endpoint_h2_v6, "[2606:4700:103::2]:443");
   assert.match(docs[0].caption, /PRIVATE KEY/);
+  assert.match(docs[0].content, /^# MYWG conf\n/);
   assert.match(docs[0].content, /\[Interface\]/);
   assert.match(docs[0].content, /Endpoint = engage\.cloudflareclient\.com:2408/);
   // shared cooldown: /wgcf immediately after is throttled
@@ -160,8 +162,8 @@ test("/mywg private: sends 2 copyable code texts, no documents; group refused no
   assert.match(calls.at(-1).body.text, /private chat/);
 });
 
-test("help + menu mention MYWG MASQUE, aliases kept", async () => {
-  assert.match((await route("/help")).text, /\/mywg — MYWG: WireGuard/);
+test("help + menu mention MYWG conf + MYWG Hiddify, aliases kept", async () => {
+  assert.match((await route("/help")).text, /\/mywg — MYWG conf \+ MYWG Hiddify/);
   const buttons = mainMenu().inline_keyboard.flat();
   assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
   assert.match((await route("/masque")).text, /private chat/);

@@ -4,8 +4,8 @@ Public Telegram bot that hands out [MySub](https://ath1t.is-a.dev/mysub/)
 subscription links: all nodes, Top 100, Clash, sing-box, per-country, and
 CFWG — each as a main (raw.githubusercontent.com) + mirror (jsDelivr) link.
 It also generates personal configs on request: **CFWG** (Cloudflare WARP
-WireGuard `.conf` only, `/cfwg`) and **MYWG** (a WireGuard `.conf`
-**plus** a Hiddify MASQUE `.json`, `/mywg`). It never proxies traffic.
+WireGuard `.conf` only, `/cfwg`) and **MYWG** (**MYWG conf**
+**plus** **MYWG Hiddify**, `/mywg`). It never proxies traffic.
 
 Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 `lib/bot.js`). No Cloudflare.
@@ -15,7 +15,7 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 `/start` menu · `/app` Mini App · `/sub` subscriptions ·
 `/country SG` (any 2-letter code) · `/warp` CFWG links for Hiddify ·
 `/cfwg` generate a CFWG `.conf` (alias `/wgcf`) ·
-`/mywg` generate MYWG WireGuard `.conf` + Hiddify MASQUE `.json` (aliases `/usque`, `/masque`) · `/stats` node
+`/mywg` generate MYWG conf + MYWG Hiddify (aliases `/usque`, `/masque`) · `/stats` node
 counts · `/help`
 
 ## /cfwg — CFWG config generator
@@ -33,16 +33,16 @@ recovery — run `/cfwg` again for a fresh config. Per-user 60s cooldown
 undocumented client API (same as ViRb3/wgcf); it may rate-limit or refuse
 datacenter IPs, in which case the bot replies with a retry message.
 
-## /mywg — MYWG MASQUE + conf generator
+## /mywg — MYWG conf + MYWG Hiddify generator
 
 `/mywg` (aliases `/usque`, `/masque`, or the 🚀 MYWG menu button) sends
 **two copyable text messages** (tap each code block to copy) (the
 WireGuard `.conf` is a separate fresh account from the MASQUE device —
 one device can't be both protocols):
 
-1. **WireGuard conf** — WireGuard config (wgcf-style) for WireGuard /
+1. **MYWG conf** — WireGuard config (wgcf-style) for WireGuard /
    Hiddify / sing-box.
-2. **Hiddify MASQUE json** — Hiddify sing-box `masque` outbound
+2. **MYWG Hiddify** — Hiddify sing-box `masque` outbound
    (`vhttp: auto`, HTTP/3 + HTTP/2 fallback, `scanner.enabled` so it
    searches alternate endpoints/ports when `162.159.198.2:443` is
    refused), pure JSON (no comment/header lines — they break
