@@ -137,7 +137,8 @@ test("/mywg private: exactly 2 copyable blocks (Amnezia + Hiddify), no documents
   const amz = decodeAmneziaVpnLink(docs[0].content.trim());
   assert.equal(amz.description, "MYWG");
   assert.equal(amz.hostName, "162.159.192.1");
-  const inner = amz.containers[0].awg.config;
+  assert.equal(amz.containers[0].container, "amnezia-awg");
+  const inner = JSON.parse(amz.containers[0].awg.last_config).config;
   assert.ok(inner.startsWith("[Interface]\n"));
   assert.match(inner, /Endpoint = 162\.159\.192\.1:2408/);
   assert.ok(!/^Reserved/m.test(inner), "no Reserved in MYWG Amnezia");

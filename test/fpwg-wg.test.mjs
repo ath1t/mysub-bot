@@ -98,7 +98,7 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   const decoded = decodeAmneziaVpnLink(link);
   assert.equal(decoded.description, "FPWG");
   assert.equal(decoded.hostName, "162.159.192.84");
-  const inner = decoded.containers[0].awg.config;
+  const inner = JSON.parse(decoded.containers[0].awg.last_config).config;
   assert.ok(inner.startsWith("[Interface]"));
   assert.ok(inner.includes("Endpoint = 162.159.192.84:1701"));
   assert.ok(!inner.includes("Reserved ="), "no Reserved in FPWG Amnezia");
@@ -110,7 +110,7 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   assert.equal(texts.filter((t) => t.includes("<pre>")).length, 2, "exactly 2 copy blocks");
 });
 
-test("amnezia vpn:// link round-trip: qCompress JSON, auto-name, IP host", () => {
+test("amnezia vpn:// exact client schema: amnezia-awg container", () => {
   const { privateKey, publicKey } = generateWgKeypair();
   const conf = buildWgConf({ privateKey, addressV4: "172.16.0.2",
     peerPublicKey: publicKey, endpoint: "162.159.192.1:2408" });
@@ -118,12 +118,26 @@ test("amnezia vpn:// link round-trip: qCompress JSON, auto-name, IP host", () =>
   assert.match(link, /^vpn:\/\/[A-Za-z0-9_-]+$/);
   const d = decodeAmneziaVpnLink(link);
   assert.equal(d.description, "MYWG01AA");
-  assert.equal(d.defaultContainer, "amneziawg");
-  assert.equal(d.hostName, "162.159.192.1"); assert.equal(d.port, 2408);
+  assert.equal(d.defaultContainer, "amnezia-awg");
+  assert.equal(d.hostName, "162.159.192.1");
+  assert.equal(d.port, undefined);
   assert.equal(d.dns1, "1.1.1.1"); assert.equal(d.dns2, "1.0.0.1");
-  assert.equal(d.containers[0].container, "amneziawg");
-  assert.equal(d.containers[0].awg.config, conf);
-  assert.match(d.containers[0].awg.Jc, /^\d+$/);
-  assert.equal(JSON.parse(d.containers[0].awg.last_config).Endpoint,
-    "162.159.192.1:2408");
+  assert.equal(d.containers[0].container, "amnezia-awg");
+  const awg = d.containers[0].awg;
+  assert.equal(awg.config, undefined);
+  assert.equal(awg.isThirdPartyConfig, true);
+  assert.equal(awg.port, "2408");
+  assert.equal(awg.transport_proto, "udp");
+  const last = JSON.parse(awg.last_config);
+  assert.equal(last.config, conf);
+  assert.equal(last.hostName, "162.159.192.1");
+  assert.equal(last.port, 2408);
+  assert.equal(last.client_priv_key, privateKey);
+  assert.equal(last.client_ip, "172.16.0.2/32");
+  assert.equal(last.server_pub_key, publicKey);
+  assert.equal(last.persistent_keep_alive, "25");
+  assert.equal(last.mtu, "1280");
+  assert.deepEqual(last.allowed_ips, ["0.0.0.0/0"]);
+  assert.match(last.Jc, /^\d+$/); assert.equal(last.H4, "4");
+  assert.equal(last.Endpoint, undefined);
 });
