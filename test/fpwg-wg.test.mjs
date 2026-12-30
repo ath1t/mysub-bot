@@ -60,7 +60,7 @@ test("generateWgAccount registers + conf endpoint verbatim", async () => {
     assert.match(conf, new RegExp(`^${k} = ${v}$`, "m"));
 });
 
-test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
+test("/fpwg flow: exactly 1 copyable block, no documents", async () => {
   const pin = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
     .publicKey.export({ type: "spki", format: "pem" });
   const calls = [];
@@ -95,14 +95,12 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   const msg = { callback_query: { id: "1", data: "fpwg-now", from: { id: 42 }, message: { message_id: 5, chat: { id: 7, type: "private" } } } };
   assert.equal(await handleUpdate(msg, env, fake), true);
   const texts = calls.filter((c) => c.kind === "sendMessage").map((c) => c.body.text);
-  assert.match(texts[0], /1\/2 FPWG Amnezia/);
-  assert.ok(texts[0].includes("AmneziaVPN app"));
-  assert.ok(texts[0].includes("/setamnezia"), "placeholder instructs setup");
-  assert.ok(texts[0].includes("Amnezia key not set"));
-  assert.match(texts[1], /2\/2 FPWG Hiddify/);
-  assert.ok(texts[1].includes("masque://"));
+  const codeTexts = texts.filter((t) => t.includes("<pre>"));
+  assert.match(codeTexts[0], /1\/1 FPWG Hiddify/);
+  assert.ok(codeTexts[0].includes("masque://"));
+  assert.ok(codeTexts[0].includes("Edge by Freeport"));
   assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
-  assert.equal(texts.filter((t) => t.includes("<pre>")).length, 2, "exactly 2 copy blocks");
+  assert.equal(texts.filter((t) => t.includes("<pre>")).length, 1, "exactly 1 copy block");
 });
 
 test("amnezia vpn:// exact client schema: amnezia-awg container", () => {

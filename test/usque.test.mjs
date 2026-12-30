@@ -121,23 +121,19 @@ const codeMsgs = (calls) => calls.filter((c) => c.kind === "sendMessage" && c.bo
       .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") + "\n",
     len: c.body.text.length }));
 
-test("/mywg private: exactly 2 copyable blocks (Amnezia + Hiddify), no documents; group refused; admin unlimited; /cfwg redirects", async () => {
+test("/mywg private: exactly 1 copyable block (MASQUE Hiddify), no documents; group refused; admin unlimited; /cfwg redirects", async () => {
   const { calls, fake } = fakeAll();
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
   const fileDocs = calls.filter((c) => c.kind === "document");
   assert.equal(fileDocs.length, 0, "no documents");
   const docs = codeMsgs(calls);
-  assert.equal(docs.length, 2, "MYWG = Amnezia + Hiddify");
+  assert.equal(docs.length, 1, "MYWG = 1 MASQUE Hiddify copy");
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
-  assert.match(docs[0].caption, /1\/2 MYWG Amnezia/);
-  assert.ok(docs[0].caption.includes("AmneziaVPN app"));
-  assert.ok(docs[0].caption.includes("/setamnezia"), "placeholder instructs setup");
-  assert.ok(docs[0].content.includes("Amnezia key not set"));
-  assert.match(docs[1].caption, /2\/2 MYWG Hiddify/);
+  assert.match(docs[0].caption, /1\/1 MYWG Hiddify/);
   assert.ok(!JSON.stringify(calls).includes("wg://"), "no Shadowrocket");
   // paste block: subscription text, profile-title name + masque link
-  const pasteLines = docs[1].content.trim().split("\n");
+  const pasteLines = docs[0].content.trim().split("\n");
   assert.equal(pasteLines.length, 2);
   assert.equal(Buffer.from(pasteLines[0].split("base64:")[1], "base64").toString(), "MYWG");
   const link = new URL(pasteLines[1]);
@@ -150,14 +146,13 @@ test("/mywg private: exactly 2 copyable blocks (Amnezia + Hiddify), no documents
   assert.equal(link.searchParams.get("cfdef"), "162.159.198.2:443");
   assert.equal(link.searchParams.get("transport"), "auto");
   assert.equal(link.searchParams.get("scanner"), "1");
-  assert.ok(!docs[1].content.includes("secret-token"));
+  assert.ok(!docs[0].content.includes("secret-token"));
   assert.match(docs[0].caption, /PRIVATE KEY/);
-  assert.match(docs[1].caption, /PRIVATE KEY/);
   // /cfwg removed: redirects to MYWG, no Cloudflare call
   const cfBefore = calls.filter((c) => c.kind === "cloudflare").length;
   const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/cfwg" } };
   await handleUpdate(wgcfMsg, env, fake);
-  assert.match(calls.at(-1).body.text, /Amnezia \+ Hiddify/);
+  assert.match(calls.at(-1).body.text, /MASQUE Hiddify/);
   assert.equal(calls.filter((c) => c.kind === "cloudflare").length, cfBefore);
   // admin unlimited: /mywg immediately after generates again
   await handleUpdate(priv, env, fake);
@@ -172,7 +167,7 @@ test("/mywg private: exactly 2 copyable blocks (Amnezia + Hiddify), no documents
 });
 
 test("help + menu copy counts, aliases kept", async () => {
-  assert.match((await route("/help")).text, /\/mywg — 2 copies: Amnezia \+ Hiddify/);
+  assert.match((await route("/help")).text, /\/mywg — 1 copy: MASQUE Hiddify/);
   const buttons = mainMenu().inline_keyboard.flat();
   assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
   assert.match((await route("/masque")).text, /private chat/);

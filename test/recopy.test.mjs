@@ -141,7 +141,7 @@ test("cleanup: terminate/expire/delete/ban remove stored copy", async () => {
   assert.equal(JSON.parse(kv.get(`mysub:iss:${d}`)).copy, undefined, "ban");
 });
 
-test("/mywg generation stores 2 encrypted blocks; /recopy re-sends both", async () => {
+test("/mywg generation stores 1 encrypted block; /recopy re-sends it", async () => {
   const pin = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
     .publicKey.export({ type: "spki", format: "pem" });
   const { fetchImpl: redisFetch, kv, sent } = fake();
@@ -164,27 +164,23 @@ test("/mywg generation stores 2 encrypted blocks; /recopy re-sends both", async 
     from: { id: 111 }, text: "/mywg" } };
   assert.equal(await handleUpdate(msg, env, fetchImpl), true);
   const delivered = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(delivered.length, 2, "MYWG = Amnezia + Hiddify");
-  assert.match(delivered[0].text, /1\/2 MYWG\d{2,}[A-Z]{2} Amnezia/);
-  assert.match(delivered[1].text, /2\/2 MYWG\d{2,}[A-Z]{2} Hiddify/);
+  assert.equal(delivered.length, 1, "MYWG = 1 MASQUE Hiddify copy");
+  assert.match(delivered[0].text, /1\/1 MYWG\d{2,}[A-Z]{2} Hiddify/);
   const records = [...kv.entries()].filter(([k]) => /^mysub:iss:[0-9a-f]{8}$/.test(k));
-  assert.equal(records.length, 2, "separate registry records");
+  assert.equal(records.length, 1, "single registry record");
   for (const [, v] of records) {
     assert.ok(!v.includes("masque://"), "paste ciphertext only");
     assert.ok(!v.includes("[Interface]"), "conf ciphertext only");
     assert.ok(!v.includes("PrivateKey"), "no plaintext private key");
   }
-  const names = records.map(([, v]) => JSON.parse(v).name);
-  assert.notEqual(names[0], names[1], "separate names");
-  const name = names[0]; // re-copy from either key sends both
+  const name = JSON.parse(records[0][1]).name;
   sent.length = 0;
   const again = { message: { chat: { id: 1, type: "private" },
     from: { id: 111 }, text: `/recopy ${name}` } };
   assert.equal(await handleUpdate(again, env, fetchImpl), true);
   const resent = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(resent.length, 2, "re-copy = both blocks");
+  assert.equal(resent.length, 1, "re-copy = 1 block");
   const extract = (t) => t.split("<pre>")[1].split("</pre>")[0];
-  assert.equal(extract(resent[0].text), extract(delivered[0].text));
-  assert.equal(extract(resent[1].text), extract(delivered[1].text),
-    "re-copy sends the exact delivered blocks");
+  assert.equal(extract(resent[0].text), extract(delivered[0].text),
+    "re-copy sends the exact delivered block");
 });

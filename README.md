@@ -6,8 +6,9 @@ generation is unlimited — no cooldown/caps/ban/toggle limits) that
 hands out [MySub](https://ath1t.is-a.dev/mysub/) subscription links:
 all nodes, Top 100, Clash, sing-box and per-country — each as a main
 (raw.githubusercontent.com) + mirror (jsDelivr) link. It also
-generates **MYWG** keys (`/mywg`) — 1 copy Amnezia `vpn://` key +
-1 copy Hiddify MASQUE paste, like FPWG. `/cfwg`
+generates **MYWG** keys (`/mywg`) — 1 copy Hiddify MASQUE paste.
+**FPWG** (`/fpwg`) — 1 copy Freeport-edge MASQUE Hiddify paste
+(phone probe first, Freeport fallback). `/cfwg`
 replies with a redirect to `/mywg`. Old WireGuard issuances remain
 in the registry and stay manageable/deletable in `/keys`. It never
 proxies traffic.
@@ -19,31 +20,18 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 
 `/start` menu · `/app` Mini App · `/sub` subscriptions ·
 `/country SG` (any 2-letter code) ·
-/mywg` generate MYWG Amnezia + Hiddify (aliases `/usque`, `/masque`) ·
-`/setamnezia <vpn://key>` set your Amnezia Free key (once, encrypted) ·
-`/clearamnezia` remove it ·
+`/mywg` generate MYWG MASQUE Hiddify (aliases `/usque`, `/masque`) ·
+`/fpwg` generate FPWG Freeport-edge MASQUE Hiddify ·
 `/cfwg` removed (redirects to `/mywg`) · `/stats` node counts · `/help`
 
-## /mywg — MYWG (1 copy Amnezia + 1 copy Hiddify)
+## /mywg — MYWG (1 copy MASQUE Hiddify)
 
 `/mywg` (aliases `/usque`, `/masque`, or the 🚀 MYWG menu button)
-sends exactly **2 copyable blocks** (no files), each with its own
-`MYWGxx` name and registry record:
-
-**1/2 Amnezia** — your own Amnezia Free `vpn://` key renamed to the
-issuance name (`name`/`description` = `MYWGxx`; `api_config` +
-`auth_data` preserved verbatim). Set it once with
-`/setamnezia <vpn://key>`: stored only as AES-256-GCM ciphertext in
-Redis (`REGISTRY_ENCRYPTION_KEY`), never logged/plaintext, admin-only;
-the bot deletes the command message best-effort. `/clearamnezia`
-removes it. Not set → 1/2 is a placeholder instructing setup.
-Same credential inside every block: delete/ban/expiry in this bot
-does **not** revoke Amnezia access. Copy → AmneziaVPN app → + →
-Paste key, name auto-set.
-
-**2/2 Hiddify** — copyable subscription text
+sends exactly **1 copyable block** (no files): a fresh unique
+MASQUE account as Hiddify subscription text
 (`#profile-title: base64:<name>` + `masque://…#<name>`); tap to
-copy → Hiddify Add profile → Clipboard, name auto-set. Hiddify v5.5.5+.
+copy → Hiddify Add profile → Clipboard, name auto-set (`MYWGxx`).
+Hiddify v5.5.5+.
 
 Private chat only; configs contain private keys — never share them.
 Per-user 60s cooldown plus, when Upstash env vars are set, a durable
@@ -136,8 +124,8 @@ active/terminated/expired, expiring ≤7d, registrations this hour),
 My Keys list (`/keys`, 5 per page with ‹ › pagination — ℹ️ detail +
 🛑 terminate per row; 👤 ban / 🔓 unban in detail, one by one).
 **📋 Re-copy** (detail button or `/recopy <name|id>`): the exact
-copyable block(s) delivered at generation (MYWG/FPWG renamed Amnezia key
-+ MASQUE paste) are retained **only as AES-256-GCM ciphertext**
+copyable block delivered at generation (MYWG/FPWG MASQUE paste)
+is retained **only as AES-256-GCM ciphertext**
 (`REGISTRY_ENCRYPTION_KEY`, never plaintext/logged) and re-sent as
 copyable code blocks. Keys generated before this feature show
 “📋 Re-copy (unavailable)” — generate a new key. Stored blocks are
@@ -205,10 +193,10 @@ buttons + validated text-input flow (send value as next message,
 Per-key ✏️ Edit endpoint updates the registry endpoint only — a
 delivered key cannot change; regenerate MYWG for a key using it.
 
-## /fpwg — FPWG (1 copy Amnezia + 1 copy Hiddify)
+## /fpwg — FPWG (1 copy Freeport-edge MASQUE Hiddify)
 
 🛰 Generate FPWG opens the **phone edge probe** Mini App first
-(`public/probe.html`): fetch-timing of MASQUE/WG edge candidates
+(`public/probe.html`): fetch-timing of MASQUE edge candidates
 from the phone (~15s, animated progress), signed `initData` POST to
 `/api/probe` (HMAC-verified, admin-only, WARP-range validated), then
 FPWG generates with phone-best edges. `/fpwg` offers probe +
@@ -217,10 +205,8 @@ FPWG generates with phone-best edges. `/fpwg` offers probe +
 (`freeport-edge-board.freeport-mhd.workers.dev/v1/edges?p=masque-h3`
 + `p=masque-h2`): best H3 edge seeds the MASQUE endpoint, best H2
 edge the HTTP/2 fallback, verbatim addr:port. API down → default
-MASQUE endpoints. Output: exactly **2 copyable blocks** (no files) —
-1/2 Amnezia `vpn://` key (your Amnezia Free key renamed `FPWGxx`,
-same `/setamnezia` storage as MYWG; placeholder if not set) +
-2/2 Hiddify MASQUE paste (auto-name FPWGxx), each named `FPWGxx`,
+MASQUE endpoints. Output: exactly **1 copyable block** (no files) —
+Hiddify MASQUE paste, auto-name `FPWGxx`, fresh unique account,
 same registry/admin. Note: probe is fetch-timing, not a real
 handshake; MASQUE is the proven path.
 

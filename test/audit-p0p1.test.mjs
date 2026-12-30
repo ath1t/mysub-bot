@@ -239,48 +239,40 @@ test("P1b record-before-send: recorded first, caption expiry from record", async
   const { fetchImpl, sent, events, kv } = fake();
   assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
   const codes = codeBlocks(sent);
-  assert.equal(codes.length, 2, "MYWG = Amnezia + Hiddify");
-  assert.match(codes[0].text, /1\/2 MYWG\d{2,}[A-Z]{2} Amnezia/);
-  assert.match(codes[1].text, /2\/2 MYWG\d{2,}[A-Z]{2} Hiddify/);
-  assert.notEqual(codes[0].text.match(/MYWG\d{2,}[A-Z]{2}/)[0],
-    codes[1].text.match(/MYWG\d{2,}[A-Z]{2}/)[0], "separate registry names");
-  assert.match(codes[1].text, /⏳ 30d/); // Hiddify recorded expiry; Amnezia shared key has none
-  assert.ok(!codes[0].text.includes("⏳"));
+  assert.equal(codes.length, 1, "MYWG = 1 MASQUE Hiddify copy");
+  assert.match(codes[0].text, /1\/1 MYWG\d{2,}[A-Z]{2} Hiddify/);
+  assert.match(codes[0].text, /⏳ 30d/);
   assert.ok(events.indexOf("record") < events.indexOf("telegram-code"),
     `record must precede delivery: ${events}`);
-  const name = codes[1].text.match(/MYWG\d{2,}[A-Z]{2}/)[0];
+  const name = codes[0].text.match(/MYWG\d{2,}[A-Z]{2}/)[0];
   const item = await getIssuance(env, name, fetchImpl);
   assert.ok(item?.enc && item.expires_at > Date.now());
   assert.ok(kv.has(`mysub:iss:${item.id}`));
 });
 
-test("P1b MYWG record failure: failed copy withheld+deleted, other delivered", async () => {
-  const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 1 }); // Amnezia record fails
+test("P1b MYWG record failure: copy withheld+deleted, none delivered", async () => {
+  const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 1 });
   assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
-  assert.equal(codeBlocks(sent).length, 1); // Hiddify copy only, recorded
-  assert.ok(codeBlocks(sent)[0].text.includes("masque://"));
-  assert.equal(cfDeletes.length, 0); // Amnezia shared key: no device to delete
+  assert.equal(codeBlocks(sent).length, 0, "unrecorded key withheld");
+  assert.equal(cfDeletes.length, 1, "device deleted");
   const text = sent.map((m) => m.text).join("\n");
-  assert.match(text, /MYWG Amnezia NOT delivered:.*registry recording failed/);
-  assert.match(text, /config above is ready/);
+  assert.match(text, /MYWG NOT delivered:.*registry recording failed/);
 });
 
-test("P1b FPWG partial record failure: failed copy deleted+withheld, other delivered", async () => {
-  const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 1 }); // WG record fails
+test("P1b FPWG record failure: copy deleted+withheld, none delivered", async () => {
+  const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 1 });
   assert.equal(await handleUpdate({ callback_query: { id: "1", data: "fpwg-now", from: { id: 111 }, message: { message_id: 5, chat: { id: 111, type: "private" } } } }, env, fetchImpl), true); // /fpwg offers probe first
-  assert.equal(codeBlocks(sent).length, 1); // MASQUE copy only
-  assert.ok(codeBlocks(sent)[0].text.includes("masque://"));
-  assert.equal(cfDeletes.length, 0);
+  assert.equal(codeBlocks(sent).length, 0, "unrecorded key withheld");
+  assert.equal(cfDeletes.length, 1, "device deleted");
   const text = sent.map((m) => m.text).join("\n");
-  assert.match(text, /FPWG Amnezia NOT delivered/);
-  assert.match(text, /config above is ready/);
+  assert.match(text, /FPWG MASQUE NOT delivered/);
 });
 
 test("P1b legacy no-registry: delivered, no expiry claimed", async () => {
   const { fetchImpl, sent } = fake();
   const legacy = { ADMIN_IDS: "111", BOT_TOKEN: "t" };
   assert.equal(await handleUpdate(msg("/mywg"), legacy, fetchImpl), true);
-  assert.equal(codeBlocks(sent).length, 2);
+  assert.equal(codeBlocks(sent).length, 1);
   for (const c of codeBlocks(sent)) assert.ok(!c.text.includes("⏳"));
 });
 
@@ -367,8 +359,7 @@ test("P1e invalid stored custom endpoint: generation refuses + device deleted", 
   const { fetchImpl, sent, cfDeletes, hashes } = fake();
   hashes.set("mysub:server", { endpointMode: "custom", customEndpoint: "bad host:99999" });
   assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
-  assert.equal(codeBlocks(sent).length, 1, "Amnezia copy still delivered");
-  assert.match(codeBlocks(sent)[0].text, /vpn:\/\/[A-Za-z0-9_-]+/);
+  assert.equal(codeBlocks(sent).length, 0, "no copy delivered on invalid endpoint");
   assert.equal(cfDeletes.length, 1);
   assert.match(cfDeletes[0], /masque-dev/);
   assert.match(sent.map((m) => m.text).join("\n"), /invalid custom endpoint/);
