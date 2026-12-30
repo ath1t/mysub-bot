@@ -153,7 +153,14 @@ My Keys list (`/keys`, 5 per page with ‹ › pagination — ℹ️ detail +
 Admin panel is grouped: My Keys · Stats · Settings. Detail view = **full per-key control**: ⏳ limit
 1/7/30/90 days, ♾️ unlimited (clears expiry), 🔄 extend +30d,
 🚫 expire now (confirm; deletes device, no reissue ban) — or commands
-`/limit <name|id> <days|unlimited>` and `/unlimit <name|id>`. `/admin` settings
+`/limit <name|id> <days|unlimited>` and `/unlimit <name|id>`.
+**Delete completely** (detail 🗑 button or `/delete <name|id>`, confirm
+required): deletes the Cloudflare device if credentials are retained,
+then removes the registry record, name index and stats — irreversible,
+no reissue ban. Distinct from terminate (record kept, user banned) and
+expire-now (record kept, no ban). Settings danger zone:
+🗑 Delete terminated/expired — bulk cleanup of dead records with
+confirm + count; active keys untouched. `/admin` settings
 view shows default expiry, service toggles and limits with inline
 buttons: flip `global|cfwg|mywg|freeport` on/off, set default expiry
 never/7/30/90d. Also `/terminate <name|id>`, `/terminateall yes`, `/toggle
