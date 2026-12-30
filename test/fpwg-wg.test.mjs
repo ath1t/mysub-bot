@@ -51,7 +51,7 @@ test("generateWgAccount registers + conf endpoint verbatim", async () => {
   assert.deepEqual(account, { id: "wg1", token: "tok", apiVersion: "v0a5641" });
 });
 
-test("/fpwg flow: 1/3 WARP conf + 2/3 paste + 3/3 file", async () => {
+test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   const pin = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
     .publicKey.export({ type: "spki", format: "pem" });
   const calls = [];
@@ -86,12 +86,12 @@ test("/fpwg flow: 1/3 WARP conf + 2/3 paste + 3/3 file", async () => {
   const msg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/fpwg" } };
   assert.equal(await handleUpdate(msg, env, fake), true);
   const texts = calls.filter((c) => c.kind === "sendMessage").map((c) => c.body.text);
-  assert.match(texts[0], /1\/3 FPWG WARP conf/);
+  assert.match(texts[0], /1\/2 FPWG WARP conf/);
   assert.ok(texts[0].includes("[Interface]"));
   assert.ok(texts[0].includes("Endpoint = 162.159.192.84:1701"));
   assert.ok(texts[0].includes("Reserved = 1, 2, 3"));
-  assert.match(texts[1], /2\/3 FPWG/);
+  assert.match(texts[1], /2\/2 FPWG/);
   assert.ok(texts[1].includes("masque://"));
-  const doc = calls.find((c) => c.kind === "document");
-  assert.match(doc.caption, /3\/3 FPWG file/);
+  assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
+  assert.equal(texts.filter((t) => t.includes("<pre>")).length, 2, "exactly 2 copy blocks");
 });

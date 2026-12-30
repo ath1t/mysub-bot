@@ -28,14 +28,11 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 `/mywg` (aliases `/usque`, `/masque`, or the 🚀 MYWG menu button)
 registers a fresh free Cloudflare WARP account and enrolls a MASQUE
 device (usque-style ECDSA P-256, internal; access token dropped),
-then sends two copies of the same key:
+then sends exactly **1 copyable block** (no files):
 
-1. **1/2 paste block** — copyable subscription text
-   (`#profile-title: base64:<name>` + `masque://…#<name>`); tap to
-   copy → Hiddify Add profile → Clipboard, name auto-set.
-2. **2/2 file backup** — `<name>.json` document, sing-box `masque`
-   outbound (`vhttp: "auto"` HTTP/3 + HTTP/2 fallback, scanner on);
-   import into Hiddify as a profile if paste fails. Hiddify v5.5.5+.
+**1/1 paste block** — copyable subscription text
+(`#profile-title: base64:<name>` + `masque://…#<name>`); tap to
+copy → Hiddify Add profile → Clipboard, name auto-set. Hiddify v5.5.5+.
 
 Private chat only; configs contain private keys — never share them.
 Per-user 60s cooldown plus, when Upstash env vars are set, a durable
@@ -178,9 +175,10 @@ delivered key cannot change; regenerate MYWG for a key using it.
 (`freeport-edge-board.freeport-mhd.workers.dev/v1/edges?p=masque-h3`
 + `p=masque-h2`): best H3 edge seeds the MASQUE endpoint, best H2
 edge the HTTP/2 fallback, verbatim addr:port. API down → default
-MASQUE endpoints. Output: 1/3 copyable WARP WireGuard conf (separate fresh account,
+MASQUE endpoints. Output: exactly **2 copyable blocks** (no files) —
+1/2 WARP WireGuard conf (separate fresh account,
 best `p=wireguard` edge verbatim, Reserved bytes, IPv4-only) +
-2/3 Hiddify MASQUE paste + 3/3 file backup, each key named
+2/2 Hiddify MASQUE paste, each key named
 `FPWGxx`, same registry/expiry/admin. Note: WireGuard UDP may not
 connect on some ISPs; MASQUE is the proven path.
 

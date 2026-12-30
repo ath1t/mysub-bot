@@ -119,18 +119,16 @@ const codeMsgs = (calls) => calls.filter((c) => c.kind === "sendMessage" && c.bo
       .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") + "\n",
     len: c.body.text.length }));
 
-test("/mywg private: MASQUE paste + file only; group refused; admin unlimited; /cfwg redirects", async () => {
+test("/mywg private: exactly 1 copyable paste, no documents; group refused; admin unlimited; /cfwg redirects", async () => {
   const { calls, fake } = fakeAll();
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
   const fileDocs = calls.filter((c) => c.kind === "document");
-  assert.equal(fileDocs.length, 1);
-  assert.equal(fileDocs[0].filename, "MYWG Hiddify.json");
+  assert.equal(fileDocs.length, 0, "no documents");
   const docs = codeMsgs(calls);
   assert.equal(docs.length, 1);
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
-  assert.match(docs[0].caption, /1\/2 MYWG Hiddify/);
-  assert.match(fileDocs[0].caption, /2\/2 MYWG Hiddify file/);
+  assert.match(docs[0].caption, /1\/1 MYWG Hiddify/);
   assert.ok(!JSON.stringify(calls).includes("wg://"), "no Shadowrocket");
   assert.ok(!JSON.stringify(calls).includes("[Interface]"), "no WG conf");
   // paste block: subscription text, profile-title name + masque link
@@ -147,23 +145,7 @@ test("/mywg private: MASQUE paste + file only; group refused; admin unlimited; /
   assert.equal(link.searchParams.get("cfdef"), "162.159.198.2:443");
   assert.equal(link.searchParams.get("transport"), "auto");
   assert.equal(link.searchParams.get("scanner"), "1");
-  // MYWG Hiddify file = original imported shape: masque outbound +
-  // profile-title header, scanner on. Paste variants failed on 5.9.15.
-  assert.ok(!fileDocs[0].content.includes("secret-token"));
-  assert.match(fileDocs[0].content, /^#profile-title: base64:/);
-  const hid = JSON.parse(fileDocs[0].content.split("\n").slice(2).join("\n"));
-  assert.equal(hid.outbounds.length, 1);
-  const ep = hid.outbounds[0];
-  assert.equal(ep.type, "masque");
-  assert.equal(ep.tag, "MYWG Hiddify");
-  assert.equal(ep.vhttp, "auto");
-  assert.equal(ep.scanner.enabled, true);
-  assert.equal(ep.device.id, "device-uuid");
-  assert.equal(Buffer.from(ep.device.private_key, "base64").length, 121);
-  assert.equal(ep.device.ipv4, "172.16.0.2");
-  assert.equal(ep.device.endpoint_v4, "162.159.198.1:443");
-  assert.equal(ep.device.endpoint_h2_v4, "162.159.198.2:443");
-  assert.equal(hid.route.final, "MYWG Hiddify");
+  assert.ok(!docs[0].content.includes("secret-token"));
   assert.match(docs[0].caption, /PRIVATE KEY/);
   // /cfwg removed: redirects to MYWG, no Cloudflare call
   const cfBefore = calls.filter((c) => c.kind === "cloudflare").length;
@@ -184,7 +166,7 @@ test("/mywg private: MASQUE paste + file only; group refused; admin unlimited; /
 });
 
 test("help + menu MASQUE only, aliases kept", async () => {
-  assert.match((await route("/help")).text, /\/mywg — Hiddify MASQUE paste \+ file/);
+  assert.match((await route("/help")).text, /\/mywg — Hiddify MASQUE paste \(1 copy\)/);
   const buttons = mainMenu().inline_keyboard.flat();
   assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
   assert.match((await route("/masque")).text, /private chat/);
