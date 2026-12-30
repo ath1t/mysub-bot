@@ -125,10 +125,23 @@ npm run dev       # vercel dev (needs .env.local with the two vars)
 
 ## Credits
 
-Best-edge WARP endpoint selection uses the freeport edge board
+Optional freeport best-edge mode uses the freeport edge board
 (<https://freeport-edge-board.freeport-mhd.workers.dev/v1/edges>):
 returned endpoints are validated against Cloudflare WARP ranges,
 cached 15 minutes, with `engage.cloudflareclient.com:2408` fallback.
+It is opt-in only — default endpoint is fixed engage.
+
+**Own edge scanner** (🔍 Scan edges in Server editor, or
+`/scanedges`): no freeport dependency. The bot TCP-probes WARP
+candidates (162.159.192-195.x, 188.114.96-99.x samples,
+engage.cloudflareclient.com, MASQUE 162.159.198.1/2 on 443/8443)
+from the Vercel function, ranks by latency, stores top results +
+timestamp in Redis, shows top 10, and daily Cron rescans.
+Endpoint mode **🏆 My best edge** uses the best scanned WG edge
+(`ip:2408`), falling back to engage if the scan is stale (>36h)
+or empty. Honest limit: TCP latency from Vercel is a proxy signal
+only — a UDP WireGuard handshake can't be probed serverless, and
+Vercel's path is not the user's ISP path.
 
 ## Admin panel (`/admin`)
 
@@ -189,7 +202,7 @@ toasts confirm actions, generation shows a ⏳ loading state then ✅
 done (configs still arrive as new copyable/file messages), keys
 pagination/toggles/confirms update in place. Admin **Server editor**
 (Settings → 🖥 Server editor, or `/server`): endpoint mode
-(freeport best / fixed engage / custom host:port), custom endpoint,
+(fixed engage / 🏆 My best edge / freeport best / custom host:port), custom endpoint,
 port override, DNS, MTU, PersistentKeepalive, AllowedIPs
 (IPv4 / IPv4+IPv6), Hiddify scanner on/off, vhttp auto/h3/h2 —
 buttons + validated text-input flow (send value as next message,
