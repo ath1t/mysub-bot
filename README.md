@@ -5,7 +5,7 @@ subscription links: all nodes, Top 100, Clash, sing-box, per-country, and
 CFWG — each as a main (raw.githubusercontent.com) + mirror (jsDelivr) link.
 It also generates personal configs on request: **CFWG** (Cloudflare WARP
 WireGuard `.conf` only, `/cfwg`) and **MYWG** (real MASQUE `.json` for
-usque-app **plus** a WireGuard `.conf`, `/mywg`). It never proxies traffic.
+usque-app, a WireGuard `.conf`, **plus** a Hiddify MASQUE `.json`, `/mywg`). It never proxies traffic.
 
 Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 `lib/bot.js`). No Cloudflare.
@@ -15,7 +15,7 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 `/start` menu · `/app` Mini App · `/sub` subscriptions ·
 `/country SG` (any 2-letter code) · `/warp` CFWG links for Hiddify ·
 `/cfwg` generate a CFWG `.conf` (alias `/wgcf`) ·
-`/mywg` generate MYWG MASQUE `.json` + WireGuard `.conf` (aliases `/usque`, `/masque`) · `/stats` node
+`/mywg` generate MYWG MASQUE `.json` + WireGuard `.conf` + Hiddify MASQUE `.json` (aliases `/usque`, `/masque`) · `/stats` node
 counts · `/help`
 
 ## /cfwg — CFWG config generator
@@ -36,16 +36,21 @@ datacenter IPs, in which case the bot replies with a retry message.
 ## /mywg — MYWG MASQUE + conf generator
 
 `/mywg` (aliases `/usque`, `/masque`, or the 🚀 MYWG menu button) sends
-**two documents** from two separate fresh free accounts (one device can't
-be both protocols):
+**three documents** (MASQUE + Hiddify share one enrolled device; the
+WireGuard `.conf` is a separate fresh account — one device can't be
+both protocols):
 
 1. `mysub-mywg.json` — real **MASQUE** config (usque-style: placeholder
    registration, then ECDSA P-256 enrollment with `tunnel_type: masque`)
    for import into usque-app / usque CLI.
 2. `mysub-mywg.conf` — WireGuard config (wgcf-style) for WireGuard /
    Hiddify / sing-box.
+3. `mysub-mywg-hiddify.json` — Hiddify sing-box `masque` outbound
+   (`vhttp: auto`, HTTP/3 + HTTP/2 fallback) from the **same** enrolled
+   device as file 1; requires **Hiddify v5.5.5+**. Format per
+   hiddify.com/core/features/protocols/warp-masque/.
 
-Private chat only; both files contain private keys and the `.json` also
+Private chat only; all files contain private keys and file 1 also
 an access token — never share them. Same per-user 60s cooldown as
 `/cfwg` (shared bucket, counts once per `/mywg`), keys generated per
 request, never logged or stored. Partial failure sends whichever file

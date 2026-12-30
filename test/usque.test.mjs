@@ -120,11 +120,22 @@ test("/mywg private: sends config.json document; group refused no CF call; share
   assert.equal(await handleUpdate(priv, env, fake), true);
   const docs = calls.filter((c) => c.kind === "document");
   assert.deepEqual(docs.map((d) => d.filename),
-    ["mysub-mywg.json", "mysub-mywg.conf"]);
-  assert.match(docs[0].caption, /1\/2.*MASQUE/);
+    ["mysub-mywg.json", "mysub-mywg.conf", "mysub-mywg-hiddify.json"]);
+  assert.match(docs[0].caption, /1\/3.*MASQUE/);
   assert.match(docs[0].caption, /PRIVATE KEY \+ ACCESS TOKEN/);
   assert.equal(JSON.parse(docs[0].content).id, "device-uuid");
-  assert.match(docs[1].caption, /2\/2.*WireGuard/);
+  assert.match(docs[1].caption, /2\/3.*WireGuard/);
+  assert.match(docs[2].caption, /3\/3.*Hiddify \(v5\.5\.5\+/);
+  const hid = JSON.parse(docs[2].content.split("\n").slice(1).join("\n"));
+  assert.match(docs[2].content, /^#profile-title: MYWG MASQUE/);
+  const ob = hid.outbounds[0];
+  assert.equal(ob.type, "masque"); assert.equal(ob.vhttp, "auto");
+  assert.equal(ob.device.id, "device-uuid"); // same enrollment as doc 1
+  assert.equal(ob.device.private_key, JSON.parse(docs[0].content).private_key);
+  assert.equal(ob.device.access_token, undefined);
+  assert.ok(!docs[2].content.includes(JSON.parse(docs[0].content).access_token));
+  assert.match(ob.device.endpoint_v4, /:443$/);
+  assert.match(ob.device.endpoint_public_key, /BEGIN PUBLIC KEY/);
   assert.match(docs[1].caption, /PRIVATE KEY/);
   assert.match(docs[1].content, /\[Interface\]/);
   assert.match(docs[1].content, /Endpoint = engage\.cloudflareclient\.com:2408/);
@@ -156,9 +167,8 @@ test("/mywg partial failure: sends successful doc + error note, cooldown once", 
     const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
     assert.equal(await handleUpdate(priv, env, fake), true);
     const docs = calls.filter((c) => c.kind === "document");
-    assert.equal(docs.length, 1);
-    assert.equal(docs[0].filename,
-      opts.failWarp ? "mysub-mywg.json" : "mysub-mywg.conf");
+    assert.deepEqual(docs.map((d) => d.filename),
+      opts.failWarp ? ["mysub-mywg.json", "mysub-mywg-hiddify.json"] : ["mysub-mywg.conf"]);
     assert.match(calls.at(-1).body.text, /couldn't be generated\/sent/);
     // cooldown recorded once: immediate retry throttled, no new CF calls
     const cf = calls.filter((c) => c.kind === "cloudflare").length;
