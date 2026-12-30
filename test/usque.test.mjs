@@ -84,11 +84,20 @@ test("generate: POST then PATCH, private key never to Cloudflare, token only in 
   await assert.rejects(() => generateUsqueConfig(fail), /429/);
 });
 
-function fakeAll() {
+const WG_REG = { id: "wg-device", token: "wg-token", config: {
+  interface: { addresses: { v4: "172.16.0.2", v6: "2606:4700:110:8f85::2" } },
+  peers: [{ public_key: "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
+    endpoint: { host: "engage.cloudflareclient.com:2408" } }],
+} };
+function fakeAll({ failMasque = false, failWarp = false } = {}) {
   const calls = [];
   const fake = async (url, opts = {}) => {
     if (url.includes("api.cloudflareclient.com")) {
-      calls.push({ kind: "cloudflare", method: opts.method });
+      const isMasque = url.includes("v0a4471");
+      calls.push({ kind: "cloudflare", method: opts.method, isMasque });
+      if ((isMasque && failMasque) || (!isMasque && failWarp))
+        return { ok: false, status: 429, json: async () => ({}) };
+      if (!isMasque) return { ok: true, status: 200, json: async () => WG_REG };
       return opts.method === "POST"
         ? { ok: true, status: 200, json: async () => REG }
         : { ok: true, status: 200, json: async () => ENROLLED };
@@ -109,10 +118,16 @@ test("/usque private: sends config.json document; group refused no CF call; shar
   const { calls, fake } = fakeAll();
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/usque" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
-  const doc = calls.find((c) => c.kind === "document");
-  assert.equal(doc.filename, "mysub-usque-config.json");
-  assert.match(doc.caption, /PRIVATE KEY \+ ACCESS TOKEN/);
-  assert.equal(JSON.parse(doc.content).id, "device-uuid");
+  const docs = calls.filter((c) => c.kind === "document");
+  assert.deepEqual(docs.map((d) => d.filename),
+    ["mysub-usque-config.json", "mysub-warp.conf"]);
+  assert.match(docs[0].caption, /1\/2.*MASQUE/);
+  assert.match(docs[0].caption, /PRIVATE KEY \+ ACCESS TOKEN/);
+  assert.equal(JSON.parse(docs[0].content).id, "device-uuid");
+  assert.match(docs[1].caption, /2\/2.*WireGuard/);
+  assert.match(docs[1].caption, /PRIVATE KEY/);
+  assert.match(docs[1].content, /\[Interface\]/);
+  assert.match(docs[1].content, /Endpoint = engage\.cloudflareclient\.com:2408/);
   // shared cooldown: /wgcf immediately after is throttled
   const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/wgcf" } };
   await handleUpdate(wgcfMsg, env, fake);
@@ -131,4 +146,30 @@ test("help + menu mention usque", async () => {
   const datas = mainMenu().inline_keyboard.flat().map((b) => b.callback_data);
   assert.ok(datas.includes("usque"));
   assert.match((await route("/masque")).text, /private chat/);
+});
+
+test("/usque partial failure: sends successful doc + error note, cooldown once", async () => {
+  for (const opts of [{ failWarp: true }, { failMasque: true }]) {
+    _resetCooldowns();
+    const { calls, fake } = fakeAll(opts);
+    const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/usque" } };
+    assert.equal(await handleUpdate(priv, env, fake), true);
+    const docs = calls.filter((c) => c.kind === "document");
+    assert.equal(docs.length, 1);
+    assert.equal(docs[0].filename,
+      opts.failWarp ? "mysub-usque-config.json" : "mysub-warp.conf");
+    assert.match(calls.at(-1).body.text, /couldn't be generated\/sent/);
+    // cooldown recorded once: immediate retry throttled, no new CF calls
+    const cf = calls.filter((c) => c.kind === "cloudflare").length;
+    await handleUpdate(priv, env, fake);
+    assert.match(calls.at(-1).body.text, /wait \d+s/);
+    assert.equal(calls.filter((c) => c.kind === "cloudflare").length, cf);
+  }
+  // both fail: single clear error, no documents
+  _resetCooldowns();
+  const { calls, fake } = fakeAll({ failMasque: true, failWarp: true });
+  const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/usque" } };
+  assert.equal(await handleUpdate(priv, env, fake), true);
+  assert.equal(calls.filter((c) => c.kind === "document").length, 0);
+  assert.match(calls.at(-1).body.text, /generation failed/);
 });

@@ -16,7 +16,7 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 `/start` menu · `/app` Mini App · `/sub` subscriptions ·
 `/country SG` (any 2-letter code) · `/warp` WARP links for Hiddify ·
 `/wgcf` generate a personal WARP WireGuard `.conf` ·
-`/usque` generate a WARP MASQUE `config.json` · `/stats` node
+`/usque` generate WARP MASQUE `config.json` + WireGuard `.conf` · `/stats` node
 counts · `/help`
 
 ## /wgcf — WARP config generator
@@ -34,16 +34,21 @@ recovery — run `/wgcf` again for a fresh config. Per-user 60s cooldown
 undocumented client API (same as ViRb3/wgcf); it may rate-limit or refuse
 datacenter IPs, in which case the bot replies with a retry message.
 
-## /usque — WARP MASQUE config generator
+## /usque — WARP MASQUE + WireGuard config generator
 
-`/usque` (alias `/masque`, or the 🚀 Generate MASQUE menu button)
+`/usque` (alias `/masque`, or the 🚀 MASQUE + conf menu button)
 registers a fresh free WARP account and enrolls an ECDSA P-256 key for
 MASQUE (usque-style: `POST https://api.cloudflareclient.com/v0a4471/reg`,
 then `PATCH /reg/{id}` with `key_type: secp256r1`,
-`tunnel_type: masque`), sending back `mysub-usque-config.json` — import
-it into usque-app or rename to `config.json` for the usque CLI. Private
-chat only; the file contains a private key **and access token**, never
-share it. Same per-user 60s cooldown as `/wgcf` (shared bucket), keys
+`tunnel_type: masque`), sending back **two documents**:
+`mysub-usque-config.json` (import into usque-app or rename to
+`config.json` for the usque CLI) **and** `mysub-warp.conf`, a WireGuard
+config from a separate fresh wgcf-style registration (one device can't
+be both MASQUE and WireGuard). If one generation fails, the other file
+is still sent with an error note. Private chat only; the files contain
+private keys (the JSON also an **access token**), never share them.
+Same per-user 60s cooldown as `/wgcf` (shared bucket, counted once per
+`/usque` request), keys
 generated per request, never logged or stored. Uses Cloudflare's
 undocumented client API (same as usque/usque-app); may rate-limit
 datacenter IPs, in which case the bot replies with a retry message.
