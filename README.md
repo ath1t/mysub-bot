@@ -117,12 +117,20 @@ list/detail, and commands accept name or ID: `/keys MYWG01AA`,
 Pre-naming issuances are backfilled on `/keys` list. Every issuance
 is recorded in Upstash Redis **before the key is sent**: name, random ID,
 type, timestamp, HMAC-hashed user ID, endpoint, status, expiry —
-**never** private keys. If recording fails, the key is withheld, its
+private keys **never plaintext** (re-copy blocks below are ciphertext
+only). If recording fails, the key is withheld, its
 Cloudflare device is deleted, and the admin is warned (no unrecorded
 keys, no expiry claimed in the caption unless recorded). Panel: stats (today/total,
 active/terminated/expired, expiring ≤7d, registrations this hour),
 My Keys list (`/keys`, 5 per page with ‹ › pagination — ℹ️ detail +
 🛑 terminate per row; 👤 ban / 🔓 unban in detail, one by one).
+**📋 Re-copy** (detail button or `/recopy <name|id>`): the exact
+copyable block(s) delivered at generation (MYWG 1 paste; FPWG WARP
+conf + MASQUE paste) are retained **only as AES-256-GCM ciphertext**
+(`REGISTRY_ENCRYPTION_KEY`, never plaintext/logged) and re-sent as
+copyable code blocks. Keys generated before this feature show
+“📋 Re-copy (unavailable)” — generate a new key. Stored blocks are
+removed on terminate, expire, delete, and ban.
 Admin panel is grouped: My Keys · Stats · Settings. Detail view = **full per-key control**: ⏳ limit
 1/7/30/90 days, ♾️ unlimited (clears expiry), 🔄 extend +30d,
 🚫 expire now (confirm; deletes device, no reissue ban) — or commands
