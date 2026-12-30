@@ -1,21 +1,106 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
+import {
+  generateMasqueKeypair, masqueRegistrationPayload, enrollPayload,
+  buildUsqueConfig, generateUsqueConfig, MASQUE_REG_URL,
+} from "../lib/usque.js";
 import { _resetCooldowns } from "../lib/wgcf.js";
 import { handleUpdate, route, mainMenu } from "../lib/bot.js";
+
+const pinPem = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
+  .publicKey.export({ type: "spki", format: "pem" });
+
+const REG = { id: "device-uuid", token: "secret-token", config: {} };
+const ENROLLED = {
+  id: "device-uuid",
+  config: {
+    interface: { addresses: { v4: "172.16.0.2", v6: "2606:4700:110:8f85::1" } },
+    peers: [{
+      public_key: pinPem,
+      endpoint: { v4: "162.159.198.1:0", v6: "[2606:4700:103::]:0" },
+    }],
+  },
+};
+
+beforeEach(() => _resetCooldowns());
+
+test("keypair formats: SEC1 private 121B, SPKI public 91B", () => {
+  const { privateKey, publicKey } = generateMasqueKeypair();
+  assert.equal(Buffer.from(privateKey, "base64").length, 121);
+  assert.equal(Buffer.from(publicKey, "base64").length, 91);
+  assert.ok(publicKey.startsWith("MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE"));
+});
+
+test("payloads mirror usque", () => {
+  const p = masqueRegistrationPayload(new Date("2026-12-30T00:00:00Z"));
+  assert.equal(Buffer.from(p.key, "base64").length, 32);
+  assert.match(p.serial_number, /^[0-9a-f]{16}$/);
+  assert.equal(p.tos, "2026-12-30T00:00:00.000+00:00");
+  assert.equal(p.key_type, "curve25519");
+  assert.equal(p.tunnel_type, "wireguard");
+  assert.deepEqual(enrollPayload("PUB"), { key: "PUB", key_type: "secp256r1", tunnel_type: "masque" });
+});
+
+test("build config: exactly 10 fields, endpoints parsed, no license", () => {
+  const cfg = buildUsqueConfig({ privateKey: "PRIV", id: "device-uuid", accessToken: "secret-token", data: ENROLLED });
+  assert.deepEqual(Object.keys(cfg), ["private_key", "endpoint_v4", "endpoint_v6", "endpoint_h2_v4",
+    "endpoint_h2_v6", "endpoint_pub_key", "id", "access_token", "ipv4", "ipv6"]);
+  assert.equal(cfg.endpoint_v4, "162.159.198.1");
+  assert.equal(cfg.endpoint_v6, "2606:4700:103::");
+  assert.equal(cfg.endpoint_h2_v4, "162.159.198.2");
+  assert.ok(!("license" in cfg));
+});
+
+test("build config rejects bad pin / addresses, defaults bad endpoints", () => {
+  const badPin = structuredClone(ENROLLED);
+  badPin.config.peers[0].public_key = "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=";
+  assert.throws(() => buildUsqueConfig({ privateKey: "P", id: "i", accessToken: "t", data: badPin }));
+  const badEp = structuredClone(ENROLLED);
+  badEp.config.peers[0].endpoint = { v4: "evil:0", v6: "[nope]:0" };
+  const cfg = buildUsqueConfig({ privateKey: "P", id: "i", accessToken: "t", data: badEp });
+  assert.equal(cfg.endpoint_v4, "162.159.198.1");
+  assert.equal(cfg.endpoint_v6, "2606:4700:103::");
+});
+
+test("generate: POST then PATCH, private key never to Cloudflare, token only in PATCH auth", async () => {
+  const calls = [];
+  const fake = async (url, opts) => {
+    calls.push({ url, method: opts.method, headers: opts.headers, body: JSON.parse(opts.body) });
+    return opts.method === "POST"
+      ? { ok: true, status: 200, json: async () => REG }
+      : { ok: true, status: 200, json: async () => ENROLLED };
+  };
+  const cfg = JSON.parse(await generateUsqueConfig(fake));
+  assert.equal(calls[0].url, MASQUE_REG_URL);
+  assert.equal(calls[1].url, `${MASQUE_REG_URL}/device-uuid`);
+  assert.equal(calls[1].headers.Authorization, "Bearer secret-token");
+  assert.equal(calls[1].body.key_type, "secp256r1");
+  assert.equal(calls[1].body.tunnel_type, "masque");
+  assert.ok(!JSON.stringify(calls).includes(cfg.private_key));
+  assert.ok(!JSON.stringify(calls[0]).includes("secret-token"));
+  assert.equal(cfg.access_token, "secret-token");
+  const fail = async () => ({ ok: false, status: 429, json: async () => ({}) });
+  await assert.rejects(() => generateUsqueConfig(fail), /429/);
+});
 
 const WG_REG = { id: "wg-device", token: "wg-token", config: {
   interface: { addresses: { v4: "172.16.0.2", v6: "2606:4700:110:8f85::2" } },
   peers: [{ public_key: "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
     endpoint: { host: "engage.cloudflareclient.com:2408" } }],
 } };
-
-function fakeAll({ failWarp = false } = {}) {
+function fakeAll({ failMasque = false, failWarp = false } = {}) {
   const calls = [];
   const fake = async (url, opts = {}) => {
     if (url.includes("api.cloudflareclient.com")) {
-      calls.push({ kind: "cloudflare", url, method: opts.method });
-      if (failWarp) return { ok: false, status: 429, json: async () => ({}) };
-      return { ok: true, status: 200, json: async () => WG_REG };
+      const isMasque = url.includes("v0a4471");
+      calls.push({ kind: "cloudflare", method: opts.method, isMasque });
+      if ((isMasque && failMasque) || (!isMasque && failWarp))
+        return { ok: false, status: 429, json: async () => ({}) };
+      if (!isMasque) return { ok: true, status: 200, json: async () => WG_REG };
+      return opts.method === "POST"
+        ? { ok: true, status: 200, json: async () => REG }
+        : { ok: true, status: 200, json: async () => ENROLLED };
     }
     if (url.endsWith("/sendDocument")) {
       calls.push({ kind: "document", filename: opts.body.get("document").name,
@@ -27,27 +112,27 @@ function fakeAll({ failWarp = false } = {}) {
   };
   return { calls, fake };
 }
-const env = { BOT_TOKEN: "test-token" };
+const env = { BOT_TOKEN: "TEST" };
 
-beforeEach(() => _resetCooldowns());
-
-test("/mywg private: sends exactly one .conf document, no json; group refused; shared cooldown", async () => {
+test("/mywg private: sends config.json document; group refused no CF call; shared cooldown with /cfwg", async () => {
   const { calls, fake } = fakeAll();
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
   const docs = calls.filter((c) => c.kind === "document");
-  assert.deepEqual(docs.map((d) => d.filename), ["mysub-mywg.conf"]);
-  assert.match(docs[0].caption, /MYWG/);
-  assert.match(docs[0].caption, /WireGuard/);
-  assert.match(docs[0].caption, /PRIVATE KEY/);
-  assert.match(docs[0].content, /\[Interface\]/);
-  assert.match(docs[0].content, /Endpoint = engage\.cloudflareclient\.com:2408/);
-  const cf = calls.filter((c) => c.kind === "cloudflare");
-  assert.ok(cf.length >= 1);
-  assert.ok(cf.every((c) => !c.url.includes("v0a4471")));
+  assert.deepEqual(docs.map((d) => d.filename),
+    ["mysub-mywg.json", "mysub-mywg.conf"]);
+  assert.match(docs[0].caption, /1\/2.*MASQUE/);
+  assert.match(docs[0].caption, /PRIVATE KEY \+ ACCESS TOKEN/);
+  assert.equal(JSON.parse(docs[0].content).id, "device-uuid");
+  assert.match(docs[1].caption, /2\/2.*WireGuard/);
+  assert.match(docs[1].caption, /PRIVATE KEY/);
+  assert.match(docs[1].content, /\[Interface\]/);
+  assert.match(docs[1].content, /Endpoint = engage\.cloudflareclient\.com:2408/);
+  // shared cooldown: /wgcf immediately after is throttled
   const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/cfwg" } };
   await handleUpdate(wgcfMsg, env, fake);
   assert.match(calls.at(-1).body.text, /wait \d+s/);
+  // group refused
   _resetCooldowns();
   const before = calls.filter((c) => c.kind === "cloudflare").length;
   const group = { message: { chat: { id: -100, type: "supergroup" }, from: { id: 43 }, text: "/mywg" } };
@@ -56,26 +141,36 @@ test("/mywg private: sends exactly one .conf document, no json; group refused; s
   assert.match(calls.at(-1).body.text, /private chat/);
 });
 
-test("/mywg failure: no documents, clear retry note, cooldown once", async () => {
-  const { calls, fake } = fakeAll({ failWarp: true });
+test("help + menu mention MYWG MASQUE, aliases kept", async () => {
+  assert.match((await route("/help")).text, /\/mywg — MYWG: MASQUE/);
+  const buttons = mainMenu().inline_keyboard.flat();
+  assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
+  assert.match((await route("/masque")).text, /private chat/);
+  assert.match((await route("/usque")).text, /private chat/);
+});
+
+test("/mywg partial failure: sends successful doc + error note, cooldown once", async () => {
+  for (const opts of [{ failWarp: true }, { failMasque: true }]) {
+    _resetCooldowns();
+    const { calls, fake } = fakeAll(opts);
+    const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
+    assert.equal(await handleUpdate(priv, env, fake), true);
+    const docs = calls.filter((c) => c.kind === "document");
+    assert.equal(docs.length, 1);
+    assert.equal(docs[0].filename,
+      opts.failWarp ? "mysub-mywg.json" : "mysub-mywg.conf");
+    assert.match(calls.at(-1).body.text, /couldn't be generated\/sent/);
+    // cooldown recorded once: immediate retry throttled, no new CF calls
+    const cf = calls.filter((c) => c.kind === "cloudflare").length;
+    await handleUpdate(priv, env, fake);
+    assert.match(calls.at(-1).body.text, /wait \d+s/);
+    assert.equal(calls.filter((c) => c.kind === "cloudflare").length, cf);
+  }
+  // both fail: single clear error, no documents
+  _resetCooldowns();
+  const { calls, fake } = fakeAll({ failMasque: true, failWarp: true });
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
   assert.equal(calls.filter((c) => c.kind === "document").length, 0);
   assert.match(calls.at(-1).body.text, /generation failed/);
-  const cf = calls.filter((c) => c.kind === "cloudflare").length;
-  await handleUpdate(priv, env, fake);
-  assert.match(calls.at(-1).body.text, /wait \d+s/);
-  assert.equal(calls.filter((c) => c.kind === "cloudflare").length, cf);
-});
-
-test("help + menu mention MYWG conf only, aliases kept", async () => {
-  const help = (await route("/help")).text;
-  assert.match(help, /\/mywg — MYWG/);
-  assert.ok(!help.includes("config.json"));
-  const buttons = mainMenu().inline_keyboard.flat();
-  assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
-  assert.ok(!buttons.some((b) => /MASQUE|usque/i.test(b.text)));
-  assert.match((await route("/mywg")).text, /private chat/);
-  assert.match((await route("/usque")).text, /private chat/); // alias
-  assert.match((await route("/masque")).text, /private chat/); // alias
 });
