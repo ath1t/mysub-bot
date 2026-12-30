@@ -143,6 +143,17 @@ or empty. Honest limit: TCP latency from Vercel is a proxy signal
 only — a UDP WireGuard handshake can't be probed serverless, and
 Vercel's path is not the user's ISP path.
 
+**Phone probe** (📱 Phone probe in Server editor): Mini App
+(`public/probe.html`) measures WARP endpoint reachability/latency
+from the admin's own phone/network (fetch timing, animated
+progress, ranked results) and posts them to `/api/probe` with
+Telegram initData (HMAC-validated, admin-only; copy-paste
+`/phoneprobe <json>` fallback). Endpoint mode **📱 Phone best**
+uses the best phone-probed WG edge (`ip:2408`, also seeds Hiddify
+MASQUE endpoints), falling back to engage if stale (>7d)/empty.
+Honest limit: TCP/TLS timing from a web page is a proxy signal —
+the UDP WireGuard handshake itself can't be tested in a browser.
+
 ## Admin panel (`/admin`)
 
 Admin-only (Telegram user IDs in `ADMIN_IDS`, fail-closed when unset;
@@ -202,7 +213,7 @@ toasts confirm actions, generation shows a ⏳ loading state then ✅
 done (configs still arrive as new copyable/file messages), keys
 pagination/toggles/confirms update in place. Admin **Server editor**
 (Settings → 🖥 Server editor, or `/server`): endpoint mode
-(fixed engage / 🏆 My best edge / freeport best / custom host:port), custom endpoint,
+(fixed engage / 🏆 My best edge / 📱 Phone best / freeport best / custom host:port), custom endpoint,
 port override, DNS, MTU, PersistentKeepalive, AllowedIPs
 (IPv4 / IPv4+IPv6), Hiddify scanner on/off, vhttp auto/h3/h2 —
 buttons + validated text-input flow (send value as next message,
