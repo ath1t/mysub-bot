@@ -224,7 +224,7 @@ delivered key cannot change; regenerate MYWG for a key using it.
 
 🛰 Generate FPWG opens the **phone edge probe** Mini App first
 (`public/probe.html`): fetch-timing of MASQUE edge candidates
-from the phone (~15s, animated progress), signed `initData` POST to
+from the phone (~20s, animated progress), signed `initData` POST to
 `/api/probe` (HMAC-verified, WARP-range validated; monthly limit applies), then
 FPWG generates with phone-best edges. `/fpwg` offers probe +
 ⚡ Generate now. Probe skipped/failed/stale (>10 min) → endpoint taken

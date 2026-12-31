@@ -24,40 +24,69 @@ button.done{filter:hue-rotate(70deg) saturate(1.2)}
 button:disabled{opacity:.65;cursor:default}
 @keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#rank{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#rank section{background:rgba(127,127,127,.12);border-radius:12px;padding:10px 12px;min-height:44px}
+#rank h2{font-size:13px;margin:0 0 6px;letter-spacing:.04em}
+#rank ol{margin:0;padding-left:18px;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.7}
+#rank li{transition:opacity .3s ease}
+#rank .best{font-weight:700;color:var(--tg-theme-button-color,#2ea6ff)}
 small{display:block;margin-top:14px;color:var(--tg-theme-hint-color,#8fa3b3)}
 </style></head><body>
 <h1>🛰 FPWG phone probe</h1>
-<p>Timing WARP edges from your phone (~15s), then FPWG keys are generated with the fastest edges for your network.</p>
+<p>Timing 56 WARP edges from your phone (~20s). Top edges re-probed ×3, median wins — FPWG uses your fastest MASQUE + WireGuard edges.</p>
 <div id="bar" aria-live="polite">░░░░░░░░░░ 0%</div>
 <div id="track"><div id="fill"></div></div>
 <div id="status">Ready.</div>
+<div id="rank" aria-live="polite"></div>
 <button id="go" type="button">▶ Start probe</button>
 <small>Fetch-timing only — not a real handshake. No keys or secrets leave this page.</small>
 <script>
 "use strict";
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
-// Keep in sync with lib/probe.js PROBE_CANDIDATES.
+// Keep in sync with lib/probe.js PROBE_CANDIDATES (56 edges).
 const CANDIDATES = [
-  ...[1,2].flatMap(n => [443,8443,4443].map(port =>
-    ({kind:"masque", addr:"162.159.198."+n, port}))),
-  ...["162.159.192.1","162.159.193.1","162.159.194.1","188.114.97.1"]
-    .flatMap(addr => [2408,500,1701,4500].map(port => ({kind:"wg", addr, port}))),
+  ...["162.159.198.1","162.159.198.2","162.159.199.1","162.159.199.2"]
+    .flatMap(addr => [443,8443,4443,8095].map(port => ({kind:"masque", addr, port}))),
+  ...["162.159.192.1","162.159.193.1","162.159.194.1","162.159.195.1",
+      "188.114.96.1","188.114.97.1","188.114.98.1","188.114.99.1"]
+    .flatMap(addr => [2408,500,1701,4500,8443].map(port => ({kind:"wg", addr, port}))),
 ];
+const TOP = 6, ROUNDS = 3;
 const bar = document.getElementById("bar"), fill = document.getElementById("fill"),
-      status = document.getElementById("status"),
+      status = document.getElementById("status"), rankEl = document.getElementById("rank"),
       go = document.getElementById("go");
 function draw(done, total) {
   const pct = Math.round(done / total * 100), filled = Math.round(pct / 10);
   bar.textContent = "█".repeat(filled) + "░".repeat(10 - filled) + " " + pct + "%";
   fill.style.width = pct + "%";
 }
+const median = xs => { const a=[...xs].sort((x,y)=>x-y), m=a.length>>1;
+  return a.length%2 ? a[m] : (a[m-1]+a[m])/2; };
+function rankKind(results, kind) {
+  const g = new Map();
+  for (const r of results.filter(r => r.kind === kind)) {
+    const k = r.addr + ":" + r.port;
+    if (!g.has(k)) g.set(k, {addr:r.addr, port:r.port, all:[]});
+    g.get(k).all.push(r.ms);
+  }
+  return [...g.values()].map(e => ({...e, ms: Math.round(median(e.all))}))
+    .sort((a,b) => a.ms-b.ms || b.all.length-a.all.length);
+}
+function drawRank(results) {
+  const col = (title, kind) => "<section><h2>" + title + "</h2><ol>" +
+    rankKind(results, kind).slice(0,5).map((e,i) =>
+      '<li class="' + (i===0?"best":"") + '">' + e.addr + ":" + e.port +
+      " · " + e.ms + "ms" + (e.all.length>1 ? " ×"+e.all.length : "") + "</li>").join("") +
+    "</ol></section>";
+  rankEl.innerHTML = col("⚡ MASQUE", "masque") + col("🛡 WireGuard", "wg");
+}
 async function probeOne(c) {
   const t0 = performance.now();
   try {
     await fetch("https://" + c.addr + ":" + c.port + "/", {
       mode: "no-cors", cache: "no-store",
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(1800),
     });
   } catch (e) { /* refused/reset still timed: edge answered or ISP dropped it */ }
   return { ...c, ms: Math.round(performance.now() - t0) };
@@ -72,12 +101,24 @@ go.addEventListener("click", async () => {
   go.textContent = "⏳ Probing edges…";
   if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
   const results = [];
-  // Batches of 4: ~15s worst case, gentle on the radio.
-  for (let i = 0; i < CANDIDATES.length; i += 4) {
-    results.push(...await Promise.all(CANDIDATES.slice(i, i + 4).map(probeOne)));
-    draw(Math.min(i + 4, CANDIDATES.length), CANDIDATES.length);
-    status.textContent = "Probing edges… " + results.length + "/" + CANDIDATES.length;
+  const total = CANDIDATES.length + TOP * 2 * (ROUNDS - 1);
+  let done = 0;
+  async function runBatch(list, label) {
+    for (let i = 0; i < list.length; i += 8) {
+      results.push(...await Promise.all(list.slice(i, i + 8).map(probeOne)));
+      done += Math.min(8, list.length - i);
+      draw(Math.min(done, total), total); drawRank(results);
+      status.textContent = label + " " + Math.min(done,total) + "/" + total;
+    }
   }
+  await runBatch(CANDIDATES, "Round 1 · scanning 56 edges…");
+  // Repeat rounds: top 6 per kind, median decides (kills lucky samples).
+  for (let round = 2; round <= ROUNDS; round++) {
+    const top = ["masque","wg"].flatMap(kind =>
+      rankKind(results, kind).slice(0, TOP).map(e => ({kind, addr:e.addr, port:e.port})));
+    await runBatch(top, "Round " + round + " · confirming top edges…");
+  }
+  drawRank(results);
     go.textContent = "⏳ Generating FPWG…";
   status.textContent = "Sending results, generating FPWG…";
   try {
@@ -90,7 +131,7 @@ go.addEventListener("click", async () => {
     go.classList.remove("running"); go.classList.add("done");
     go.textContent = "✅ Done";
     if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-    status.textContent = "✅ Done — FPWG keys sent in chat.";
+    status.textContent = "✅ Done — best MASQUE + WG edges picked, FPWG sent in chat.";
     setTimeout(() => tg.close(), 900);
   } catch (e) {
     status.textContent = "⚠️ Probe failed (" + e.message + "). Use /fpwg → Generate now.";

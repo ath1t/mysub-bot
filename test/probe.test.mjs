@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { pickPhoneEdges, verifyInitData, acceptProbe, getPhoneEdges,
-  PROBE_CANDIDATES } from "../lib/probe.js";
+  PROBE_CANDIDATES, rankPhoneEdges } from "../lib/probe.js";
 import { handleUpdate, fpwgOfferMessage, mainMenu } from "../lib/bot.js";
 
 function initData(token, userId, authDate = Math.floor(Date.now() / 1000)) {
@@ -27,14 +27,14 @@ const results = [
 ];
 
 test("probe candidates all in WARP ranges", () => {
-  assert.equal(PROBE_CANDIDATES.length, 22);
+  assert.equal(PROBE_CANDIDATES.length, 56);
   assert.ok(pickPhoneEdges(PROBE_CANDIDATES.map((c) => ({ ...c, ms: 100 }))));
 });
 
 test("pickPhoneEdges: fastest valid, poisoned dropped", () => {
   assert.deepEqual(pickPhoneEdges(results), {
     masque: { h3: { addr: "162.159.198.2", port: 8443 },
-              h2: { addr: "162.159.198.2", port: 8443 } },
+              h2: { addr: "162.159.198.1", port: 443 } },
     wg: { addr: "188.114.97.1", port: 4500 },
   });
   assert.equal(pickPhoneEdges([]), null);
@@ -88,4 +88,27 @@ test("/fpwg offers probe + generate-now; home FPWG opens probe", async () => {
   const msg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/fpwg" } };
   assert.equal(await handleUpdate(msg, env, fake), true);
   assert.match(calls.at(-1).text, /Probe edges from your phone/);
+});
+
+test("median ranking: lucky sample loses, kinds ranked separately", () => {
+  const r = [
+    { kind:"masque", addr:"162.159.198.1", port:443, ms:50 },
+    { kind:"masque", addr:"162.159.198.1", port:443, ms:900 },
+    { kind:"masque", addr:"162.159.198.1", port:443, ms:950 },
+    { kind:"masque", addr:"162.159.198.2", port:443, ms:200 },
+    { kind:"masque", addr:"162.159.198.2", port:443, ms:210 },
+    { kind:"masque", addr:"162.159.198.2", port:443, ms:190 },
+    { kind:"wg", addr:"162.159.192.1", port:2408, ms:10 },
+  ];
+  const rank = rankPhoneEdges(r);
+  assert.equal(rank.masque[0].addr, "162.159.198.2"); // median 200 < 900
+  assert.equal(rank.masque[0].ms, 200);
+  assert.equal(rank.masque[0].samples, 3);
+  assert.equal(rank.wg[0].ms, 10); // WG never mixes into MASQUE rank
+  const pick = pickPhoneEdges(r);
+  assert.equal(pick.masque.h3.addr, "162.159.198.2");
+  assert.equal(pick.masque.h2.addr, "162.159.198.1"); // distinct fallback
+  assert.equal(pick.wg.addr, "162.159.192.1");
+  assert.deepEqual(rankPhoneEdges("nope"), { masque: [], wg: [] });
+  assert.equal(pickPhoneEdges(Array(300).fill(r[0])), null); // oversize rejected
 });
