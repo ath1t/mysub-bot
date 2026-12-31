@@ -101,7 +101,7 @@ test("generation edits progress frames in order, ends ✅ success button", async
   const codes = calls.filter((c) => ["sendMessage","editMessageText"].includes(c.kind) &&
     c.body.text?.includes("<pre>"));
   assert.equal(codes.length, 1, "1 link in 1 message/tab");
-  assert.equal(codes[0].body.text.split("<pre>").length - 1, 1);
+  assert.equal(codes[0].body.text.split("<pre>").length - 1, 2);
   assert.match(codes[0].body.text, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
 });
 

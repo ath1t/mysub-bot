@@ -138,8 +138,8 @@ test("/mywg private: 1 subscription link serving Hiddify+Shadowrocket, no docume
   const fileDocs = calls.filter((c) => c.kind === "document");
   assert.equal(fileDocs.length, 0, "no documents");
   const docs = codeMsgs(calls);
-  assert.equal(docs.length, 1, "MYWG = 1 subscription link");
-  assert.match(docs[0].caption, /MYWG\+FPWG subscription link/);
+  assert.equal(docs.length, 2, "2 ready links in 1 tab"); assert.match(docs[1].content, /\?format=sr\n$/);
+  assert.match(docs[0].caption, /MYWG\+FPWG ready to use/);
   const token = docs[0].content.trim().split("/s/")[1];
   const sub = await getSubscription(env, token, fake);
   assert.equal(sub.ok, true);
@@ -172,7 +172,7 @@ test("/mywg private: 1 subscription link serving Hiddify+Shadowrocket, no docume
   assert.equal(link.searchParams.get("transport"), "auto");
   assert.equal(link.searchParams.get("scanner"), "1");
   assert.ok(!sub.blocks[0].content.includes("secret-token"));
-  assert.match(docs[0].caption, /PRIVATE LINK/);
+  assert.match(docs[1].caption, /PRIVATE/);
   // /cfwg removed: redirects to MYWG, no Cloudflare call
   const cfBefore = calls.filter((c) => c.kind === "cloudflare").length;
   const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/cfwg" } };

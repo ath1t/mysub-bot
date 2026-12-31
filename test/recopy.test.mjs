@@ -101,11 +101,11 @@ test("detail shows 📋 Re-copy link; tap re-sends subscription link", async () 
   await handleAdmin(admin, env, fetchImpl, `adm:recopy:${id}`);
   const blocks = sent.filter((m) => m.text?.includes("<pre>"));
   assert.equal(blocks.length, 1, "re-copy: 1 link in 1 message/tab");
-  assert.equal(blocks[0].text.split("<pre>").length - 1, 1);
-  assert.match(blocks[0].text, /subscription link/);
+  assert.equal(blocks[0].text.split("<pre>").length - 1, 2);
+  assert.match(blocks[0].text, /ready to use/);
   assert.match(blocks[0].text, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
   assert.ok(!blocks[0].text.includes(CONF) && !blocks[0].text.includes(PASTE));
-  assert.match(sent.at(-1).text, /subscription link/); // link IN the one tab, no confirmation message
+  assert.match(sent.at(-1).text, /ready to use/); // link IN the one tab, no confirmation message
   // one tab: second re-copy morphs same tab, no extra message
   const firstCopyId = 901; // view tab=900 morphed? ids sequential in fake
   sent.length = 0;
@@ -175,8 +175,8 @@ test("/mywg generation stores encrypted blocks; /recopy re-sends same link", asy
   assert.equal(await handleUpdate(msg, env, fetchImpl), true);
   const delivered = sent.filter((m) => m.text?.includes("<pre>"));
   assert.equal(delivered.length, 1, "MYWG: 1 link in 1 message/tab");
-  assert.equal(delivered[0].text.split("<pre>").length - 1, 1);
-  assert.match(delivered[0].text, /MYWG\d{2,}[A-Z]{2}\+FPWG\d{2,}[A-Z]{2} subscription link/);
+  assert.equal(delivered[0].text.split("<pre>").length - 1, 2);
+  assert.match(delivered[0].text, /MYWG\d{2,}[A-Z]{2}\+FPWG\d{2,}[A-Z]{2} ready to use/);
   const records = [...kv.entries()].filter(([k]) => /^mysub:iss:[0-9a-f]{8}$/.test(k));
   assert.equal(records.length, 4, "MYWG+FPWG masque+wg records");
   for (const [, v] of records) {

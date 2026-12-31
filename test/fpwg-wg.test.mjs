@@ -97,7 +97,7 @@ test("/fpwg flow: 1 subscription link, no documents", async () => {
   assert.equal(await handleUpdate(msg, env, fake), true);
   const texts = calls.filter((c) => ["sendMessage","editMessageText"].includes(c.kind)).map((c) => c.body.text);
   const codeTexts = texts.filter((t) => t.includes("<pre>"));
-  assert.match(codeTexts[0], /MYWG\+FPWG subscription link/);
+  assert.match(codeTexts[0], /MYWG\+FPWG ready to use/);
   assert.ok(codeTexts[0].includes("FPWG edge by Freeport"));
   assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
   const token = codeTexts[0].match(/\/s\/([A-Za-z0-9_-]{40,})/)[1];

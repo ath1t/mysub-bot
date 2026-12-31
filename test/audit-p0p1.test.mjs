@@ -240,8 +240,8 @@ test("P1b record-before-send: recorded first, caption expiry from record", async
   assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
   const codes = codeBlocks(sent);
   assert.equal(codes.length, 1, "1 link in 1 message/tab");
-  assert.equal(codes[0].text.split("<pre>").length - 1, 1);
-  assert.match(codes[0].text, /MYWG\d{2,}[A-Z]{2}\+FPWG\d{2,}[A-Z]{2} subscription link/);
+  assert.equal(codes[0].text.split("<pre>").length - 1, 2);
+  assert.match(codes[0].text, /MYWG\d{2,}[A-Z]{2}\+FPWG\d{2,}[A-Z]{2} ready to use/);
   assert.match(codes[0].text, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
   assert.ok(!codes[0].text.includes("wg://"), "no key blocks in message");
   assert.match(codes[0].text, /⏳ 30d/);
