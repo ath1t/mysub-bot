@@ -39,6 +39,7 @@ small{display:block;margin-top:14px;color:var(--tg-theme-hint-color,#8fa3b3)}
 <div id="status">Ready.</div>
 <div id="rank" aria-live="polite"></div>
 <button id="go" type="button">▶ Start probe</button>
+<button id="fallback" type="button" hidden>⚡ Generate now (Freeport edges)</button>
 <small>Reachability + timing only — browser cannot do the UDP/QUIC handshake. No keys or secrets leave this page.</small>
 <script>
 "use strict";
@@ -55,7 +56,7 @@ const CANDIDATES = [
 const TOP = 6, ROUNDS = 3;
 const bar = document.getElementById("bar"), fill = document.getElementById("fill"),
       status = document.getElementById("status"), rankEl = document.getElementById("rank"),
-      go = document.getElementById("go");
+      go = document.getElementById("go"), fallbackBtn = document.getElementById("fallback");
 function draw(done, total) {
   const pct = Math.round(done / total * 100), filled = Math.round(pct / 10);
   bar.textContent = "█".repeat(filled) + "░".repeat(10 - filled) + " " + pct + "%";
@@ -88,14 +89,21 @@ function drawRank(results) {
     "</ol></section>";
   rankEl.innerHTML = col("⚡ MASQUE", "masque") + col("🛡 WireGuard", "wg");
 }
+// fetch with timeout on every WebView (AbortSignal.timeout is not
+// universal); never throws for plan/submit callers that check .ok.
+function fetchT(url, opts, ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  return fetch(url, { ...opts, signal: ctl.signal })
+    .finally(() => clearTimeout(t));
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function probeOne(c) {
   const t0 = performance.now();
   let outcome = "answered"; // TCP+TLS completed (opaque response)
   try {
-    await fetch("https://" + c.addr + ":" + c.port + "/", {
-      mode: "no-cors", cache: "no-store",
-      signal: AbortSignal.timeout(1800),
-    });
+    await fetchT("https://" + c.addr + ":" + c.port + "/",
+      { mode: "no-cors", cache: "no-store" }, 1800);
   } catch (e) {
     // Timeout = ISP dropped it (dead). Fast reject = host reachable,
     // no TLS service there (refused) — still a reachability signal.
@@ -127,9 +135,14 @@ go.addEventListener("click", async () => {
   // Learned plan: skip remembered dead edges, ISP-allowed ports first.
   let candidates = CANDIDATES, skipped = 0;
   try {
-    const pr = await fetch("/api/probe", { method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "plan", initData: tg.initData }) });
+    let pr = null;
+    for (let i = 0; i < 2 && !(pr && pr.ok); i++) {
+      pr = await fetchT("/api/probe", { method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "plan", initData: tg.initData }) }, 4000)
+        .catch(() => null);
+      if (!(pr && pr.ok)) await sleep(600);
+    }
     if (pr.ok) {
       const plan = await pr.json();
       const skip = new Set(plan.skip || []);
@@ -168,27 +181,63 @@ go.addEventListener("click", async () => {
     done++; draw(Math.min(done, total), total); drawRank(results);
   }
   drawRank(results);
-    go.textContent = "⏳ Generating FPWG…";
-  status.textContent = "Sending results, generating FPWG…";
-  try {
-    const res = await fetch("/api/probe", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ initData: tg.initData, results }),
-    });
-    if (!res.ok) { const b = await res.json().catch(() => null);
-      throw new Error("HTTP " + res.status + (b && b.error ? ": " + b.error : "")); }
-    draw(1, 1);
-    go.classList.remove("running"); go.classList.add("done");
-    go.textContent = "✅ Done";
-    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-    status.textContent = "✅ Done — best MASQUE + WG edges picked, FPWG sent in chat.";
-    setTimeout(() => tg.close(), 900);
-  } catch (e) {
-    status.textContent = "⚠️ Probe failed (" + e.message + "). Use /fpwg → Generate now.";
-    go.classList.remove("running");
-    go.textContent = "🔄 Retry probe";
-    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
-    go.disabled = false;
+  const ranked = rankKind(results, "masque").length + rankKind(results, "wg").length;
+  if (!ranked) status.textContent = "No edge answered — generating with Freeport edges…";
+  await submit(results, false);
+});
+let probeId = null; // reused across retries: server dedupes
+async function submit(results, useFallback) {
+  go.disabled = true; fallbackBtn.hidden = true;
+  go.classList.add("running"); go.classList.remove("done");
+  go.textContent = "⏳ Generating FPWG…";
+  status.textContent = useFallback
+    ? "Generating with Freeport edges…" : "Sending results, generating FPWG…";
+  if (!probeId) probeId = "p" + Date.now().toString(36) +
+    Math.random().toString(36).slice(2, 10);
+  let lastErr = "network";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const res = await fetchT("/api/probe", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ initData: tg.initData, results,
+          probeId, fallback: useFallback || undefined }),
+      }, 45000);
+      const b = await res.json().catch(() => null);
+      if (res.ok && b && b.ok) {
+        draw(1, 1);
+        go.classList.remove("running"); go.classList.add("done");
+        go.textContent = "✅ Done";
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        status.textContent = b.fallback
+          ? "✅ Done — Freeport edges used, subscription sent in chat."
+          : "✅ Done — best MASQUE + WG edges picked, subscription sent in chat.";
+        setTimeout(() => tg.close(), 900);
+        return;
+      }
+      if (res.status === 202) { // first attempt still generating: poll
+        status.textContent = "⏳ Still generating…";
+        await sleep(3000); continue;
+      }
+      if (res.status === 401) { lastErr = "session expired"; break; }
+      lastErr = "HTTP " + res.status + (b && b.error ? ": " + b.error : "");
+    } catch (e) { lastErr = e && e.name === "AbortError" ? "timeout" : "network"; }
+    if (attempt < 3) {
+      status.textContent = "⚠️ " + lastErr + " — retrying (" + (attempt + 2) + "/4)…";
+      await sleep(1200 * (attempt + 1));
+    }
   }
+  // Never a dead-end: retry probe, Freeport fallback, or chat command.
+  go.classList.remove("running");
+  go.textContent = "🔄 Retry probe";
+  go.disabled = false;
+  fallbackBtn.hidden = false;
+  if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+  status.textContent = lastErr === "session expired"
+    ? "⚠️ Session expired — close this, tap Generate again in chat."
+    : "⚠️ Failed (" + lastErr + "). Retry, or generate with Freeport edges below.";
+}
+fallbackBtn.addEventListener("click", () => {
+  probeId = null; // fresh claim for the fallback generation
+  submit([], true);
 });
 </script></body></html>

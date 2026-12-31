@@ -2,13 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/webhook.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/cron-expire.js": {
       "maxDuration": 60
     },
     "api/probe.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/s.js": {
       "maxDuration": 10

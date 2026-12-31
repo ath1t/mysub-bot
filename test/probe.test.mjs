@@ -110,7 +110,7 @@ test("median ranking: lucky sample loses, kinds ranked separately", () => {
   assert.equal(pick.masque.h2.addr, "162.159.198.1"); // distinct fallback
   assert.equal(pick.wg.addr, "162.159.192.1");
   assert.deepEqual(rankPhoneEdges("nope"), { masque: [], wg: [] });
-  assert.equal(pickPhoneEdges(Array(300).fill(r[0])), null); // oversize rejected
+  assert.ok(pickPhoneEdges(Array(300).fill(r[0]))); // oversize truncated, not dead-end
 });
 
 import { learnProfile, planFromProfile, probePlan } from "../lib/probe.js";
@@ -166,4 +166,82 @@ test("probePlan auth + re-probe button present", async () => {
     /FPWG not connecting\? Re-probe/);
   assert.match(readFileSync(new URL("../public/probe.html", import.meta.url), "utf8"),
     /Burst speed test/);
+});
+
+import { claimProbe, settleProbe } from "../lib/probe.js";
+import { fetchFreeportMasqueEdges } from "../lib/freeport.js";
+const fakeRedisStore = () => {
+  const store = new Map();
+  const fn = async (url, opts) => ({ ok: true, json: async () =>
+    JSON.parse(opts.body).map(([op, k, v, nx]) => {
+      if (op === "SET" && nx === "NX" && store.has(k)) return { result: null };
+      if (op === "SET") { store.set(k, v); return { result: "OK" }; }
+      if (op === "DEL") { store.delete(k); return { result: 1 }; }
+      return { result: store.get(k) ?? null };
+    }) });
+  return { store, fn };
+};
+const probeEnv = { BOT_TOKEN: "tok", ADMIN_IDS: "42",
+  UPSTASH_REDIS_REST_URL: "https://redis.example", UPSTASH_REDIS_REST_TOKEN: "x" };
+
+test("probe never dead-ends: all-timeout/empty/malformed -> Freeport fallback", async () => {
+  for (let round = 0; round < 3; round++) {
+    const { fn } = fakeRedisStore();
+    const allDead = PROBE_CANDIDATES.map((c) => ({ ...c, ms: 1800, outcome: "timeout" }));
+    for (const results of [allDead, [], "garbage", null,
+        [{ kind: "wg", addr: "8.8.8.8", port: 1, ms: 1 }]]) {
+      const r = await acceptProbe(probeEnv,
+        { initData: initData("tok", 42), results }, fn);
+      assert.equal(r.ok, true);
+      assert.equal(r.edges, null); // handleUsque -> Freeport/default
+      assert.equal(r.fallback, true);
+    }
+    const explicit = await acceptProbe(probeEnv,
+      { initData: initData("tok", 42), results, fallback: true }, fn);
+    assert.equal(explicit.fallback, true);
+    // auth failure is the only rejection
+    assert.equal((await acceptProbe(probeEnv,
+      { initData: "x", results: [] }, fn)).status, 401);
+  }
+});
+
+test("probeId idempotency: claimed -> pending -> done duplicate; fail releases", async () => {
+  for (let round = 0; round < 3; round++) {
+    const { fn } = fakeRedisStore();
+    assert.equal(await claimProbe(probeEnv, 42, "probe-abc123", fn), "claimed");
+    assert.equal(await claimProbe(probeEnv, 42, "probe-abc123", fn), "pending");
+    await settleProbe(probeEnv, 42, "probe-abc123", true, fn);
+    assert.equal(await claimProbe(probeEnv, 42, "probe-abc123", fn), "duplicate");
+    assert.equal(await claimProbe(probeEnv, 42, "probe-def456", fn), "claimed");
+    await settleProbe(probeEnv, 42, "probe-def456", false, fn);
+    assert.equal(await claimProbe(probeEnv, 42, "probe-def456", fn), "claimed");
+    // Redis down -> unavailable (proceed, availability over dedupe)
+    const down = async () => { throw new Error("down"); };
+    assert.equal(await claimProbe(probeEnv, 42, "probe-xyz789", down), "unavailable");
+    assert.equal(await claimProbe(probeEnv, 42, "bad id!", fn), "unavailable");
+  }
+});
+
+test("freeport fetch retries transient failure, then falls back null", async () => {
+  const seen = new Set();
+  const flaky = async (url) => {
+    if (!seen.has(url)) { seen.add(url); throw new Error("boom"); }
+    return { ok: true, json: async () => ({ edges: [
+      { addr: "162.159.198.2", port: 443 }] }) };
+  };
+  const edges = await fetchFreeportMasqueEdges(flaky);
+  assert.equal(edges.h3.addr, "162.159.198.2");
+  const down = async () => { throw new Error("down"); };
+  assert.equal(await fetchFreeportMasqueEdges(down), null); // default fallback
+});
+
+test("probe.html recovery: timeout helper, submit retry, fallback button", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync(new URL("../public/probe.html", import.meta.url), "utf8");
+  assert.match(html, /function fetchT/);
+  assert.match(html, /attempt < 4/); // submit auto-retry
+  assert.match(html, /Generate now \(Freeport edges\)/);
+  assert.match(html, /probeId/);
+  assert.match(html, /No edge answered — generating with Freeport/);
+  assert.doesNotMatch(html, /Use \/fpwg/); // old dead-end text gone
 });

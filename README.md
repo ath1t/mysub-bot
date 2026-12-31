@@ -237,7 +237,7 @@ top-3 MASQUE breaks ties, and the subscription message carries a
 📡 Re-probe button when FPWG fails. Signed `initData` POST to
 `/api/probe` (HMAC-verified, WARP-range validated; monthly limit applies), then
 FPWG generates with phone-best edges. `/fpwg` offers probe +
-⚡ Generate now. Probe skipped/failed/stale (>10 min) → endpoint taken
+⚡ Generate now. Probe never dead-ends: all-timeout/empty results, submit auto-retry ×4 with idempotent `probeId` (lost response ≠ double generation), in-Mini-App ⚡ Freeport fallback button, plan/submit timeouts on all WebViews, Freeport fetch retry + parallel MASQUE/WG, 60s function budget. Probe skipped/failed/stale (>10 min) → endpoint taken
 **directly, unmodified** from Freeport's public edge-board API
 (`freeport-edge-board.freeport-mhd.workers.dev/v1/edges?p=masque-h3`
 + `p=masque-h2`): best H3 edge seeds the MASQUE endpoint, best H2
