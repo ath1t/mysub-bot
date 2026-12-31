@@ -239,10 +239,11 @@ test("P1b record-before-send: recorded first, caption expiry from record", async
   const { fetchImpl, sent, events, kv } = fake();
   assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
   const codes = codeBlocks(sent);
-  assert.equal(codes.length, 2, "MYWG = Hiddify + Shadowrocket copies");
+  assert.equal(codes.length, 1, "2 copies in 1 message/tab");
+  assert.equal(codes[0].text.split("<pre>").length - 1, 2);
   assert.match(codes[0].text, /1\/2 MYWG\d{2,}[A-Z]{2} Hiddify/);
-  assert.match(codes[1].text, /2\/2 MYWG\d{2,}[A-Z]{2} Shadowrocket/);
-  assert.ok(codes[1].text.includes("wg://162.159.192.1:2408?"));
+  assert.match(codes[0].text, /2\/2 MYWG\d{2,}[A-Z]{2} Shadowrocket/);
+  assert.ok(codes[0].text.includes("wg://162.159.192.1:2408?"));
   assert.match(codes[0].text, /⏳ 30d/);
   assert.ok(events.indexOf("record") < events.indexOf("telegram-code"),
     `record must precede delivery: ${events}`);
@@ -276,7 +277,7 @@ test("P1b legacy no-registry: delivered, no expiry claimed", async () => {
   const { fetchImpl, sent } = fake();
   const legacy = { ADMIN_IDS: "111", BOT_TOKEN: "t" };
   assert.equal(await handleUpdate(msg("/mywg"), legacy, fetchImpl), true);
-  assert.equal(codeBlocks(sent).length, 2);
+  assert.equal(codeBlocks(sent).length, 1, "2 copies in 1 message/tab");
   for (const c of codeBlocks(sent)) assert.ok(!c.text.includes("⏳"));
 });
 

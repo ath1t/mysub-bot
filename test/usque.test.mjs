@@ -115,11 +115,20 @@ function fakeAll({ failMasque = false, failWg = false } = {}) {
   return { calls, fake };
 }
 const env = { BOT_TOKEN: "TEST", ADMIN_IDS: "42,43" };
+// 2 copies in 1 message/tab: split the single copy message into blocks.
 const codeMsgs = (calls) => calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>"))
-  .map((c) => ({ caption: c.body.text.split("\n<pre>")[0],
-    content: c.body.text.match(/<pre>([\s\S]*)<\/pre>/)[1]
-      .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") + "\n",
-    len: c.body.text.length }));
+  .flatMap((c) => {
+    const parts = c.body.text.split("\n\n");
+    const out = [];
+    for (let i = 0; i < parts.length; i += 1) {
+      if (!parts[i].includes("<pre>")) continue;
+      out.push({ caption: parts[i].split("\n<pre>")[0],
+        content: parts[i].match(/<pre>([\s\S]*)<\/pre>/)[1]
+          .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") + "\n",
+        len: c.body.text.length, messages: 1 });
+    }
+    return out;
+  });
 
 test("/mywg private: exactly 2 copyable blocks (Hiddify MASQUE + Shadowrocket), no documents; group refused; admin unlimited; /cfwg redirects", async () => {
   const { calls, fake } = fakeAll();
@@ -129,6 +138,7 @@ test("/mywg private: exactly 2 copyable blocks (Hiddify MASQUE + Shadowrocket), 
   assert.equal(fileDocs.length, 0, "no documents");
   const docs = codeMsgs(calls);
   assert.equal(docs.length, 2, "MYWG = Hiddify + Shadowrocket copies");
+  assert.equal(calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>")).length, 1, "2 copies in 1 message/tab");
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
   assert.match(docs[0].caption, /1\/2 MYWG Hiddify/);
   assert.match(docs[1].caption, /2\/2 MYWG Shadowrocket/);

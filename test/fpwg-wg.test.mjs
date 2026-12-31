@@ -100,11 +100,11 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   assert.ok(codeTexts[0].includes("masque://"));
   assert.ok(codeTexts[0].includes("Edge by Freeport"));
   assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
-  assert.match(codeTexts[1], /2\/2 FPWG Shadowrocket/);
-  assert.ok(codeTexts[1].includes("wg://162.159.192.84:1701?"), "Freeport WG edge verbatim");
-  assert.ok(codeTexts[1].includes("reserved=1%2C2%2C3"));
-  assert.ok(codeTexts[1].includes("Edge by Freeport"));
-  assert.equal(texts.filter((t) => t.includes("<pre>")).length, 2, "exactly 2 copy blocks");
+  assert.match(codeTexts[0], /2\/2 FPWG Shadowrocket/);
+  assert.ok(codeTexts[0].includes("wg://162.159.192.84:1701?"), "Freeport WG edge verbatim");
+  assert.ok(codeTexts[0].includes("reserved=1%2C2%2C3"));
+  assert.ok(codeTexts[0].includes("Edge by Freeport"));
+  assert.equal(texts.filter((t) => t.includes("<pre>")).length, 1, "2 copies in 1 message/tab");
 });
 
 test("amnezia vpn:// exact client schema: amnezia-awg container", () => {

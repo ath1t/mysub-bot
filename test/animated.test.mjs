@@ -102,7 +102,8 @@ test("generation edits progress frames in order, ends ✅ success button", async
   // exactly two copy blocks delivered (Hiddify + Shadowrocket)
   const codes = calls.filter((c) => c.kind === "sendMessage" &&
     c.body.text.includes("<pre>"));
-  assert.equal(codes.length, 2);
+  assert.equal(codes.length, 1, "2 copies in 1 message/tab");
+  assert.equal(codes[0].body.text.split("<pre>").length - 1, 2);
 });
 
 test("probe page: animated button states + progress fill + haptics", async () => {

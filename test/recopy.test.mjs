@@ -8,11 +8,11 @@ import { handleAdmin, handleUpdate } from "../lib/bot.js";
 
 function fake() {
   const kv = new Map(), zsets = new Map(), sets = new Map(), hashes = new Map();
-  const sent = [];
+  const sent = []; let nextId = 900;
   const fetchImpl = async (url, opts = {}) => {
     if (String(url).includes("api.telegram.org")) {
       sent.push({ method: String(url).split("/").pop(), ...JSON.parse(opts.body) });
-      return { ok: true, json: async () => ({ ok: true }) };
+      return { ok: true, json: async () => ({ ok: true, result: { message_id: nextId++ } }) };
     }
     if (String(url).includes("api.cloudflareclient.com"))
       return { ok: true, status: 200, json: async () => ({}) };
@@ -100,10 +100,19 @@ test("detail shows 📋 Re-copy; tap re-sends exact block(s)", async () => {
   sent.length = 0;
   await handleAdmin(admin, env, fetchImpl, `adm:recopy:${id}`);
   const blocks = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(blocks.length, 2, "FPWG re-copy = 2 blocks");
+  assert.equal(blocks.length, 1, "FPWG re-copy: 2 copies in 1 message/tab");
+  assert.equal(blocks[0].text.split("<pre>").length - 1, 2);
   assert.ok(blocks[0].text.includes("1/2") && blocks[0].text.includes(CONF));
-  assert.ok(blocks[1].text.includes("2/2") && blocks[1].text.includes(PASTE));
+  assert.ok(blocks[0].text.includes("2/2") && blocks[0].text.includes(PASTE));
   assert.match(sent.at(-1).text, /Re-copied/);
+  // clean tabs: second re-copy deletes the previous copy message
+  const firstCopyId = 901; // view=900, copy=901
+  sent.length = 0;
+  await handleAdmin(admin, env, fetchImpl, `adm:recopy:${id}`);
+  assert.equal(sent.filter((m) => m.text?.includes("<pre>")).length, 1,
+    "still exactly 1 copy message");
+  assert.ok(sent.some((m) => m.method === "deleteMessage" &&
+    m.message_id === firstCopyId), "old copy message deleted");
 });
 
 test("old key without stored copy: unavailable, generate new", async () => {
@@ -164,9 +173,10 @@ test("/mywg generation stores 2 encrypted blocks; /recopy re-sends both", async 
     from: { id: 111 }, text: "/mywg" } };
   assert.equal(await handleUpdate(msg, env, fetchImpl), true);
   const delivered = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(delivered.length, 2, "MYWG = Hiddify + Shadowrocket copies");
+  assert.equal(delivered.length, 1, "MYWG: 2 copies in 1 message/tab");
+  assert.equal(delivered[0].text.split("<pre>").length - 1, 2);
   assert.match(delivered[0].text, /1\/2 MYWG\d{2,}[A-Z]{2} Hiddify/);
-  assert.match(delivered[1].text, /2\/2 MYWG\d{2,}[A-Z]{2} Shadowrocket/);
+  assert.match(delivered[0].text, /2\/2 MYWG\d{2,}[A-Z]{2} Shadowrocket/);
   const records = [...kv.entries()].filter(([k]) => /^mysub:iss:[0-9a-f]{8}$/.test(k));
   assert.equal(records.length, 2, "one registry record per account");
   for (const [, v] of records) {
@@ -180,11 +190,11 @@ test("/mywg generation stores 2 encrypted blocks; /recopy re-sends both", async 
     from: { id: 111 }, text: `/recopy ${name}` } };
   assert.equal(await handleUpdate(again, env, fetchImpl), true);
   const resent = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(resent.length, 2, "re-copy = 2 blocks");
-  const extract = (t) => t.split("<pre>")[1].split("</pre>")[0];
-  assert.equal(extract(resent[0].text), extract(delivered[0].text),
+  assert.equal(resent.length, 1, "re-copy: 2 copies in 1 message/tab");
+  const extract = (t, i) => t.split("<pre>")[i].split("</pre>")[0];
+  assert.equal(extract(resent[0].text, 1), extract(delivered[0].text, 1),
     "re-copy sends the exact delivered Hiddify block");
-  assert.equal(extract(resent[1].text), extract(delivered[1].text),
+  assert.equal(extract(resent[0].text, 2), extract(delivered[0].text, 2),
     "re-copy sends the exact delivered Shadowrocket block");
-  assert.match(resent[1].text, /Shadowrocket/);
+  assert.match(resent[0].text, /Shadowrocket/);
 });
