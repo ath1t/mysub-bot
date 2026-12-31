@@ -167,6 +167,29 @@ test("shadowrocket wg:// link: encoded keys, reserved comma, /32, keepalive", ()
   assert.equal(q.get("mtu"), "1280");
   assert.equal(q.get("keepalive"), "25");
   assert.equal(q.get("udp"), "1");
+  assert.equal(q.get("obfs"), "amneziawg");
+  const obfs = JSON.parse(q.get("obfsParam"));
+  assert.deepEqual(Object.keys(obfs).sort(),
+    ["h1","h2","h3","h4","jc","jmax","jmin","s1","s2","s3","s4"]);
+  for (const v of Object.values(obfs)) assert.equal(typeof v, "string");
+  assert.ok(+obfs.jc >= 3 && +obfs.jc <= 5);
+  assert.ok(+obfs.jmin >= 40 && +obfs.jmin <= 50);
+  assert.ok(+obfs.jmax > +obfs.jmin && +obfs.jmax <= 70);
+  assert.deepEqual([obfs.s1, obfs.s2, obfs.s3, obfs.s4], ["0","0","0","0"]);
+  // H bands encode reserved [1,2,3]: 50462977..80 as min-max
+  assert.deepEqual([obfs.h1, obfs.h2, obfs.h3, obfs.h4],
+    [50462977,50462978,50462979,50462980].map((h) => `${h}-${h}`));
+  // several rounds: obfsParam JSON exact decode every time
+  for (let i = 0; i < 5; i++) {
+    const l = buildShadowrocketLink({ privateKey, addressV4: "172.16.0.2",
+      peerPublicKey: publicKey, endpoint: "162.159.193.1:1701",
+      reserved: [9, 8, 7], name: "FPWG01AA" });
+    const qq = new URLSearchParams(l.split("?")[1].split("#")[0]);
+    const o = JSON.parse(qq.get("obfsParam"));
+    assert.equal(qq.get("obfs"), "amneziawg");
+    assert.equal(o.h1, `${warpHeaders([9,8,7])[0]}-${warpHeaders([9,8,7])[0]}`);
+    assert.ok(+o.jc >= 3 && +o.jmax <= 70);
+  }
   assert.throws(() => buildShadowrocketLink({ privateKey, addressV4: "bad",
     peerPublicKey: publicKey, endpoint: "162.159.192.1:2408" }));
 });
