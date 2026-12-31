@@ -65,9 +65,11 @@ test("subscription: token hashed, blocks ciphertext, formats + UA", async () => 
     assert.match(h.body, /masque:\/\//);
     assert.equal(Buffer.from(h.headers["profile-title"].split("base64:")[1], "base64").toString(), "MYWG01AA");
     const sr = await handleSubscription(req(`/s/${sub.token}?format=sr`), env, fetchImpl);
-    assert.match(sr.body, /^wg:\/\//);
+    assert.match(Buffer.from(sr.body.trim(), "base64").toString(), /^wg:\/\//,
+      "SR body is base64 node list");
+    assert.equal(sr.headers["content-disposition"], undefined);
     const ua = await handleSubscription(req(`/s/${sub.token}`, "Shadowrocket/2.0"), env, fetchImpl);
-    assert.match(ua.body, /^wg:\/\//);
+    assert.match(Buffer.from(ua.body.trim(), "base64").toString(), /^wg:\/\//);
   }
   assert.equal(pickFormat(new URL("https://x/s?t=1&format=hiddify"), "Shadowrocket"), "masque");
   const bad = await handleSubscription(req("/s/" + "A".repeat(43)), env, fetchImpl);
@@ -116,7 +118,9 @@ test("combined MYWG+FPWG: one link, 2 masque + 2 wg, revoke any -> 410", async (
     assert.equal(Buffer.from(h.headers["profile-title"].split("base64:")[1], "base64").toString(),
       "MYWG01AA+FPWG01AA");
     const sr = await handleSubscription(req(`/s/${sub.token}?format=sr`), env, fetchImpl);
-    assert.equal(sr.body.match(/wg:\/\//g).length, 2);
+    const decoded = Buffer.from(sr.body.trim(), "base64").toString();
+    assert.equal(decoded.match(/wg:\/\//g).length, 2);
+    assert.ok(decoded.includes("\r\n"), "CRLF joined");
   }
   assert.equal((await getSubscriptionLink(env, ids[2], fetchImpl)).url, sub.url,
     "re-copy from any of the 4 records = same combined link");
