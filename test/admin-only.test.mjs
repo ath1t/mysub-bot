@@ -67,7 +67,7 @@ test("non-admin: limited menu, Admin button warns only, no panel/data", async ()
     const labels = flat.map((b) => b.text).join(" ");
     assert.match(labels, /Generate MYWG/); assert.match(labels, /Generate FPWG/);
     assert.match(labels, /Subscriptions/); assert.match(labels, /My Keys/);
-    assert.match(labels, /Admin/); // visible, but warning-only
+    assert.ok(!/Admin/.test(labels)); // separate keyboard: no admin buttons
     assert.ok(!/More|Mini App|Website|Node stats/.test(labels));
     assert.ok(JSON.stringify(mainMenu(true)).includes("More")); // admin unchanged
     // Allowed: subscriptions (+ country part of subscriptions)
@@ -100,7 +100,6 @@ test("non-admin /start: exact keyboard, no web_app button (renders everywhere)",
     assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data])), [
       [["🚀 Generate MYWG", "mywg"], ["🛰 Generate FPWG", "fpwg"]],
       [["🔗 Subscriptions", "sub"], ["🧾 My Keys", "adm:list"]],
-      [["🛠 Admin", "adm:home"]],
     ]);
     assert.ok(!JSON.stringify(kb).includes("web_app"));
   }

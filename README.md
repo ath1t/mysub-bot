@@ -4,8 +4,9 @@
 non-admins have **limited access only**: generate **1 key per month
 (30 days)** — MYWG or FPWG counts as the one, durable Redis claim,
 fail-closed without Redis, next-allowed date shown — subscriptions, and
-their own keys (view/re-copy). No More/stats/Mini App. The Admin button
-is visible but pressing any admin-related button/command only warns
+their own keys (view/re-copy). Separate keyboards by role: admin sees
+admin buttons, non-admin sees only user buttons (no Admin/More/stats/
+Mini App). Any stale admin-related button/command only warns
 "Only admin has access" — no panel or data. Fail-closed
 if `ADMIN_IDS` unset. Admin generation is unlimited — no
 cooldown/caps/ban/toggle limits that
