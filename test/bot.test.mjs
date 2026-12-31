@@ -17,7 +17,7 @@ test("start/help/sub/country routes", async () => {
   const sub = await route("/sub");
   for (const p of ["sub/base64.txt", "top100.txt", "clash.yaml", "singbox.json"])
     assert.ok(sub.text.includes(p), p);
-  assert.match((await route("/cfwg")).text, /Hiddify MASQUE \+ Shadowrocket/);
+  assert.match((await route("/cfwg")).text, /MYWG \+ FPWG.*1 subscription link/);
   assert.ok((await route("/country sg")).text.includes("country/SG.txt"));
   assert.ok((await route("cc:MM")).text.includes("country/MM.txt"));
   assert.match((await route("/country XYZ")).text, /2-letter/);

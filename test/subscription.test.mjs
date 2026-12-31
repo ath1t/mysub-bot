@@ -94,3 +94,33 @@ test("subscription: re-copy same link; terminate/delete/ban/expiry revoke 410", 
     assert.equal((await getSubscription(env, sub.token, fetchImpl)).status, 410);
   }
 });
+
+test("combined MYWG+FPWG: one link, 2 masque + 2 wg, revoke any -> 410", async () => {
+  const { fetchImpl } = fake();
+  const blocks = [
+    { kind: "masque", content: "#profile-title: base64:TVlXRzAxQUErRlBXRzAxQUE=\nmasque://a?key=PRIV1#MYWG01AA\nmasque://b?key=PRIV2#FPWG01AA\n" },
+    { kind: "wg", content: "wg://162.159.192.1:2408?privateKey=PRIV3#MYWG01AA\nwg://162.159.192.84:1701?privateKey=PRIV4#FPWG01AA\n" },
+  ];
+  const ids = [];
+  for (const [type, name] of [["mywg-hiddify","MYWG01AA"],["fpwg","FPWG01AA"],
+      ["mywg-shadowrocket","MYWG02AA"],["fpwg-shadowrocket","FPWG02AA"]])
+    ids.push(await recordIssuance(env, { type, userId: 999, endpoint: "e",
+      account: acct, name, copyBlocks: blocks }, fetchImpl));
+  const sub = await createSubscription(env,
+    { ids, name: "MYWG01AA+FPWG01AA", type: "combined", blocks }, fetchImpl);
+  for (let i = 0; i < 3; i++) {
+    const h = await handleSubscription(req(`/s/${sub.token}`), env, fetchImpl);
+    assert.equal(h.status, 200);
+    assert.equal(h.body.match(/masque:\/\//g).length, 2);
+    assert.match(h.body, /#MYWG01AA/); assert.match(h.body, /#FPWG01AA/);
+    assert.equal(Buffer.from(h.headers["profile-title"].split("base64:")[1], "base64").toString(),
+      "MYWG01AA+FPWG01AA");
+    const sr = await handleSubscription(req(`/s/${sub.token}?format=sr`), env, fetchImpl);
+    assert.equal(sr.body.match(/wg:\/\//g).length, 2);
+  }
+  assert.equal((await getSubscriptionLink(env, ids[2], fetchImpl)).url, sub.url,
+    "re-copy from any of the 4 records = same combined link");
+  await terminateIssuance(env, ids[3], fetchImpl);
+  assert.equal((await handleSubscription(req(`/s/${sub.token}`), env, fetchImpl)).status, 410,
+    "revoking one profile revokes combined link");
+});

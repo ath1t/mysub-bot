@@ -139,12 +139,14 @@ test("/mywg private: 1 subscription link serving Hiddify+Shadowrocket, no docume
   assert.equal(fileDocs.length, 0, "no documents");
   const docs = codeMsgs(calls);
   assert.equal(docs.length, 1, "MYWG = 1 subscription link");
-  assert.match(docs[0].caption, /MYWG subscription link/);
+  assert.match(docs[0].caption, /MYWG\+FPWG subscription link/);
   const token = docs[0].content.trim().split("/s/")[1];
   const sub = await getSubscription(env, token, fake);
   assert.equal(sub.ok, true);
   assert.equal(sub.blocks.length, 2);
-  const sr = sub.blocks.find((b) => b.kind === "wg").content.trim();
+  const srLines = sub.blocks.find((b) => b.kind === "wg").content.trim().split("\n");
+  assert.equal(srLines.length, 2, "MYWG+FPWG wg lines");
+  const sr = srLines[0];
   assert.ok(sr.startsWith("wg://162.159.192.1:2408?"), sr);
   const srq = new URLSearchParams(sr.split("?")[1].split("#")[0]);
   assert.equal(srq.get("publicKey"), "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=");
@@ -157,8 +159,8 @@ test("/mywg private: 1 subscription link serving Hiddify+Shadowrocket, no docume
   assert.equal(Buffer.from(srq.get("privateKey"), "base64").length, 32);
   // paste block: subscription text, profile-title name + masque link
   const pasteLines = sub.blocks.find((b) => b.kind === "masque").content.trim().split("\n");
-  assert.equal(pasteLines.length, 2);
-  assert.equal(Buffer.from(pasteLines[0].split("base64:")[1], "base64").toString(), "MYWG");
+  assert.equal(pasteLines.length, 3, "title + MYWG + FPWG masque");
+  assert.equal(Buffer.from(pasteLines[0].split("base64:")[1], "base64").toString(), "MYWG+FPWG");
   const link = new URL(pasteLines[1]);
   assert.equal(link.protocol, "masque:");
   assert.equal(decodeURIComponent(link.hash.slice(1)), "MYWG");
@@ -175,7 +177,7 @@ test("/mywg private: 1 subscription link serving Hiddify+Shadowrocket, no docume
   const cfBefore = calls.filter((c) => c.kind === "cloudflare").length;
   const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/cfwg" } };
   await handleUpdate(wgcfMsg, env, fake);
-  assert.match(calls.at(-1).body.text, /Hiddify MASQUE \+ Shadowrocket/);
+  assert.match(calls.at(-1).body.text, /MYWG \+ FPWG/);
   assert.equal(calls.filter((c) => c.kind === "cloudflare").length, cfBefore);
   // admin unlimited: /mywg immediately after generates again
   await handleUpdate(priv, env, fake);
@@ -190,9 +192,9 @@ test("/mywg private: 1 subscription link serving Hiddify+Shadowrocket, no docume
 });
 
 test("help + menu copy counts, aliases kept", async () => {
-  assert.match((await route("/help")).text, /\/mywg — 1 subscription link/);
+  assert.match((await route("/help")).text, /MYWG \+ FPWG together, 1 subscription link/);
   const buttons = mainMenu().inline_keyboard.flat();
-  assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
+  assert.ok(buttons.some((b) => /Generate MYWG \+ FPWG/.test(b.text)));
   assert.match((await route("/masque")).text, /private chat/);
   assert.match((await route("/usque")).text, /private chat/);
 });

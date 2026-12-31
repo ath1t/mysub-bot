@@ -65,7 +65,7 @@ test("non-admin: limited menu, Admin button warns only, no panel/data", async ()
     assert.match(start.text, /1 key\/month/);
     const flat = start.reply_markup.inline_keyboard.flat();
     const labels = flat.map((b) => b.text).join(" ");
-    assert.match(labels, /Generate MYWG/); assert.match(labels, /Generate FPWG/);
+    assert.match(labels, /Generate MYWG \+ FPWG/);
     assert.match(labels, /Subscriptions/); assert.match(labels, /My Keys/);
     assert.ok(!/Admin/.test(labels)); // separate keyboard: no admin buttons
     assert.ok(!/More|Mini App|Website|Node stats/.test(labels));
@@ -98,7 +98,7 @@ test("non-admin /start: exact keyboard, no web_app button (renders everywhere)",
     assert.equal(await handleUpdate(msg(99, "/start"), env, fetchImpl), true);
     const kb = calls.at(-1)[1].reply_markup.inline_keyboard;
     assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data])), [
-      [["🚀 Generate MYWG", "mywg"], ["🛰 Generate FPWG", "fpwg"]],
+      [["🚀 Generate MYWG + FPWG", "fpwg"]],
       [["🔗 Subscriptions", "sub"], ["🧾 My Keys", "adm:list"]],
     ]);
     assert.ok(!JSON.stringify(kb).includes("web_app"));
@@ -121,7 +121,7 @@ test("keyboard fallback: Telegram rejecting style/web_app still delivers buttons
   };
   assert.equal(await handleUpdate(msg(42, "/start"), env, fetchImpl), true);
   const last = calls.at(-1);
-  assert.ok(last.reply_markup.inline_keyboard.flat().length >= 5);
+  assert.ok(last.reply_markup.inline_keyboard.flat().length >= 4);
   assert.ok(!JSON.stringify(last.reply_markup).includes("web_app"));
 });
 

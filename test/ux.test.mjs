@@ -7,7 +7,7 @@ test("home is uncrowded: 3 primary actions + More, max 2/row", () => {
   const kb = rows(mainMenu());
   assert.ok(kb.every((r) => r.length <= 2));
   assert.deepEqual(kb.flat().map((b) => b.callback_data),
-    ["mywg", undefined, "adm:list", "adm:home", "more"]); // FPWG = probe Mini App
+    [undefined, "adm:list", "adm:home", "more"]); // FPWG = probe Mini App
   assert.ok(kb.flat().some((b) => b.web_app?.url.endsWith("/probe.html")));
   assert.ok(startMessage().text.length < 120);
 });
@@ -30,5 +30,5 @@ test("admin menu grouped, max 2/row", () => {
 test("help is a 3-step flow; home states copy counts", () => {
   assert.match(helpMessage().text, /1 · Generate/);
   assert.match(helpMessage().text, /2 · Import/);
-  assert.match(startMessage().text, /MYWG: 1 link · FPWG: 1 link/);
+  assert.match(startMessage().text, /MYWG \+ FPWG: 1 link, 1 tab/);
 });

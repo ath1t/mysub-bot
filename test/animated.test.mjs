@@ -34,12 +34,12 @@ test("generation frames: loading label/style -> done success / failed danger", (
 
   const fail = generationFailedFrame("MYWG");
   assert.equal(flat(fail.reply_markup)[0].style, "danger");
-  assert.equal(flat(fail.reply_markup)[1].callback_data, "mywg");
+  assert.equal(flat(fail.reply_markup)[1].callback_data, "fpwg-now");
 });
 
 test("generate buttons colored primary incl. web_app FPWG", () => {
   const home = flat(mainMenu());
-  assert.equal(home.find((b) => b.callback_data === "mywg").style, "primary");
+  assert.equal(home.find((b) => /Generate MYWG/.test(b.text)).style, "primary");
   assert.equal(home.find((b) => b.web_app).style, "primary");
   const offer = flat(fpwgOfferMessage().reply_markup);
   assert.ok(offer.filter((b) => b.style === "primary").length >= 2);
@@ -94,10 +94,10 @@ test("generation edits progress frames in order, ends ✅ success button", async
   assert.equal(pcts[0], 10);
   assert.equal(pcts.at(-1), 100);
   assert.deepEqual(pcts, [...pcts].sort((a, b) => a - b), "monotonic");
-  assert.match(flat(edits[0].body.reply_markup)[0].text, /⏳ Generating MYWG… 10%/);
+  assert.match(flat(edits[0].body.reply_markup)[0].text, /⏳ Generating MYWG \+ FPWG… 10%/);
   assert.equal(flat(edits[0].body.reply_markup)[0].style, "primary");
   const last = flat(edits.at(-1).body.reply_markup);
-  assert.equal(last[0].text, "✅ MYWG ready");
+  assert.equal(last[0].text, "✅ MYWG + FPWG ready");
   assert.equal(last[0].style, "success");
   const codes = calls.filter((c) => c.kind === "sendMessage" &&
     c.body.text.includes("<pre>"));

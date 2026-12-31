@@ -2,7 +2,7 @@
 
 **Open** Telegram bot: admin (`ADMIN_IDS`) unlimited + admin panel;
 non-admins have **limited access only**: generate **1 key per month
-(30 days)** — MYWG or FPWG counts as the one, durable Redis claim,
+(30 days)** — the combined MYWG+FPWG generation counts as the one, durable Redis claim,
 fail-closed without Redis, next-allowed date shown — subscriptions, and
 their own keys (view/re-copy). Separate keyboards by role: admin sees
 admin buttons, non-admin sees only user buttons (no Admin/More/stats/
@@ -13,10 +13,10 @@ cooldown/caps/ban/toggle limits that
 hands out [MySub](https://ath1t.is-a.dev/mysub/) subscription links:
 all nodes, Top 100, Clash, sing-box and per-country — each as a main
 (raw.githubusercontent.com) + mirror (jsDelivr) link. It also
-generates **MYWG** keys (`/mywg`) — 1 personal subscription link
-serving Hiddify MASQUE paste + Shadowrocket `wg://` (`?format=sr`). **FPWG** (`/fpwg`) — 1 link:
-Freeport-edge MASQUE Hiddify paste + Shadowrocket `wg://` link
-(phone probe first, Freeport fallback). `/cfwg`
+generates **MYWG + FPWG together in one tab** (`/mywg` or `/fpwg`) —
+1 personal subscription link serving Hiddify multi-profile MASQUE
+paste (MYWGxx + FPWGxx) + Shadowrocket 2 `wg://` lines (`?format=sr`).
+FPWG uses phone-probe/Freeport edges, MYWG default endpoints. `/cfwg`
 replies with a redirect to `/mywg`. Old WireGuard issuances remain
 in the registry and stay manageable/deletable in `/keys`. It never
 proxies traffic.
@@ -28,8 +28,8 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 
 `/start` menu · `/app` Mini App · `/sub` subscriptions ·
 `/country SG` (any 2-letter code) ·
-`/mywg` generate MYWG Hiddify MASQUE + Shadowrocket (aliases `/usque`, `/masque`) ·
-`/fpwg` generate FPWG Freeport-edge Hiddify MASQUE + Shadowrocket ·
+`/mywg` generate MYWG + FPWG combined, 1 link (aliases `/usque`, `/masque`) ·
+`/fpwg` same combined generation, probe first ·
 `/cfwg` removed (redirects to `/mywg`) · `/stats` node counts · `/help`
 
 ## /mywg — MYWG (1 subscription link: Hiddify MASQUE + Shadowrocket)
@@ -57,9 +57,9 @@ retry message.
 
 ## Mini App
 
-Admin home: Generate MYWG/FPWG · My Keys · Admin · More
+Admin home: Generate MYWG + FPWG · My Keys · Admin · More
 (subscriptions/country/links/stats/help). Non-admin home: Generate
-MYWG/FPWG · Subscriptions · My Keys · Admin (warning only). The **📱 Mini App** button in More opens the main
+MYWG + FPWG · Subscriptions · My Keys (no Admin button). The **📱 Mini App** button in More opens the main
 MySub site, <https://ath1t.is-a.dev/mysub/>, as the Telegram Mini App.
 `public/app.html` (<https://mysub-bot.vercel.app/app.html>) is kept as a
 fallback page: a lightweight mobile UI with subscription / country /

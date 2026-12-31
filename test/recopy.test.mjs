@@ -176,9 +176,9 @@ test("/mywg generation stores encrypted blocks; /recopy re-sends same link", asy
   const delivered = sent.filter((m) => m.text?.includes("<pre>"));
   assert.equal(delivered.length, 1, "MYWG: 1 link in 1 message/tab");
   assert.equal(delivered[0].text.split("<pre>").length - 1, 1);
-  assert.match(delivered[0].text, /MYWG\d{2,}[A-Z]{2} subscription link/);
+  assert.match(delivered[0].text, /MYWG\d{2,}[A-Z]{2}\+FPWG\d{2,}[A-Z]{2} subscription link/);
   const records = [...kv.entries()].filter(([k]) => /^mysub:iss:[0-9a-f]{8}$/.test(k));
-  assert.equal(records.length, 2, "one registry record per account");
+  assert.equal(records.length, 4, "MYWG+FPWG masque+wg records");
   for (const [, v] of records) {
     assert.ok(!v.includes("masque://"), "paste ciphertext only");
     assert.ok(!v.includes("wg://"), "Shadowrocket link ciphertext only");

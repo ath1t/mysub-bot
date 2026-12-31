@@ -241,7 +241,7 @@ test("P1b record-before-send: recorded first, caption expiry from record", async
   const codes = codeBlocks(sent);
   assert.equal(codes.length, 1, "1 link in 1 message/tab");
   assert.equal(codes[0].text.split("<pre>").length - 1, 1);
-  assert.match(codes[0].text, /MYWG\d{2,}[A-Z]{2} subscription link/);
+  assert.match(codes[0].text, /MYWG\d{2,}[A-Z]{2}\+FPWG\d{2,}[A-Z]{2} subscription link/);
   assert.match(codes[0].text, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
   assert.ok(!codes[0].text.includes("wg://"), "no key blocks in message");
   assert.match(codes[0].text, /⏳ 30d/);
@@ -254,22 +254,22 @@ test("P1b record-before-send: recorded first, caption expiry from record", async
 });
 
 test("P1b MYWG record failure: copy withheld+deleted, none delivered", async () => {
-  const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 2 });
+  const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 4 });
   assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
   assert.equal(codeBlocks(sent).length, 0, "unrecorded key withheld");
-  assert.equal(cfDeletes.length, 2, "both devices deleted");
+  assert.equal(cfDeletes.length, 4, "all devices deleted");
   const text = sent.map((m) => m.text).join("\n");
   assert.match(text, /MYWG NOT delivered:.*registry recording failed/);
   assert.match(text, /MYWG Shadowrocket NOT delivered/);
 });
 
 test("P1b FPWG record failure: copy deleted+withheld, none delivered", async () => {
-  const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 2 });
+  const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 4 });
   assert.equal(await handleUpdate({ callback_query: { id: "1", data: "fpwg-now", from: { id: 111 }, message: { message_id: 5, chat: { id: 111, type: "private" } } } }, env, fetchImpl), true); // /fpwg offers probe first
   assert.equal(codeBlocks(sent).length, 0, "unrecorded key withheld");
-  assert.equal(cfDeletes.length, 2, "both devices deleted");
+  assert.equal(cfDeletes.length, 4, "all devices deleted");
   const text = sent.map((m) => m.text).join("\n");
-  assert.match(text, /FPWG MASQUE NOT delivered/);
+  assert.match(text, /FPWG NOT delivered/);
   assert.match(text, /FPWG Shadowrocket NOT delivered/);
 });
 

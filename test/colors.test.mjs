@@ -7,7 +7,7 @@ const byData = (m, d) => flat(m).find((b) => b.callback_data === d);
 
 test("semantic colors: primary generate, navigation unstyled", () => {
   const home = mainMenu();
-  assert.equal(byData(home, "mywg").style, "primary");
+  assert.equal(flat(home).find((b) => /Generate MYWG/.test(b.text)).style, "primary");
   for (const d of ["adm:list", "adm:home", "more"])
     assert.equal(byData(home, d).style, undefined, d);
   assert.ok(flat(moreMenu()).every((b) => b.style === undefined));
@@ -19,7 +19,7 @@ test("semantic colors: primary generate, navigation unstyled", () => {
 test("stripButtonStyles removes style, keeps buttons intact", () => {
   const stripped = stripButtonStyles(mainMenu());
   assert.ok(flat(stripped).every((b) => !("style" in b)));
-  assert.equal(byData(stripped, "mywg").text, "🚀 Generate MYWG");
+  assert.equal(flat(stripped)[0].text, "🚀 Generate MYWG + FPWG");
   assert.equal(stripButtonStyles(undefined), undefined);
 });
 
