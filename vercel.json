@@ -9,12 +9,19 @@
     },
     "api/probe.js": {
       "maxDuration": 30
+    },
+    "api/s.js": {
+      "maxDuration": 10
     }
   },
   "rewrites": [
     {
       "destination": "/api/webhook",
       "source": "/webhook"
+    },
+    {
+      "source": "/s/:token",
+      "destination": "/api/s?t=:token"
     }
   ],
   "crons": [

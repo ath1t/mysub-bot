@@ -99,11 +99,11 @@ test("generation edits progress frames in order, ends ✅ success button", async
   const last = flat(edits.at(-1).body.reply_markup);
   assert.equal(last[0].text, "✅ MYWG ready");
   assert.equal(last[0].style, "success");
-  // exactly two copy blocks delivered (Hiddify + Shadowrocket)
   const codes = calls.filter((c) => c.kind === "sendMessage" &&
     c.body.text.includes("<pre>"));
-  assert.equal(codes.length, 1, "2 copies in 1 message/tab");
-  assert.equal(codes[0].body.text.split("<pre>").length - 1, 2);
+  assert.equal(codes.length, 1, "1 link in 1 message/tab");
+  assert.equal(codes[0].body.text.split("<pre>").length - 1, 1);
+  assert.match(codes[0].body.text, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
 });
 
 test("probe page: animated button states + progress fill + haptics", async () => {

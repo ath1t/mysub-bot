@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { generateWgKeypair, buildWgConf, generateWgAccount, buildAmneziaVpnLink, decodeAmneziaVpnLink, buildShadowrocketLink, warpHeaders, reservedFromClientId, pickWgEndpoint, WG_ENDPOINTS } from "../lib/wgcf.js";
 import { validWgEdge, fetchFreeportWgEdge } from "../lib/freeport.js";
 import { handleUpdate } from "../lib/bot.js";
+import { getSubscription } from "../lib/admin.js";
 import { generateKeyPairSync } from "node:crypto";
 
 test("wg keypair raw 32-byte base64 + conf shape", () => {
@@ -60,7 +61,7 @@ test("generateWgAccount registers + conf endpoint verbatim", async () => {
     assert.match(conf, new RegExp(`^${k} = ${v}$`, "m"));
 });
 
-test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
+test("/fpwg flow: 1 subscription link, no documents", async () => {
   const pin = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
     .publicKey.export({ type: "spki", format: "pem" });
   const calls = [];
@@ -96,15 +97,19 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   assert.equal(await handleUpdate(msg, env, fake), true);
   const texts = calls.filter((c) => c.kind === "sendMessage").map((c) => c.body.text);
   const codeTexts = texts.filter((t) => t.includes("<pre>"));
-  assert.match(codeTexts[0], /1\/2 FPWG Hiddify/);
-  assert.ok(codeTexts[0].includes("masque://"));
+  assert.match(codeTexts[0], /FPWG subscription link/);
   assert.ok(codeTexts[0].includes("Edge by Freeport"));
   assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
-  assert.match(codeTexts[0], /2\/2 FPWG Shadowrocket/);
-  assert.ok(codeTexts[0].includes("wg://162.159.192.84:1701?"), "Freeport WG edge verbatim");
-  assert.ok(codeTexts[0].includes("reserved=1%2C2%2C3"));
-  assert.ok(codeTexts[0].includes("Edge by Freeport"));
-  assert.equal(texts.filter((t) => t.includes("<pre>")).length, 1, "2 copies in 1 message/tab");
+  const token = codeTexts[0].match(/\/s\/([A-Za-z0-9_-]{40,})/)[1];
+  const sub = await getSubscription(env, token, fake);
+  assert.equal(sub.ok, true);
+  const masque = sub.blocks.find((b) => b.kind === "masque").content;
+  const wg = sub.blocks.find((b) => b.kind === "wg").content;
+  assert.ok(masque.includes("masque://"));
+  assert.ok(masque.includes("4500"), "Freeport MASQUE edge port");
+  assert.ok(wg.includes("wg://162.159.192.84:1701?"), "Freeport WG edge verbatim");
+  assert.ok(wg.includes("reserved=1%2C2%2C3"));
+  assert.equal(texts.filter((t) => t.includes("<pre>")).length, 1, "1 link in 1 message/tab");
 });
 
 test("amnezia vpn:// exact client schema: amnezia-awg container", () => {

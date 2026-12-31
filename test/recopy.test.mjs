@@ -86,7 +86,7 @@ test("re-copy storage: ciphertext only, round-trip exact blocks", async () => {
   assert.equal(validCopyBlocks([]), null);
 });
 
-test("detail shows 📋 Re-copy; tap re-sends exact block(s)", async () => {
+test("detail shows 📋 Re-copy link; tap re-sends subscription link", async () => {
   const { fetchImpl, sent } = fake();
   const id = await recordIssuance(env, { type: "fpwg", userId: 111,
     endpoint: "freeport", account: acct,
@@ -95,15 +95,16 @@ test("detail shows 📋 Re-copy; tap re-sends exact block(s)", async () => {
   await handleAdmin(admin, env, fetchImpl, `adm:view:${id}`);
   const view = sent.at(-1);
   const flat = view.reply_markup.inline_keyboard.flat();
-  assert.ok(flat.some((b) => b.text === "📋 Re-copy" &&
+  assert.ok(flat.some((b) => b.text === "📋 Re-copy link" &&
     b.callback_data === `adm:recopy:${id}`), "recopy button");
   sent.length = 0;
   await handleAdmin(admin, env, fetchImpl, `adm:recopy:${id}`);
   const blocks = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(blocks.length, 1, "FPWG re-copy: 2 copies in 1 message/tab");
-  assert.equal(blocks[0].text.split("<pre>").length - 1, 2);
-  assert.ok(blocks[0].text.includes("1/2") && blocks[0].text.includes(CONF));
-  assert.ok(blocks[0].text.includes("2/2") && blocks[0].text.includes(PASTE));
+  assert.equal(blocks.length, 1, "re-copy: 1 link in 1 message/tab");
+  assert.equal(blocks[0].text.split("<pre>").length - 1, 1);
+  assert.match(blocks[0].text, /subscription link/);
+  assert.match(blocks[0].text, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
+  assert.ok(!blocks[0].text.includes(CONF) && !blocks[0].text.includes(PASTE));
   assert.match(sent.at(-1).text, /Re-copied/);
   // clean tabs: second re-copy deletes the previous copy message
   const firstCopyId = 901; // view=900, copy=901
@@ -150,7 +151,7 @@ test("cleanup: terminate/expire/delete/ban remove stored copy", async () => {
   assert.equal(JSON.parse(kv.get(`mysub:iss:${d}`)).copy, undefined, "ban");
 });
 
-test("/mywg generation stores 2 encrypted blocks; /recopy re-sends both", async () => {
+test("/mywg generation stores encrypted blocks; /recopy re-sends same link", async () => {
   const pin = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
     .publicKey.export({ type: "spki", format: "pem" });
   const { fetchImpl: redisFetch, kv, sent } = fake();
@@ -173,10 +174,9 @@ test("/mywg generation stores 2 encrypted blocks; /recopy re-sends both", async 
     from: { id: 111 }, text: "/mywg" } };
   assert.equal(await handleUpdate(msg, env, fetchImpl), true);
   const delivered = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(delivered.length, 1, "MYWG: 2 copies in 1 message/tab");
-  assert.equal(delivered[0].text.split("<pre>").length - 1, 2);
-  assert.match(delivered[0].text, /1\/2 MYWG\d{2,}[A-Z]{2} Hiddify/);
-  assert.match(delivered[0].text, /2\/2 MYWG\d{2,}[A-Z]{2} Shadowrocket/);
+  assert.equal(delivered.length, 1, "MYWG: 1 link in 1 message/tab");
+  assert.equal(delivered[0].text.split("<pre>").length - 1, 1);
+  assert.match(delivered[0].text, /MYWG\d{2,}[A-Z]{2} subscription link/);
   const records = [...kv.entries()].filter(([k]) => /^mysub:iss:[0-9a-f]{8}$/.test(k));
   assert.equal(records.length, 2, "one registry record per account");
   for (const [, v] of records) {
@@ -190,11 +190,9 @@ test("/mywg generation stores 2 encrypted blocks; /recopy re-sends both", async 
     from: { id: 111 }, text: `/recopy ${name}` } };
   assert.equal(await handleUpdate(again, env, fetchImpl), true);
   const resent = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(resent.length, 1, "re-copy: 2 copies in 1 message/tab");
+  assert.equal(resent.length, 1, "re-copy: 1 link in 1 message/tab");
   const extract = (t, i) => t.split("<pre>")[i].split("</pre>")[0];
   assert.equal(extract(resent[0].text, 1), extract(delivered[0].text, 1),
-    "re-copy sends the exact delivered Hiddify block");
-  assert.equal(extract(resent[0].text, 2), extract(delivered[0].text, 2),
-    "re-copy sends the exact delivered Shadowrocket block");
+    "re-copy sends the exact delivered subscription link");
   assert.match(resent[0].text, /Shadowrocket/);
 });

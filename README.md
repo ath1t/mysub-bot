@@ -13,8 +13,8 @@ cooldown/caps/ban/toggle limits that
 hands out [MySub](https://ath1t.is-a.dev/mysub/) subscription links:
 all nodes, Top 100, Clash, sing-box and per-country — each as a main
 (raw.githubusercontent.com) + mirror (jsDelivr) link. It also
-generates **MYWG** keys (`/mywg`) — 2 copies: Hiddify MASQUE paste
-+ Shadowrocket `wg://` link. **FPWG** (`/fpwg`) — 2 copies:
+generates **MYWG** keys (`/mywg`) — 1 personal subscription link
+serving Hiddify MASQUE paste + Shadowrocket `wg://` (`?format=sr`). **FPWG** (`/fpwg`) — 1 link:
 Freeport-edge MASQUE Hiddify paste + Shadowrocket `wg://` link
 (phone probe first, Freeport fallback). `/cfwg`
 replies with a redirect to `/mywg`. Old WireGuard issuances remain
@@ -32,7 +32,7 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 `/fpwg` generate FPWG Freeport-edge Hiddify MASQUE + Shadowrocket ·
 `/cfwg` removed (redirects to `/mywg`) · `/stats` node counts · `/help`
 
-## /mywg — MYWG (2 copies: Hiddify MASQUE + Shadowrocket)
+## /mywg — MYWG (1 subscription link: Hiddify MASQUE + Shadowrocket)
 
 `/mywg` (aliases `/usque`, `/masque`, or the 🚀 MYWG menu button)
 sends exactly **2 copyable blocks** (no files): **1/2** a fresh
@@ -220,7 +220,7 @@ buttons + validated text-input flow (send value as next message,
 Per-key ✏️ Edit endpoint updates the registry endpoint only — a
 delivered key cannot change; regenerate MYWG for a key using it.
 
-## /fpwg — FPWG (2 copies: Freeport-edge Hiddify MASQUE + Shadowrocket)
+## /fpwg — FPWG (1 subscription link: Freeport-edge Hiddify MASQUE + Shadowrocket)
 
 🛰 Generate FPWG opens the **phone edge probe** Mini App first
 (`public/probe.html`): fetch-timing of MASQUE edge candidates
