@@ -1,7 +1,7 @@
 # MySub Telegram Bot
 
 **Private, admin-only** Telegram bot (usable only by `ADMIN_IDS`;
-everyone else gets only "admin has access", fail-closed if unset; admin
+everyone else gets only "Only admin has access", fail-closed if unset; admin
 generation is unlimited — no cooldown/caps/ban/toggle limits) that
 hands out [MySub](https://ath1t.is-a.dev/mysub/) subscription links:
 all nodes, Top 100, Clash, sing-box and per-country — each as a main
