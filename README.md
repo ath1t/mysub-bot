@@ -26,6 +26,10 @@ proxies traffic.
 Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 `lib/bot.js`). No Cloudflare.
 
+## Keys
+
+1 key per subscription: one `SUBxx` record containing MYWG (MASQUE) + FPWG (Freeport) profiles; expiry/revoke/re-copy act on the whole subscription.
+
 ## Commands
 
 `/start` menu · `/app` Mini App · `/sub` subscriptions ·

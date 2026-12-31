@@ -241,13 +241,13 @@ test("P1b record-before-send: recorded first, caption expiry from record", async
   const codes = codeBlocks(sent);
   assert.equal(codes.length, 1, "1 link in 1 message/tab");
   assert.equal(codes[0].text.split("<pre>").length - 1, 2);
-  assert.match(codes[0].text, /MYWG\d{2,}[A-Z]{2}\+FPWG\d{2,}[A-Z]{2} ready to use/);
+  assert.match(codes[0].text, /SUB\d{2,}[A-Z]{2} ready to use/);
   assert.match(codes[0].text, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
   assert.ok(!codes[0].text.includes("wg://"), "no key blocks in message");
   assert.match(codes[0].text, /⏳ 30d/);
   assert.ok(events.indexOf("record") < events.indexOf("telegram-code"),
     `record must precede delivery: ${events}`);
-  const name = codes[0].text.match(/MYWG\d{2,}[A-Z]{2}/)[0];
+  const name = codes[0].text.match(/SUB\d{2,}[A-Z]{2}/)[0];
   const item = await getIssuance(env, name, fetchImpl);
   assert.ok(item?.enc && item.expires_at > Date.now());
   assert.ok(kv.has(`mysub:iss:${item.id}`));
@@ -259,8 +259,7 @@ test("P1b MYWG record failure: copy withheld+deleted, none delivered", async () 
   assert.equal(codeBlocks(sent).length, 0, "unrecorded key withheld");
   assert.equal(cfDeletes.length, 4, "all devices deleted");
   const text = sent.map((m) => m.text).join("\n");
-  assert.match(text, /MYWG NOT delivered:.*registry recording failed/);
-  assert.match(text, /MYWG Shadowrocket NOT delivered/);
+  assert.match(text, /Subscription NOT delivered:.*registry recording failed/);
 });
 
 test("P1b FPWG record failure: copy deleted+withheld, none delivered", async () => {
@@ -269,8 +268,7 @@ test("P1b FPWG record failure: copy deleted+withheld, none delivered", async () 
   assert.equal(codeBlocks(sent).length, 0, "unrecorded key withheld");
   assert.equal(cfDeletes.length, 4, "all devices deleted");
   const text = sent.map((m) => m.text).join("\n");
-  assert.match(text, /FPWG NOT delivered/);
-  assert.match(text, /FPWG Shadowrocket NOT delivered/);
+  assert.match(text, /Subscription NOT delivered/);
 });
 
 test("P1b legacy no-registry: delivered, no expiry claimed", async () => {
