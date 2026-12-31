@@ -92,6 +92,40 @@ test("non-admin: limited menu, Admin button warns only, no panel/data", async ()
   }
 });
 
+test("non-admin /start: exact keyboard, no web_app button (renders everywhere)", async () => {
+  for (let round = 0; round < 3; round++) {
+    const { fetchImpl, calls } = fakeAll();
+    assert.equal(await handleUpdate(msg(99, "/start"), env, fetchImpl), true);
+    const kb = calls.at(-1)[1].reply_markup.inline_keyboard;
+    assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data])), [
+      [["🚀 Generate MYWG", "mywg"], ["🛰 Generate FPWG", "fpwg"]],
+      [["🔗 Subscriptions", "sub"], ["🧾 My Keys", "adm:list"]],
+      [["🛠 Admin", "adm:home"]],
+    ]);
+    assert.ok(!JSON.stringify(kb).includes("web_app"));
+  }
+});
+
+test("keyboard fallback: Telegram rejecting style/web_app still delivers buttons", async () => {
+  const calls = [];
+  const fetchImpl = async (url, opts) => {
+    const body = opts?.body ? JSON.parse(opts.body) : null;
+    if (String(url).includes("api.telegram.org")) {
+      calls.push(body);
+      const kb = JSON.stringify(body.reply_markup || {});
+      const bad = kb.includes('"style"') || kb.includes("web_app");
+      return { ok: !bad, json: async () => bad
+        ? { ok: false, description: "Bad Request: button type invalid" }
+        : { ok: true, result: { message_id: 9 } } };
+    }
+    return { ok: true, json: async () => [{ result: null }] };
+  };
+  assert.equal(await handleUpdate(msg(42, "/start"), env, fetchImpl), true);
+  const last = calls.at(-1);
+  assert.ok(last.reply_markup.inline_keyboard.flat().length >= 5);
+  assert.ok(!JSON.stringify(last.reply_markup).includes("web_app"));
+});
+
 test("non-admin My Keys: own only, no admin controls", async () => {
   const { fetchImpl, calls } = fakeAll();
   const mine = await recordIssuance(env,
