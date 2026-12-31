@@ -226,8 +226,13 @@ delivered key cannot change; regenerate MYWG for a key using it.
 ## /fpwg — FPWG (1 subscription link: Freeport-edge Hiddify MASQUE + Shadowrocket)
 
 🛰 Generate FPWG opens the **phone edge probe** Mini App first
-(`public/probe.html`): fetch-timing of MASQUE edge candidates
-from the phone (~20s, animated progress), signed `initData` POST to
+(`public/probe.html`): reachability + timing of MASQUE/WG edge
+candidates from the phone (~20s, animated progress) — answered
+(TCP+TLS completed) ranks above refused, timeout = dead and excluded;
+dead edges remembered per user 7 days and skipped, ISP port success
+learned so allowed ports probe first, burst speed test (req/s) on
+top-3 MASQUE breaks ties, and the subscription message carries a
+📡 Re-probe button when FPWG fails. Signed `initData` POST to
 `/api/probe` (HMAC-verified, WARP-range validated; monthly limit applies), then
 FPWG generates with phone-best edges. `/fpwg` offers probe +
 ⚡ Generate now. Probe skipped/failed/stale (>10 min) → endpoint taken
@@ -241,8 +246,8 @@ unique account; **2/2** Shadowrocket `wg://` link, fresh unique
 WireGuard account, endpoint = phone-probe WG edge, else Freeport
 best `wireguard` edge verbatim (`p=wireguard`), else
 `162.159.192.1:2408`. Same registry/admin; 📋 Re-copy from
-either key re-sends both blocks. Note: probe is fetch-timing,
-not a real handshake; MASQUE is the proven path.
+either key re-sends both blocks. Note: probe is reachability/timing,
+not a real UDP/QUIC handshake (browser limit); MASQUE is proven.
 
 Credit: Freeport (AGPL-3.0). No Freeport code is embedded or copied
 in this bot — only its public API is fetched, so AGPL copyleft does

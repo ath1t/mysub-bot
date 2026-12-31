@@ -33,13 +33,13 @@ button:disabled{opacity:.65;cursor:default}
 small{display:block;margin-top:14px;color:var(--tg-theme-hint-color,#8fa3b3)}
 </style></head><body>
 <h1>🛰 FPWG phone probe</h1>
-<p>Timing 56 WARP edges from your phone (~20s). Top edges re-probed ×3, median wins — FPWG uses your fastest MASQUE + WireGuard edges.</p>
+<p>Probing WARP edges from your phone (~20s): reachability first (answered &gt; refused &gt; dead), top edges re-probed ×3 median, burst speed test top-3. Dead edges remembered &amp; skipped; your ISP's allowed ports probed first.</p>
 <div id="bar" aria-live="polite">░░░░░░░░░░ 0%</div>
 <div id="track"><div id="fill"></div></div>
 <div id="status">Ready.</div>
 <div id="rank" aria-live="polite"></div>
 <button id="go" type="button">▶ Start probe</button>
-<small>Fetch-timing only — not a real handshake. No keys or secrets leave this page.</small>
+<small>Reachability + timing only — browser cannot do the UDP/QUIC handshake. No keys or secrets leave this page.</small>
 <script>
 "use strict";
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -67,29 +67,53 @@ function rankKind(results, kind) {
   const g = new Map();
   for (const r of results.filter(r => r.kind === kind)) {
     const k = r.addr + ":" + r.port;
-    if (!g.has(k)) g.set(k, {addr:r.addr, port:r.port, all:[]});
-    g.get(k).all.push(r.ms);
+    if (!g.has(k)) g.set(k, {addr:r.addr, port:r.port, all:[], refused:0, rps:0});
+    const e = g.get(k);
+    if (r.rps) e.rps = Math.max(e.rps, r.rps);
+    if ((r.outcome || "answered") === "answered") e.all.push(r.ms);
+    else if (r.outcome === "refused") e.refused++;
   }
-  return [...g.values()].map(e => ({...e, ms: Math.round(median(e.all))}))
-    .sort((a,b) => a.ms-b.ms || b.all.length-a.all.length);
+  return [...g.values()].filter(e => e.all.length || e.refused)
+    .map(e => ({...e, ms: e.all.length ? Math.round(median(e.all)) : 9999}))
+    .sort((a,b) => (b.all.length>0)-(a.all.length>0) || a.ms-b.ms ||
+      b.rps-a.rps || b.all.length-a.all.length);
 }
 function drawRank(results) {
   const col = (title, kind) => "<section><h2>" + title + "</h2><ol>" +
     rankKind(results, kind).slice(0,5).map((e,i) =>
       '<li class="' + (i===0?"best":"") + '">' + e.addr + ":" + e.port +
-      " · " + e.ms + "ms" + (e.all.length>1 ? " ×"+e.all.length : "") + "</li>").join("") +
+      " · " + (e.all.length ? e.ms + "ms" : "refused") +
+      (e.rps ? " · " + e.rps + "/s" : "") +
+      (e.all.length>1 ? " ×"+e.all.length : "") + "</li>").join("") +
     "</ol></section>";
   rankEl.innerHTML = col("⚡ MASQUE", "masque") + col("🛡 WireGuard", "wg");
 }
 async function probeOne(c) {
   const t0 = performance.now();
+  let outcome = "answered"; // TCP+TLS completed (opaque response)
   try {
     await fetch("https://" + c.addr + ":" + c.port + "/", {
       mode: "no-cors", cache: "no-store",
       signal: AbortSignal.timeout(1800),
     });
-  } catch (e) { /* refused/reset still timed: edge answered or ISP dropped it */ }
-  return { ...c, ms: Math.round(performance.now() - t0) };
+  } catch (e) {
+    // Timeout = ISP dropped it (dead). Fast reject = host reachable,
+    // no TLS service there (refused) — still a reachability signal.
+    outcome = (e && (e.name === "TimeoutError" || e.name === "AbortError"))
+      ? "timeout" : "refused";
+  }
+  return { ...c, outcome, ms: Math.round(performance.now() - t0) };
+}
+// Burst speed: 8 sequential requests to a top edge, req/s + success.
+async function burst(c) {
+  const t0 = performance.now(); let ok = 0;
+  for (let i = 0; i < 8; i++) {
+    const r = await probeOne(c);
+    if (r.outcome === "answered") ok++;
+  }
+  const secs = (performance.now() - t0) / 1000;
+  return { ...c, outcome: "answered", ms: Math.round(secs * 1000 / 8),
+           rps: Math.round(ok / secs * 10) / 10 };
 }
 go.addEventListener("click", async () => {
   if (!tg || !tg.initData) {
@@ -100,8 +124,27 @@ go.addEventListener("click", async () => {
   go.classList.add("running"); go.classList.remove("done");
   go.textContent = "⏳ Probing edges…";
   if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+  // Learned plan: skip remembered dead edges, ISP-allowed ports first.
+  let candidates = CANDIDATES, skipped = 0;
+  try {
+    const pr = await fetch("/api/probe", { method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "plan", initData: tg.initData }) });
+    if (pr.ok) {
+      const plan = await pr.json();
+      const skip = new Set(plan.skip || []);
+      const order = new Map((plan.portOrder || []).map((port, i) => [port, i]));
+      candidates = CANDIDATES.filter(c =>
+        !skip.has(c.kind + "|" + c.addr + ":" + c.port) &&
+        !skip.has(c.kind + "|" + c.addr + "|" + c.port));
+      skipped = CANDIDATES.length - candidates.length;
+      candidates.sort((a, b) =>
+        (order.get(a.port) ?? 99) - (order.get(b.port) ?? 99));
+      if (!candidates.length) candidates = CANDIDATES; // all dead: rescan
+    }
+  } catch (e) { /* no plan: full scan */ }
   const results = [];
-  const total = CANDIDATES.length + TOP * 2 * (ROUNDS - 1);
+  const total = candidates.length + TOP * 2 * (ROUNDS - 1) + 3;
   let done = 0;
   async function runBatch(list, label) {
     for (let i = 0; i < list.length; i += 8) {
@@ -111,12 +154,18 @@ go.addEventListener("click", async () => {
       status.textContent = label + " " + Math.min(done,total) + "/" + total;
     }
   }
-  await runBatch(CANDIDATES, "Round 1 · scanning 56 edges…");
+  await runBatch(candidates, "Round 1 · scanning " + candidates.length + " edges" + (skipped ? " (" + skipped + " dead skipped)" : "") + "…");
   // Repeat rounds: top 6 per kind, median decides (kills lucky samples).
   for (let round = 2; round <= ROUNDS; round++) {
     const top = ["masque","wg"].flatMap(kind =>
       rankKind(results, kind).slice(0, TOP).map(e => ({kind, addr:e.addr, port:e.port})));
     await runBatch(top, "Round " + round + " · confirming top edges…");
+  }
+  // Burst speed test: top-3 MASQUE, sequential req/s breaks ties.
+  status.textContent = "Burst speed test · top-3 MASQUE…";
+  for (const e of rankKind(results, "masque").slice(0, 3)) {
+    results.push(await burst({kind:"masque", addr:e.addr, port:e.port}));
+    done++; draw(Math.min(done, total), total); drawRank(results);
   }
   drawRank(results);
     go.textContent = "⏳ Generating FPWG…";

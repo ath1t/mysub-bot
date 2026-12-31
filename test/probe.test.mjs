@@ -112,3 +112,58 @@ test("median ranking: lucky sample loses, kinds ranked separately", () => {
   assert.deepEqual(rankPhoneEdges("nope"), { masque: [], wg: [] });
   assert.equal(pickPhoneEdges(Array(300).fill(r[0])), null); // oversize rejected
 });
+
+import { learnProfile, planFromProfile, probePlan } from "../lib/probe.js";
+test("reachability: answered > refused > timeout-dead excluded; burst rps tiebreak", () => {
+  const r = [
+    { kind:"masque", addr:"162.159.198.1", port:443, ms:10, outcome:"timeout" },
+    { kind:"masque", addr:"162.159.198.2", port:443, ms:5, outcome:"refused" },
+    { kind:"masque", addr:"162.159.199.1", port:443, ms:300, outcome:"answered" },
+    { kind:"masque", addr:"162.159.199.2", port:443, ms:320, outcome:"answered", rps:10 },
+  ];
+  const rank = rankPhoneEdges(r);
+  assert.equal(rank.masque.length, 3); // timeout-only dead excluded
+  assert.equal(rank.masque[0].addr, "162.159.199.2"); // rps discounts 320->213
+  assert.equal(rank.masque.at(-1).addr, "162.159.198.2"); // refused last
+  assert.equal(pickPhoneEdges(r).masque.h3.addr, "162.159.199.2");
+});
+test("dead-edge memory + ISP port learning plan", () => {
+  const now = Date.now();
+  const prof = learnProfile([
+    { kind:"masque", addr:"162.159.198.1", port:8095, ms:1800, outcome:"timeout" },
+    { kind:"masque", addr:"162.159.198.2", port:443, ms:100, outcome:"answered" },
+    { kind:"wg", addr:"162.159.192.1", port:2408, ms:1800, outcome:"timeout" },
+  ], null, now);
+  const plan = planFromProfile(prof, now);
+  assert.ok(plan.skip.includes("masque|162.159.198.1|8095"));
+  assert.equal(plan.portOrder[0], 443); // allowed port first
+  // revived edge leaves dead list; stale dead expires
+  const prof2 = learnProfile(
+    [{ kind:"masque", addr:"162.159.198.1", port:8095, ms:90, outcome:"answered" }],
+    prof, now);
+  assert.ok(!planFromProfile(prof2, now).skip.some((k) => k.includes("8095")));
+  assert.equal(planFromProfile(prof, now + 8 * 24 * 3600_000).skip.length, 0);
+});
+test("probePlan auth + re-probe button present", async () => {
+  const store = new Map();
+  const fakeRedis = async (url, opts) => ({ ok: true, json: async () =>
+    JSON.parse(opts.body).map(([op, k, v]) => {
+      if (op === "SET") { store.set(k, v); return { result: "OK" }; }
+      return { result: store.get(k) ?? null };
+    }) });
+  const env = { BOT_TOKEN: "tok", ADMIN_IDS: "42",
+    UPSTASH_REDIS_REST_URL: "https://redis.example", UPSTASH_REDIS_REST_TOKEN: "x" };
+  assert.equal((await probePlan(env, { initData: "x" }, fakeRedis)).status, 401);
+  await acceptProbe(env, { initData: initData("tok", 42), results: [
+    { kind:"masque", addr:"162.159.198.1", port:8095, ms:1800, outcome:"timeout" },
+    { kind:"masque", addr:"162.159.198.2", port:443, ms:100, outcome:"answered" },
+  ] }, fakeRedis);
+  const plan = await probePlan(env, { initData: initData("tok", 42) }, fakeRedis);
+  assert.equal(plan.ok, true);
+  assert.ok(plan.skip.includes("masque|162.159.198.1|8095"));
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../lib/bot.js", import.meta.url), "utf8"),
+    /FPWG not connecting\? Re-probe/);
+  assert.match(readFileSync(new URL("../public/probe.html", import.meta.url), "utf8"),
+    /Burst speed test/);
+});

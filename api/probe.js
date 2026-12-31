@@ -1,4 +1,4 @@
-import { acceptProbe } from "../lib/probe.js";
+import { acceptProbe, probePlan } from "../lib/probe.js";
 import { handleUsque } from "../lib/bot.js";
 import { envFromProcess } from "./webhook.js";
 
@@ -26,6 +26,10 @@ export default async function handler(req, res) {
   if (!env.BOT_TOKEN) return res.status(503).json({ ok: false });
   const body = await readBody(req);
   if (!body) return res.status(400).json({ ok: false });
+  if (body.action === "plan") { // dead-edge skip + ISP port order
+    const plan = await probePlan(env, body);
+    return res.status(plan.ok ? 200 : plan.status).json(plan);
+  }
   const accepted = await acceptProbe(env, body);
   if (!accepted.ok) return res.status(accepted.status).json({ ok: false });
   const generated = await handleUsque(
