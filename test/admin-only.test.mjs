@@ -66,16 +66,22 @@ test("non-admin: limited menu, Admin button warns only, no panel/data", async ()
     const flat = start.reply_markup.inline_keyboard.flat();
     const labels = flat.map((b) => b.text).join(" ");
     assert.match(labels, /Generate MYWG \+ FPWG/);
-    assert.match(labels, /Subscriptions/); assert.match(labels, /My Keys/);
+    assert.ok(!/Subscriptions/.test(labels)); assert.match(labels, /My Keys/);
     assert.ok(!/Admin/.test(labels)); // separate keyboard: no admin buttons
     assert.ok(!/More|Mini App|Website|Node stats/.test(labels));
     assert.ok(JSON.stringify(mainMenu(true)).includes("More")); // admin unchanged
-    // Allowed: subscriptions (+ country part of subscriptions)
-    await handleUpdate(cb(99, "sub"), env, fetchImpl);
-    assert.match(calls.at(-1)[1].text, /Subscriptions/);
-    assert.ok(!JSON.stringify(calls.at(-1)[1].reply_markup).includes('"more"'));
+    // Subscriptions removed for non-admins: stale tap/command warns only
+    for (const data of ["sub", "country", "cc:SG"]) {
+      const before = calls.length;
+      await handleUpdate(cb(99, data), env, fetchImpl);
+      const fresh = calls.slice(before);
+      assert.equal(fresh.length, 1, data);
+      assert.equal(fresh[0][1].text, "Only admin has access", data);
+    }
+    await handleUpdate(msg(99, "/sub"), env, fetchImpl);
+    assert.equal(calls.at(-1)[1].text, "Only admin has access");
     await handleUpdate(msg(99, "/country SG"), env, fetchImpl);
-    assert.match(calls.at(-1)[1].text, /SG subscription/);
+    assert.equal(calls.at(-1)[1].text, "Only admin has access");
     // Admin-related buttons/commands: warning only, nothing rendered
     for (const data of ["adm:home", "adm:stats", "adm:settings", "adm:srv:reset", "more", "stats"]) {
       const before = calls.length;
@@ -99,7 +105,7 @@ test("non-admin /start: exact keyboard, no web_app button (renders everywhere)",
     const kb = calls.at(-1)[1].reply_markup.inline_keyboard;
     assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data])), [
       [["🚀 Generate MYWG + FPWG", "fpwg"]],
-      [["🔗 Subscriptions", "sub"], ["🧾 My Keys", "adm:list"]],
+      [["🧾 My Keys", "adm:list"]],
     ]);
     assert.ok(!JSON.stringify(kb).includes("web_app"));
   }

@@ -3,7 +3,7 @@
 **Open** Telegram bot: admin (`ADMIN_IDS`) unlimited + admin panel;
 non-admins have **limited access only**: generate **1 key per month
 (30 days)** — the combined MYWG+FPWG generation counts as the one, durable Redis claim,
-fail-closed without Redis, next-allowed date shown — subscriptions, and
+fail-closed without Redis, next-allowed date shown — and
 their own keys (view/re-copy). Separate keyboards by role: admin sees
 admin buttons, non-admin sees only user buttons (no Admin/More/stats/
 Mini App). Any stale admin-related button/command only warns
@@ -65,7 +65,7 @@ retry message.
 
 Admin home: Generate MYWG + FPWG · My Keys · Admin · More
 (subscriptions/country/links/stats/help). Non-admin home: Generate
-MYWG + FPWG · Subscriptions · My Keys (no Admin button). The **📱 Mini App** button in More opens the main
+MYWG + FPWG · My Keys only (no Subscriptions, no Admin button). The **📱 Mini App** button in More opens the main
 MySub site, <https://ath1t.is-a.dev/mysub/>, as the Telegram Mini App.
 `public/app.html` (<https://mysub-bot.vercel.app/app.html>) is kept as a
 fallback page: a lightweight mobile UI with subscription / country /
