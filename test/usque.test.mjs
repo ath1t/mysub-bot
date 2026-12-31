@@ -134,12 +134,15 @@ test("/mywg private: exactly 2 copyable blocks (Hiddify MASQUE + Shadowrocket), 
   assert.match(docs[1].caption, /2\/2 MYWG Shadowrocket/);
   const sr = docs[1].content.trim();
   assert.ok(sr.startsWith("wg://162.159.192.1:2408?"), sr);
-  assert.ok(sr.includes("publicKey=bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo="), "raw public key");
-  assert.ok(!sr.includes("%2B") && !sr.includes("%2C"), "keys not URL-encoded");
-  assert.ok(sr.includes("reserved=1/2/3"), "reserved slash");
+  const srq = new URLSearchParams(sr.split("?")[1].split("#")[0]);
+  assert.equal(srq.get("publicKey"), "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=");
+  assert.ok(!sr.includes("+"), "no raw + in query");
+  assert.equal(srq.get("reserved"), "1,2,3");
+  assert.equal(srq.get("ip"), "172.16.0.2/32");
+  assert.equal(srq.get("keepalive"), "25");
   assert.ok(sr.includes("dns=1.1.1.1") && sr.includes("ip=172.16.0.2") && sr.includes("udp=1"));
   assert.ok(sr.endsWith("#MYWG"), "auto-name fragment");
-  assert.equal(Buffer.from(sr.match(/privateKey=([^&]+)/)[1], "base64").length, 32);
+  assert.equal(Buffer.from(srq.get("privateKey"), "base64").length, 32);
   // paste block: subscription text, profile-title name + masque link
   const pasteLines = docs[0].content.trim().split("\n");
   assert.equal(pasteLines.length, 2);

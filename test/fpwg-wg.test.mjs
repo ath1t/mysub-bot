@@ -102,7 +102,7 @@ test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
   assert.match(codeTexts[1], /2\/2 FPWG Shadowrocket/);
   assert.ok(codeTexts[1].includes("wg://162.159.192.84:1701?"), "Freeport WG edge verbatim");
-  assert.ok(codeTexts[1].includes("reserved=1/2/3"));
+  assert.ok(codeTexts[1].includes("reserved=1%2C2%2C3"));
   assert.ok(codeTexts[1].includes("Edge by Freeport"));
   assert.equal(texts.filter((t) => t.includes("<pre>")).length, 2, "exactly 2 copy blocks");
 });
@@ -148,26 +148,25 @@ test("reserved bytes encode into H1-H4; endpoint rotation list", () => {
   assert.equal(new Set(WG_ENDPOINTS).size, WG_ENDPOINTS.length);
 });
 
-test("shadowrocket wg:// link: raw keys, reserved slash, name fragment", () => {
-  const { privateKey, publicKey } = generateWgKeypair();
+test("shadowrocket wg:// link: encoded keys, reserved comma, /32, keepalive", () => {
+  // keys containing +/= prove percent-encoding (raw + form-decodes to space)
+  const privateKey = "ab+cd/ef" + "A".repeat(35) + "=";
+  const publicKey = "xy+zw/12" + "B".repeat(35) + "=";
   const link = buildShadowrocketLink({ privateKey, addressV4: "172.16.0.2",
     peerPublicKey: publicKey, endpoint: "162.159.192.1:2408",
     reserved: [1, 2, 3], name: "MYWG01AA" });
   assert.ok(link.startsWith("wg://162.159.192.1:2408?"));
-  assert.ok(link.includes(`publicKey=${publicKey}`), "raw public key");
-  assert.ok(link.includes(`privateKey=${privateKey}`), "raw private key");
-  assert.ok(!link.includes("%2B") && !link.includes("%2F") && !link.includes("%3D"),
-    "no URL-encoded key bytes");
-  assert.ok(link.includes("reserved=1/2/3"));
-  assert.ok(link.includes("dns=1.1.1.1") && link.includes("ip=172.16.0.2"));
-  assert.ok(link.includes("mtu=1280") && link.includes("udp=1"));
+  assert.ok(!link.includes("+"), "no raw + to form-decode into space");
   assert.ok(link.endsWith("#MYWG01AA"));
-  // decode round-trip: params parse back to exact key bytes
-  const q = Object.fromEntries(link.split("?")[1].split("#")[0].split("&")
-    .map((kv) => { const i = kv.indexOf("="); return [kv.slice(0, i), kv.slice(i + 1)]; }));
-  assert.equal(q.privateKey, privateKey);
-  assert.equal(q.publicKey, publicKey);
-  assert.equal(q.reserved, "1/2/3");
+  const q = new URLSearchParams(link.split("?")[1].split("#")[0]);
+  assert.equal(q.get("privateKey"), privateKey);
+  assert.equal(q.get("publicKey"), publicKey);
+  assert.equal(q.get("reserved"), "1,2,3");
+  assert.equal(q.get("dns"), "1.1.1.1,1.0.0.1");
+  assert.equal(q.get("ip"), "172.16.0.2/32");
+  assert.equal(q.get("mtu"), "1280");
+  assert.equal(q.get("keepalive"), "25");
+  assert.equal(q.get("udp"), "1");
   assert.throws(() => buildShadowrocketLink({ privateKey, addressV4: "bad",
     peerPublicKey: publicKey, endpoint: "162.159.192.1:2408" }));
 });
