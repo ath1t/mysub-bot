@@ -65,6 +65,11 @@ test("generation edits progress frames in order, ends ✅ success button", async
   const calls = [];
   const fake = async (url, opts = {}) => {
     if (url.includes("api.cloudflareclient.com")) {
+      if (url.includes("v0a5641")) return { ok: true, json: async () => ({
+        id: "wg1", token: "wgtok", config: {
+          client_id: Buffer.from([1, 2, 3]).toString("base64"),
+          interface: { addresses: { v4: "172.16.0.2/32" } },
+          peers: [{ public_key: "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=" }] } }) };
       return opts.method === "POST"
         ? { ok: true, json: async () => ({ id: "dev1", token: "tok" }) }
         : { ok: true, json: async () => ({ id: "dev1", config: {
@@ -94,10 +99,10 @@ test("generation edits progress frames in order, ends ✅ success button", async
   const last = flat(edits.at(-1).body.reply_markup);
   assert.equal(last[0].text, "✅ MYWG ready");
   assert.equal(last[0].style, "success");
-  // exactly one copy block still delivered
+  // exactly two copy blocks delivered (Hiddify + Shadowrocket)
   const codes = calls.filter((c) => c.kind === "sendMessage" &&
     c.body.text.includes("<pre>"));
-  assert.equal(codes.length, 1);
+  assert.equal(codes.length, 2);
 });
 
 test("probe page: animated button states + progress fill + haptics", async () => {

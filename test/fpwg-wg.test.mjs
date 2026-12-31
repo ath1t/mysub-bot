@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateWgKeypair, buildWgConf, generateWgAccount, buildAmneziaVpnLink, decodeAmneziaVpnLink, warpHeaders, reservedFromClientId, pickWgEndpoint, WG_ENDPOINTS } from "../lib/wgcf.js";
+import { generateWgKeypair, buildWgConf, generateWgAccount, buildAmneziaVpnLink, decodeAmneziaVpnLink, buildShadowrocketLink, warpHeaders, reservedFromClientId, pickWgEndpoint, WG_ENDPOINTS } from "../lib/wgcf.js";
 import { validWgEdge, fetchFreeportWgEdge } from "../lib/freeport.js";
 import { handleUpdate } from "../lib/bot.js";
 import { generateKeyPairSync } from "node:crypto";
@@ -60,7 +60,7 @@ test("generateWgAccount registers + conf endpoint verbatim", async () => {
     assert.match(conf, new RegExp(`^${k} = ${v}$`, "m"));
 });
 
-test("/fpwg flow: exactly 1 copyable block, no documents", async () => {
+test("/fpwg flow: exactly 2 copyable blocks, no documents", async () => {
   const pin = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
     .publicKey.export({ type: "spki", format: "pem" });
   const calls = [];
@@ -96,11 +96,15 @@ test("/fpwg flow: exactly 1 copyable block, no documents", async () => {
   assert.equal(await handleUpdate(msg, env, fake), true);
   const texts = calls.filter((c) => c.kind === "sendMessage").map((c) => c.body.text);
   const codeTexts = texts.filter((t) => t.includes("<pre>"));
-  assert.match(codeTexts[0], /1\/1 FPWG Hiddify/);
+  assert.match(codeTexts[0], /1\/2 FPWG Hiddify/);
   assert.ok(codeTexts[0].includes("masque://"));
   assert.ok(codeTexts[0].includes("Edge by Freeport"));
   assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
-  assert.equal(texts.filter((t) => t.includes("<pre>")).length, 1, "exactly 1 copy block");
+  assert.match(codeTexts[1], /2\/2 FPWG Shadowrocket/);
+  assert.ok(codeTexts[1].includes("wg://162.159.192.84:1701?"), "Freeport WG edge verbatim");
+  assert.ok(codeTexts[1].includes("reserved=1/2/3"));
+  assert.ok(codeTexts[1].includes("Edge by Freeport"));
+  assert.equal(texts.filter((t) => t.includes("<pre>")).length, 2, "exactly 2 copy blocks");
 });
 
 test("amnezia vpn:// exact client schema: amnezia-awg container", () => {
@@ -142,4 +146,28 @@ test("reserved bytes encode into H1-H4; endpoint rotation list", () => {
   assert.deepEqual(warpHeaders(null), [1,2,3,4]);
   assert.ok(WG_ENDPOINTS.includes(pickWgEndpoint(() => Buffer.from([0,7]))));
   assert.equal(new Set(WG_ENDPOINTS).size, WG_ENDPOINTS.length);
+});
+
+test("shadowrocket wg:// link: raw keys, reserved slash, name fragment", () => {
+  const { privateKey, publicKey } = generateWgKeypair();
+  const link = buildShadowrocketLink({ privateKey, addressV4: "172.16.0.2",
+    peerPublicKey: publicKey, endpoint: "162.159.192.1:2408",
+    reserved: [1, 2, 3], name: "MYWG01AA" });
+  assert.ok(link.startsWith("wg://162.159.192.1:2408?"));
+  assert.ok(link.includes(`publicKey=${publicKey}`), "raw public key");
+  assert.ok(link.includes(`privateKey=${privateKey}`), "raw private key");
+  assert.ok(!link.includes("%2B") && !link.includes("%2F") && !link.includes("%3D"),
+    "no URL-encoded key bytes");
+  assert.ok(link.includes("reserved=1/2/3"));
+  assert.ok(link.includes("dns=1.1.1.1") && link.includes("ip=172.16.0.2"));
+  assert.ok(link.includes("mtu=1280") && link.includes("udp=1"));
+  assert.ok(link.endsWith("#MYWG01AA"));
+  // decode round-trip: params parse back to exact key bytes
+  const q = Object.fromEntries(link.split("?")[1].split("#")[0].split("&")
+    .map((kv) => { const i = kv.indexOf("="); return [kv.slice(0, i), kv.slice(i + 1)]; }));
+  assert.equal(q.privateKey, privateKey);
+  assert.equal(q.publicKey, publicKey);
+  assert.equal(q.reserved, "1/2/3");
+  assert.throws(() => buildShadowrocketLink({ privateKey, addressV4: "bad",
+    peerPublicKey: publicKey, endpoint: "162.159.192.1:2408" }));
 });

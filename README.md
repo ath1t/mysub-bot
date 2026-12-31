@@ -6,8 +6,9 @@ generation is unlimited — no cooldown/caps/ban/toggle limits) that
 hands out [MySub](https://ath1t.is-a.dev/mysub/) subscription links:
 all nodes, Top 100, Clash, sing-box and per-country — each as a main
 (raw.githubusercontent.com) + mirror (jsDelivr) link. It also
-generates **MYWG** keys (`/mywg`) — 1 copy Hiddify MASQUE paste.
-**FPWG** (`/fpwg`) — 1 copy Freeport-edge MASQUE Hiddify paste
+generates **MYWG** keys (`/mywg`) — 2 copies: Hiddify MASQUE paste
++ Shadowrocket `wg://` link. **FPWG** (`/fpwg`) — 2 copies:
+Freeport-edge MASQUE Hiddify paste + Shadowrocket `wg://` link
 (phone probe first, Freeport fallback). `/cfwg`
 replies with a redirect to `/mywg`. Old WireGuard issuances remain
 in the registry and stay manageable/deletable in `/keys`. It never
@@ -20,18 +21,24 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 
 `/start` menu · `/app` Mini App · `/sub` subscriptions ·
 `/country SG` (any 2-letter code) ·
-`/mywg` generate MYWG MASQUE Hiddify (aliases `/usque`, `/masque`) ·
-`/fpwg` generate FPWG Freeport-edge MASQUE Hiddify ·
+`/mywg` generate MYWG Hiddify MASQUE + Shadowrocket (aliases `/usque`, `/masque`) ·
+`/fpwg` generate FPWG Freeport-edge Hiddify MASQUE + Shadowrocket ·
 `/cfwg` removed (redirects to `/mywg`) · `/stats` node counts · `/help`
 
-## /mywg — MYWG (1 copy MASQUE Hiddify)
+## /mywg — MYWG (2 copies: Hiddify MASQUE + Shadowrocket)
 
 `/mywg` (aliases `/usque`, `/masque`, or the 🚀 MYWG menu button)
-sends exactly **1 copyable block** (no files): a fresh unique
-MASQUE account as Hiddify subscription text
+sends exactly **2 copyable blocks** (no files): **1/2** a fresh
+unique MASQUE account as Hiddify subscription text
 (`#profile-title: base64:<name>` + `masque://…#<name>`); tap to
 copy → Hiddify Add profile → Clipboard, name auto-set (`MYWGxx`).
-Hiddify v5.5.5+.
+Hiddify v5.5.5+. **2/2** a fresh unique WireGuard account as a
+Shadowrocket `wg://` link (raw keys, `reserved=a/b/c`, endpoint
+`162.159.192.1:2408`, name in fragment); copy → Shadowrocket →
+Add Server from clipboard. WireGuard may not connect where the
+ISP filters WG UDP — MASQUE is the proven path. Each account is
+recorded separately (unique name, expiry, delete); 📋 Re-copy
+from either key re-sends both blocks.
 
 Private chat only; configs contain private keys — never share them.
 Per-user 60s cooldown plus, when Upstash env vars are set, a durable
@@ -205,7 +212,7 @@ buttons + validated text-input flow (send value as next message,
 Per-key ✏️ Edit endpoint updates the registry endpoint only — a
 delivered key cannot change; regenerate MYWG for a key using it.
 
-## /fpwg — FPWG (1 copy Freeport-edge MASQUE Hiddify)
+## /fpwg — FPWG (2 copies: Freeport-edge Hiddify MASQUE + Shadowrocket)
 
 🛰 Generate FPWG opens the **phone edge probe** Mini App first
 (`public/probe.html`): fetch-timing of MASQUE edge candidates
@@ -217,10 +224,14 @@ FPWG generates with phone-best edges. `/fpwg` offers probe +
 (`freeport-edge-board.freeport-mhd.workers.dev/v1/edges?p=masque-h3`
 + `p=masque-h2`): best H3 edge seeds the MASQUE endpoint, best H2
 edge the HTTP/2 fallback, verbatim addr:port. API down → default
-MASQUE endpoints. Output: exactly **1 copyable block** (no files) —
-Hiddify MASQUE paste, auto-name `FPWGxx`, fresh unique account,
-same registry/admin. Note: probe is fetch-timing, not a real
-handshake; MASQUE is the proven path.
+MASQUE endpoints. Output: exactly **2 copyable blocks** (no
+files) — **1/2** Hiddify MASQUE paste, auto-name `FPWGxx`, fresh
+unique account; **2/2** Shadowrocket `wg://` link, fresh unique
+WireGuard account, endpoint = phone-probe WG edge, else Freeport
+best `wireguard` edge verbatim (`p=wireguard`), else
+`162.159.192.1:2408`. Same registry/admin; 📋 Re-copy from
+either key re-sends both blocks. Note: probe is fetch-timing,
+not a real handshake; MASQUE is the proven path.
 
 Credit: Freeport (AGPL-3.0). No Freeport code is embedded or copied
 in this bot — only its public API is fetched, so AGPL copyleft does

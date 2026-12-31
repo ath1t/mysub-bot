@@ -121,17 +121,25 @@ const codeMsgs = (calls) => calls.filter((c) => c.kind === "sendMessage" && c.bo
       .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") + "\n",
     len: c.body.text.length }));
 
-test("/mywg private: exactly 1 copyable block (MASQUE Hiddify), no documents; group refused; admin unlimited; /cfwg redirects", async () => {
+test("/mywg private: exactly 2 copyable blocks (Hiddify MASQUE + Shadowrocket), no documents; group refused; admin unlimited; /cfwg redirects", async () => {
   const { calls, fake } = fakeAll();
   const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
   assert.equal(await handleUpdate(priv, env, fake), true);
   const fileDocs = calls.filter((c) => c.kind === "document");
   assert.equal(fileDocs.length, 0, "no documents");
   const docs = codeMsgs(calls);
-  assert.equal(docs.length, 1, "MYWG = 1 MASQUE Hiddify copy");
+  assert.equal(docs.length, 2, "MYWG = Hiddify + Shadowrocket copies");
   for (const d of docs) assert.ok(d.len < 4096, `message ${d.len} chars`);
-  assert.match(docs[0].caption, /1\/1 MYWG Hiddify/);
-  assert.ok(!JSON.stringify(calls).includes("wg://"), "no Shadowrocket");
+  assert.match(docs[0].caption, /1\/2 MYWG Hiddify/);
+  assert.match(docs[1].caption, /2\/2 MYWG Shadowrocket/);
+  const sr = docs[1].content.trim();
+  assert.ok(sr.startsWith("wg://162.159.192.1:2408?"), sr);
+  assert.ok(sr.includes("publicKey=bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo="), "raw public key");
+  assert.ok(!sr.includes("%2B") && !sr.includes("%2C"), "keys not URL-encoded");
+  assert.ok(sr.includes("reserved=1/2/3"), "reserved slash");
+  assert.ok(sr.includes("dns=1.1.1.1") && sr.includes("ip=172.16.0.2") && sr.includes("udp=1"));
+  assert.ok(sr.endsWith("#MYWG"), "auto-name fragment");
+  assert.equal(Buffer.from(sr.match(/privateKey=([^&]+)/)[1], "base64").length, 32);
   // paste block: subscription text, profile-title name + masque link
   const pasteLines = docs[0].content.trim().split("\n");
   assert.equal(pasteLines.length, 2);
@@ -152,7 +160,7 @@ test("/mywg private: exactly 1 copyable block (MASQUE Hiddify), no documents; gr
   const cfBefore = calls.filter((c) => c.kind === "cloudflare").length;
   const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/cfwg" } };
   await handleUpdate(wgcfMsg, env, fake);
-  assert.match(calls.at(-1).body.text, /MASQUE Hiddify/);
+  assert.match(calls.at(-1).body.text, /Hiddify MASQUE \+ Shadowrocket/);
   assert.equal(calls.filter((c) => c.kind === "cloudflare").length, cfBefore);
   // admin unlimited: /mywg immediately after generates again
   await handleUpdate(priv, env, fake);
@@ -167,7 +175,7 @@ test("/mywg private: exactly 1 copyable block (MASQUE Hiddify), no documents; gr
 });
 
 test("help + menu copy counts, aliases kept", async () => {
-  assert.match((await route("/help")).text, /\/mywg — 1 copy: MASQUE Hiddify/);
+  assert.match((await route("/help")).text, /\/mywg — 2 copies: Hiddify MASQUE \+ Shadowrocket/);
   const buttons = mainMenu().inline_keyboard.flat();
   assert.ok(buttons.some((b) => b.callback_data === "mywg" && /MYWG/.test(b.text)));
   assert.match((await route("/masque")).text, /private chat/);
