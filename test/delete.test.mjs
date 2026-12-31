@@ -137,7 +137,7 @@ test("cleanup deletes terminated/expired only, active untouched", async () => {
     { ok: true, deleted: 0, failed: 0 });
 });
 
-test("non-admin delete is silent, record untouched", async () => {
+test("non-admin delete gets only \"admin has access\", record untouched", async () => {
   const { fetchImpl, kv, sent, cfDeletes } = fake();
   const id = await recordIssuance(env,
     { type: "cfwg", userId: 111, endpoint: "e", account: acct }, fetchImpl);
@@ -145,8 +145,9 @@ test("non-admin delete is silent, record untouched", async () => {
   const handled = await handleUpdate(
     { message: { chat: { id: 9, type: "private" }, from: { id: 999 },
       text: `/delete ${id}` } }, env, fetchImpl);
-  assert.equal(handled, false);
-  assert.equal(sent.length, before); // zero Telegram calls
+  assert.equal(handled, true);
+  assert.equal(sent.length, before + 1);
+  assert.equal(sent.at(-1).text, "admin has access");
   assert.ok(kv.has(`mysub:iss:${id}`));
   assert.equal(cfDeletes.length, 0);
   assert.equal(await handleAdmin({ chatId: 9, userId: 999 }, env, fetchImpl,
