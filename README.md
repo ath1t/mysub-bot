@@ -136,8 +136,11 @@ only). If recording fails, the key is withheld, its
 Cloudflare device is deleted, and the admin is warned (no unrecorded
 keys, no expiry claimed in the caption unless recorded). Panel: stats (today/total,
 active/terminated/expired, expiring ≤7d, registrations this hour),
-My Keys list (`/keys`, 5 per page with ‹ › pagination — ℹ️ detail +
-🛑 terminate per row; 👤 ban / 🔓 unban in detail, one by one).
+Keys list (`/keys`) is **separated by owner**: 🛠 Admin Keys and
+👤 Non-admin Keys sections with active/total counts (also in Stats
+and Admin home), each 5 per page with ‹ › pagination — ℹ️ detail
+(shows Owner) + 🛑 terminate per row; 👤 ban / 🔓 unban in detail,
+one by one. Non-admins only ever see their own keys.
 **📋 Re-copy** (detail button or `/recopy <name|id>`): the exact
 copyable block delivered at generation (MYWG/FPWG MASQUE paste)
 is retained **only as AES-256-GCM ciphertext**

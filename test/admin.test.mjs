@@ -96,6 +96,8 @@ test("one-by-one: /keys buttons, confirm, terminate one leaves others", async ()
   const admin = { chatId: 1, userId: 111 };
 
   assert.equal(await handleAdmin(admin, env, fetchImpl, "/keys"), true);
+  assert.match(fakeRedis.sent.at(-1).text, /Non-admin Keys/); // separated
+  assert.equal(await handleAdmin(admin, env, fetchImpl, "adm:list:user:0"), true);
   const list = fakeRedis.sent.at(-1);
   const flat = list.reply_markup.inline_keyboard.flat();
   for (const id of [a, b]) {

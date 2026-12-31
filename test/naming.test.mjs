@@ -90,6 +90,8 @@ test("record stores name + index; resolve by name/id; commands by name", async (
 
   const admin = { chatId: 1, userId: 111 };
   await handleAdmin(admin, env, fetchImpl, "/keys");
+  assert.match(sent.at(-1).text, /Non-admin Keys/); // separated sections
+  await handleAdmin(admin, env, fetchImpl, "adm:list:user:0");
   assert.match(sent.at(-1).text, /MYWG01AA/);
   await handleAdmin(admin, env, fetchImpl, "/keys MYWG01AA");
   assert.match(sent.at(-1).text, /MYWG01AA/);
