@@ -1,10 +1,12 @@
 # MySub Telegram Bot
 
 **Open** Telegram bot: admin (`ADMIN_IDS`) unlimited + admin panel;
-non-admins generate **1 key per month (30 days)** — MYWG or FPWG counts
-as the one, durable Redis claim, fail-closed without Redis, next-allowed
-date shown — and see only their own keys (view/re-copy, no admin
-controls; admin routes reply only "Only admin has access"). Fail-closed
+non-admins have **limited access only**: generate **1 key per month
+(30 days)** — MYWG or FPWG counts as the one, durable Redis claim,
+fail-closed without Redis, next-allowed date shown — subscriptions, and
+their own keys (view/re-copy). No More/stats/Mini App. The Admin button
+is visible but pressing any admin-related button/command only warns
+"Only admin has access" — no panel or data. Fail-closed
 if `ADMIN_IDS` unset. Admin generation is unlimited — no
 cooldown/caps/ban/toggle limits that
 hands out [MySub](https://ath1t.is-a.dev/mysub/) subscription links:
@@ -54,8 +56,9 @@ retry message.
 
 ## Mini App
 
-Home menu: Generate MYWG · My Keys · Admin · More
-(subscriptions/country/links/stats/help). The **📱 Mini App** button in More opens the main
+Admin home: Generate MYWG/FPWG · My Keys · Admin · More
+(subscriptions/country/links/stats/help). Non-admin home: Generate
+MYWG/FPWG · Subscriptions · My Keys · Admin (warning only). The **📱 Mini App** button in More opens the main
 MySub site, <https://ath1t.is-a.dev/mysub/>, as the Telegram Mini App.
 `public/app.html` (<https://mysub-bot.vercel.app/app.html>) is kept as a
 fallback page: a lightweight mobile UI with subscription / country /

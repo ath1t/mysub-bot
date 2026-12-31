@@ -57,20 +57,39 @@ test("monthly claim: 1 per 30 days, nextAt, release, fail-closed", async () => {
     "unavailable"); // no Redis = fail-closed
 });
 
-test("non-admin: open bot, no Admin button, admin routes blocked", async () => {
-  const { fetchImpl, calls } = fakeAll();
-  assert.equal(await handleUpdate(msg(99, "/start"), env, fetchImpl), true);
-  const start = calls.at(-1)[1];
-  assert.match(start.text, /1 key\/month/);
-  assert.ok(!JSON.stringify(start.reply_markup).includes("Admin"));
-  assert.ok(JSON.stringify(mainMenu(true)).includes("Admin"));
-  await handleUpdate(msg(99, "/admin"), env, fetchImpl);
-  assert.equal(calls.at(-1)[1].text, "Only admin has access");
-  await handleUpdate(cb(99, "adm:home"), env, fetchImpl);
-  assert.equal(calls.find(([u]) => u.includes("answerCallbackQuery")).at(-1).text,
-    "Only admin has access");
-  await handleUpdate(msg(99, "/terminateall yes"), env, fetchImpl);
-  assert.equal(calls.at(-1)[1].text, "Only admin has access");
+test("non-admin: limited menu, Admin button warns only, no panel/data", async () => {
+  for (let round = 0; round < 3; round++) {
+    const { fetchImpl, calls } = fakeAll();
+    assert.equal(await handleUpdate(msg(99, "/start"), env, fetchImpl), true);
+    const start = calls.at(-1)[1];
+    assert.match(start.text, /1 key\/month/);
+    const flat = start.reply_markup.inline_keyboard.flat();
+    const labels = flat.map((b) => b.text).join(" ");
+    assert.match(labels, /Generate MYWG/); assert.match(labels, /Generate FPWG/);
+    assert.match(labels, /Subscriptions/); assert.match(labels, /My Keys/);
+    assert.match(labels, /Admin/); // visible, but warning-only
+    assert.ok(!/More|Mini App|Website|Node stats/.test(labels));
+    assert.ok(JSON.stringify(mainMenu(true)).includes("More")); // admin unchanged
+    // Allowed: subscriptions (+ country part of subscriptions)
+    await handleUpdate(cb(99, "sub"), env, fetchImpl);
+    assert.match(calls.at(-1)[1].text, /Subscriptions/);
+    assert.ok(!JSON.stringify(calls.at(-1)[1].reply_markup).includes('"more"'));
+    await handleUpdate(msg(99, "/country SG"), env, fetchImpl);
+    assert.match(calls.at(-1)[1].text, /SG subscription/);
+    // Admin-related buttons/commands: warning only, nothing rendered
+    for (const data of ["adm:home", "adm:stats", "adm:settings", "adm:srv:reset", "more", "stats"]) {
+      const before = calls.length;
+      await handleUpdate(cb(99, data), env, fetchImpl);
+      const fresh = calls.slice(before);
+      assert.equal(fresh.length, 1, data); // toast only
+      assert.equal(fresh[0][1].text, "Only admin has access", data);
+    }
+    for (const text of ["/admin", "/terminateall yes", "/stats", "/app", "/myid", "/server", "/toggle mywg"]) {
+      await handleUpdate(msg(99, text), env, fetchImpl);
+      assert.equal(calls.at(-1)[1].text, "Only admin has access", text);
+      assert.equal(calls.at(-1)[1].reply_markup, undefined, text);
+    }
+  }
 });
 
 test("non-admin My Keys: own only, no admin controls", async () => {
