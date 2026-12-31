@@ -32,9 +32,14 @@ export default async function handler(req, res) {
   }
   const accepted = await acceptProbe(env, body);
   if (!accepted.ok) return res.status(accepted.status).json({ ok: false });
+  const state = {};
   const generated = await handleUsque(
     { chatId: accepted.userId, chatType: "private",
       userId: accepted.userId, isBot: false },
-    env, fetch, "fpwg", { phoneEdges: accepted.edges });
-  return res.status(generated ? 200 : 502).json({ ok: generated });
+    env, fetch, "fpwg", { phoneEdges: accepted.edges, state })
+    .catch((e) => { state.reason = String(e?.message || e).slice(0, 200);
+      return false; });
+  if (!generated) console.error("probe generation failed:", state.reason || "unknown");
+  return res.status(generated ? 200 : 502)
+    .json({ ok: generated, error: generated ? undefined : (state.reason || "generation failed") });
 }

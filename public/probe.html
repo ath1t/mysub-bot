@@ -175,7 +175,8 @@ go.addEventListener("click", async () => {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ initData: tg.initData, results }),
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) { const b = await res.json().catch(() => null);
+      throw new Error("HTTP " + res.status + (b && b.error ? ": " + b.error : "")); }
     draw(1, 1);
     go.classList.remove("running"); go.classList.add("done");
     go.textContent = "✅ Done";
