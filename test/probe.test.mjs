@@ -49,7 +49,7 @@ test("initData HMAC + freshness", () => {
   assert.equal(verifyInitData("garbage", "tok"), null);
 });
 
-test("acceptProbe: admin-only, stores edges", async () => {
+test("acceptProbe: any authenticated user, stores edges", async () => {
   const store = new Map();
   const fakeRedis = async (url, opts) => {
     const cmds = JSON.parse(opts.body);
@@ -66,8 +66,8 @@ test("acceptProbe: admin-only, stores edges", async () => {
   assert.deepEqual(await getPhoneEdges(env, 42, fakeRedis), ok.edges);
   // stale stored edges -> null (Freeport fallback)
   assert.equal(await getPhoneEdges(env, 42, fakeRedis, Date.now() + 11 * 60_000), null);
-  const denied = await acceptProbe(env, { initData: initData("tok", 7), results }, fakeRedis);
-  assert.deepEqual([denied.ok, denied.status], [false, 403]);
+  const nonAdmin = await acceptProbe(env, { initData: initData("tok", 7), results }, fakeRedis);
+  assert.equal(nonAdmin.ok, true); // monthly limit applies at generation
   const bad = await acceptProbe(env, { initData: "x", results }, fakeRedis);
   assert.deepEqual([bad.ok, bad.status], [false, 401]);
 });

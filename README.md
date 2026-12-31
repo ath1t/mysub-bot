@@ -1,8 +1,12 @@
 # MySub Telegram Bot
 
-**Private, admin-only** Telegram bot (usable only by `ADMIN_IDS`;
-everyone else gets only "Only admin has access", fail-closed if unset; admin
-generation is unlimited — no cooldown/caps/ban/toggle limits) that
+**Open** Telegram bot: admin (`ADMIN_IDS`) unlimited + admin panel;
+non-admins generate **1 key per month (30 days)** — MYWG or FPWG counts
+as the one, durable Redis claim, fail-closed without Redis, next-allowed
+date shown — and see only their own keys (view/re-copy, no admin
+controls; admin routes reply only "Only admin has access"). Fail-closed
+if `ADMIN_IDS` unset. Admin generation is unlimited — no
+cooldown/caps/ban/toggle limits that
 hands out [MySub](https://ath1t.is-a.dev/mysub/) subscription links:
 all nodes, Top 100, Clash, sing-box and per-country — each as a main
 (raw.githubusercontent.com) + mirror (jsDelivr) link. It also
@@ -155,7 +159,7 @@ never/7/30/90d. Also `/terminate <name|id>`, `/terminateall yes`, `/toggle
 global|mywg on|off`, `/setexpiry <days>` (0 = never,
 default 30, new issuances), rate-limit reset, unban-all. Admin is
 never blocked by ban/cooldown/caps/toggles (generation unlimited);
-toggles/limits apply to non-admins only (bot is admin-only anyway).
+toggles/limits apply to non-admins only.
 
 **Real expiry / terminate-delete:** to delete a device after its
 expiry (or on terminate), the Cloudflare account ID + access token
@@ -217,7 +221,7 @@ delivered key cannot change; regenerate MYWG for a key using it.
 🛰 Generate FPWG opens the **phone edge probe** Mini App first
 (`public/probe.html`): fetch-timing of MASQUE edge candidates
 from the phone (~15s, animated progress), signed `initData` POST to
-`/api/probe` (HMAC-verified, admin-only, WARP-range validated), then
+`/api/probe` (HMAC-verified, WARP-range validated; monthly limit applies), then
 FPWG generates with phone-best edges. `/fpwg` offers probe +
 ⚡ Generate now. Probe skipped/failed/stale (>10 min) → endpoint taken
 **directly, unmodified** from Freeport's public edge-board API
