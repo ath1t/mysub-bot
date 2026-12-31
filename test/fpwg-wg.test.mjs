@@ -95,7 +95,7 @@ test("/fpwg flow: 1 subscription link, no documents", async () => {
   const env = { BOT_TOKEN: "t", WEBHOOK_SECRET: "s", ADMIN_IDS: "42" };
   const msg = { callback_query: { id: "1", data: "fpwg-now", from: { id: 42 }, message: { message_id: 5, chat: { id: 7, type: "private" } } } };
   assert.equal(await handleUpdate(msg, env, fake), true);
-  const texts = calls.filter((c) => c.kind === "sendMessage").map((c) => c.body.text);
+  const texts = calls.filter((c) => ["sendMessage","editMessageText"].includes(c.kind)).map((c) => c.body.text);
   const codeTexts = texts.filter((t) => t.includes("<pre>"));
   assert.match(codeTexts[0], /MYWG\+FPWG subscription link/);
   assert.ok(codeTexts[0].includes("FPWG edge by Freeport"));

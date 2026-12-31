@@ -36,7 +36,7 @@ export default async function handler(req, res) {
   const generated = await handleUsque(
     { chatId: accepted.userId, chatType: "private",
       userId: accepted.userId, isBot: false },
-    env, fetch, "fpwg", { phoneEdges: accepted.edges, state })
+    env, fetch, "fpwg", { phoneEdges: accepted.edges, state, ui: { fresh: true } })
     .catch((e) => { state.reason = String(e?.message || e).slice(0, 200);
       return false; });
   if (!generated) console.error("probe generation failed:", state.reason || "unknown");

@@ -117,7 +117,7 @@ function fakeAll({ failMasque = false, failWg = false } = {}) {
 }
 const env = { BOT_TOKEN: "TEST", ADMIN_IDS: "42,43" };
 // 2 copies in 1 message/tab: split the single copy message into blocks.
-const codeMsgs = (calls) => calls.filter((c) => c.kind === "sendMessage" && c.body.text.includes("<pre>"))
+const codeMsgs = (calls) => calls.filter((c) => ["sendMessage","editMessageText"].includes(c.kind) && c.body.text?.includes("<pre>"))
   .flatMap((c) => {
     const parts = c.body.text.split("\n\n");
     const out = [];

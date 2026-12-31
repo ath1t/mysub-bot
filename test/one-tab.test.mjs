@@ -75,3 +75,29 @@ test("one tab: callback navigation edits, copy back deletes copy + homes tab", a
   assert.equal(lastEdit.body.message_id, 555);
   assert.match(lastEdit.body.text, /MySub/);
 });
+
+test("one tab: every flow leaves exactly 1 live bot message", async () => {
+  for (let round = 0; round < 3; round++) {
+    const { calls, env, fetchImpl, msg, cb } = harness();
+    const live = new Set(); let seen = 0;
+    const step = async (update) => {
+      await handleUpdate(update, env, fetchImpl);
+      for (; seen < calls.length; seen++) {
+        const c = calls[seen];
+        if (c.method === "sendMessage") live.add(555 + [...live].length + seen); // ids sequential from 555 in harness order
+        if (c.method === "deleteMessage") live.delete(c.body.message_id);
+      }
+      // recount precisely from call order
+      live.clear(); let nid = 555;
+      for (const c of calls) {
+        if (c.method === "sendMessage") live.add(nid++);
+        if (c.method === "deleteMessage") live.delete(c.body.message_id);
+      }
+      assert.equal(live.size, 1, JSON.stringify(calls.map(c=>c.method)));
+    };
+    await step(msg("/start")); await step(cb("more")); await step(cb("sub"));
+    await step(cb("country")); await step(cb("cc:SG")); await step(msg("/help"));
+    await step(msg("/sub")); await step(msg("/country JP")); await step(msg("/fpwg"));
+    await step(cb("menu")); await step(msg("/start"));
+  }
+});

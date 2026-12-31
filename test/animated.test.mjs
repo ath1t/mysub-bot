@@ -97,10 +97,9 @@ test("generation edits progress frames in order, ends ✅ success button", async
   assert.match(flat(edits[0].body.reply_markup)[0].text, /⏳ Generating MYWG \+ FPWG… 10%/);
   assert.equal(flat(edits[0].body.reply_markup)[0].style, "primary");
   const last = flat(edits.at(-1).body.reply_markup);
-  assert.equal(last[0].text, "✅ MYWG + FPWG ready");
-  assert.equal(last[0].style, "success");
-  const codes = calls.filter((c) => c.kind === "sendMessage" &&
-    c.body.text.includes("<pre>"));
+  assert.ok(last.some((b) => b.text.includes("My Keys")), "link morphs the one tab");
+  const codes = calls.filter((c) => ["sendMessage","editMessageText"].includes(c.kind) &&
+    c.body.text?.includes("<pre>"));
   assert.equal(codes.length, 1, "1 link in 1 message/tab");
   assert.equal(codes[0].body.text.split("<pre>").length - 1, 1);
   assert.match(codes[0].body.text, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);

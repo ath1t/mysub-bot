@@ -105,15 +105,15 @@ test("detail shows 📋 Re-copy link; tap re-sends subscription link", async () 
   assert.match(blocks[0].text, /subscription link/);
   assert.match(blocks[0].text, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
   assert.ok(!blocks[0].text.includes(CONF) && !blocks[0].text.includes(PASTE));
-  assert.match(sent.at(-1).text, /Re-copied/);
-  // clean tabs: second re-copy deletes the previous copy message
-  const firstCopyId = 901; // view=900, copy=901
+  assert.match(sent.at(-1).text, /subscription link/); // link IN the one tab, no confirmation message
+  // one tab: second re-copy morphs same tab, no extra message
+  const firstCopyId = 901; // view tab=900 morphed? ids sequential in fake
   sent.length = 0;
   await handleAdmin(admin, env, fetchImpl, `adm:recopy:${id}`);
   assert.equal(sent.filter((m) => m.text?.includes("<pre>")).length, 1,
     "still exactly 1 copy message");
-  assert.ok(sent.some((m) => m.method === "deleteMessage" &&
-    m.message_id === firstCopyId), "old copy message deleted");
+  assert.equal(sent.filter((m) => m.method === "sendMessage").length, 0,
+    "re-copy edits the one tab, sends nothing new");
 });
 
 test("old key without stored copy: unavailable, generate new", async () => {

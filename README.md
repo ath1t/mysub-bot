@@ -16,7 +16,9 @@ all nodes, Top 100, Clash, sing-box and per-country — each as a main
 generates **MYWG + FPWG together in one tab** (`/mywg` or `/fpwg`) —
 1 personal subscription link serving Hiddify multi-profile MASQUE
 paste (MYWGxx + FPWGxx) + Shadowrocket 2 `wg://` lines (`?format=sr`).
-FPWG uses phone-probe/Freeport edges, MYWG default endpoints. `/cfwg`
+FPWG uses phone-probe/Freeport edges, MYWG default endpoints. Every flow
+morphs ONE tab message (link/re-copy/admin/keys/subscriptions/probe/
+warnings/alerts) and deletes tracked previous bot messages — clean, 1 tab. `/cfwg`
 replies with a redirect to `/mywg`. Old WireGuard issuances remain
 in the registry and stay manageable/deletable in `/keys`. It never
 proxies traffic.
