@@ -12,6 +12,9 @@
     },
     "api/s.js": {
       "maxDuration": 10
+    },
+    "api/app.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

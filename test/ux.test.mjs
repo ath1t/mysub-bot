@@ -7,8 +7,8 @@ test("home is uncrowded: 3 primary actions + More, max 2/row", () => {
   const kb = rows(mainMenu());
   assert.ok(kb.every((r) => r.length <= 2));
   assert.deepEqual(kb.flat().map((b) => b.callback_data),
-    [undefined, "adm:list", "adm:home", "more"]); // FPWG = probe Mini App
-  assert.ok(kb.flat().some((b) => b.web_app?.url.endsWith("/probe.html")));
+    [undefined, "fpwg", "adm:list", "adm:home", "more"]); // FPWG = probe Mini App
+  assert.ok(kb.flat().some((b) => b.web_app?.url.endsWith("/app.html")));
   assert.ok(startMessage().text.length < 120);
 });
 test("more/help/sub/country hierarchical with back nav, max 2/row", async () => {

@@ -63,16 +63,17 @@ retry message.
 
 ## Mini App
 
-Admin home: Generate MYWG + FPWG · My Keys · Admin · More
-(subscriptions/country/links/stats/help). Non-admin home: Generate
-MYWG + FPWG · My Keys only (no Subscriptions, no Admin button). The **📱 Mini App** button in More opens the main
-MySub site, <https://ath1t.is-a.dev/mysub/>, as the Telegram Mini App.
-`public/app.html` (<https://mysub-bot.vercel.app/app.html>) is kept as a
-fallback page: a lightweight mobile UI with subscription / country /
-subscription copy buttons and live stats from `sub/manifest.json`, following
-Telegram theme params with haptics; it also works as a plain web page
-outside Telegram. Optional BotFather polish: `/setmenubutton` pointing
-at <https://ath1t.is-a.dev/mysub/>.
+Telegram Mini App style (2027-01-01): **📱 Open MySub App** on home
+(both roles) opens the full-screen app at
+<https://mysub-bot.vercel.app/app.html> — Home (phone probe +
+generate, 1 SUB key, 2 ready links copy: Hiddify + Shadowrocket),
+My Keys (re-copy), and for admin an Admin tab (stats) plus
+Admin/Non-admin key sections with terminate/delete/ban/extend.
+Every `/api/app` call requires signed Telegram `initData`;
+non-admin = 1 key/month, own keys only, admin actions warn
+"Only admin has access"; admin = unlimited. Chat buttons remain
+fallback in one clean tab. Optional BotFather polish:
+`/setmenubutton` pointing at <https://mysub-bot.vercel.app/app.html>.
 
 ## Deploy on Vercel
 

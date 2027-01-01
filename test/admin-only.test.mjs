@@ -68,7 +68,7 @@ test("non-admin: limited menu, Admin button warns only, no panel/data", async ()
     assert.match(labels, /Generate MYWG \+ FPWG/);
     assert.ok(!/Subscriptions/.test(labels)); assert.match(labels, /My Keys/);
     assert.ok(!/Admin/.test(labels)); // separate keyboard: no admin buttons
-    assert.ok(!/More|Mini App|Website|Node stats/.test(labels));
+    assert.ok(!/More|Website|Node stats/.test(labels)); assert.match(labels,/Open MySub App/);
     assert.ok(JSON.stringify(mainMenu(true)).includes("More")); // admin unchanged
     // Subscriptions removed for non-admins: stale tap/command warns only
     for (const data of ["sub", "country", "cc:SG"]) {
@@ -90,7 +90,7 @@ test("non-admin: limited menu, Admin button warns only, no panel/data", async ()
       assert.equal(fresh.length, 1, data); // toast only
       assert.equal(fresh[0][1].text, "Only admin has access", data);
     }
-    for (const text of ["/admin", "/terminateall yes", "/stats", "/app", "/myid", "/server", "/toggle mywg"]) {
+    for (const text of ["/admin", "/terminateall yes", "/stats", "/myid", "/server", "/toggle mywg"]) {
       await handleUpdate(msg(99, text), env, fetchImpl);
       assert.equal(calls.at(-1)[1].text, "Only admin has access", text);
       assert.equal(calls.at(-1)[1].reply_markup, undefined, text);
@@ -98,16 +98,15 @@ test("non-admin: limited menu, Admin button warns only, no panel/data", async ()
   }
 });
 
-test("non-admin /start: exact keyboard, no web_app button (renders everywhere)", async () => {
+test("non-admin /start: Mini App + chat fallback keyboard", async () => {
   for (let round = 0; round < 3; round++) {
     const { fetchImpl, calls } = fakeAll();
     assert.equal(await handleUpdate(msg(99, "/start"), env, fetchImpl), true);
     const kb = calls.at(-1)[1].reply_markup.inline_keyboard;
-    assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data])), [
-      [["🚀 Generate MYWG + FPWG", "fpwg"]],
-      [["🧾 My Keys", "adm:list"]],
+    assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data || b.web_app?.url])), [
+      [["📱 Open MySub App", "https://mysub-bot.vercel.app/app.html"]],
+      [["🚀 Generate MYWG + FPWG", "fpwg"], ["🧾 My Keys", "adm:list"]],
     ]);
-    assert.ok(!JSON.stringify(kb).includes("web_app"));
   }
 });
 

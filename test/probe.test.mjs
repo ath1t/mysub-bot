@@ -78,7 +78,7 @@ test("/fpwg offers probe + generate-now; home FPWG opens probe", async () => {
   assert.ok(flat.some((b) => b.web_app?.url.endsWith("/probe.html")));
   assert.ok(flat.some((b) => b.callback_data === "fpwg-now"));
   assert.ok(mainMenu().inline_keyboard.flat()
-    .some((b) => b.web_app?.url.endsWith("/probe.html")));
+    .some((b) => b.web_app?.url.endsWith("/app.html")));
   const calls = [];
   const fake = async (url, opts) => {
     calls.push(JSON.parse(opts.body));

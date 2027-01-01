@@ -50,7 +50,7 @@ test("handleUpdate replies + answers callback, ignores non-text", async () => {
 });
 
 test("mini app web_app button + page", async () => {
-  assert.equal(MINI_APP_URL, "https://ath1t.is-a.dev/mysub/");
+  assert.equal(MINI_APP_URL, "https://mysub-bot.vercel.app/app.html");
   assert.equal(FALLBACK_APP_URL, "https://mysub-bot.vercel.app/app.html");
   const flat = moreMenu().inline_keyboard.flat();
   const app = flat.find((b) => b.web_app);
@@ -58,9 +58,9 @@ test("mini app web_app button + page", async () => {
   assert.match(app.text, /Mini App/);
   assert.match((await route("/app")).text, /MASQUE \+ Freeport keys/);
   const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
-  for (const s of ["telegram-web-app.js", "Telegram.WebApp", "themeChanged",
-    "HapticFeedback", "sub/manifest.json", "sub/base64.txt",
-    "country/", "navigator.clipboard"])
+  for (const s of ["telegram-web-app.js", "Telegram.WebApp",
+    "HapticFeedback", "/api/app", "Probe + generate",
+    "Copy Hiddify link", "navigator.clipboard"])
     assert.ok(html.includes(s), s);
 });
 
