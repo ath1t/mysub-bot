@@ -164,6 +164,7 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#050805");tg.setBackgroundColor("#050805")}catch(e){}}
 const $=id=>document.getElementById(id);
+const confirmAsync=m=>new Promise(res=>{try{if(tg&&tg.showConfirm){tg.showConfirm(m,ok=>res(!!ok));return}}catch(e){}res(confirm(m))});
 function setFill(p){$("fill").style.width=p+"%";$("bar").setAttribute("aria-valuenow",p);const f=Math.round(p/10);$("ascii").textContent="["+"█".repeat(f)+"░".repeat(10-f)+"] "+p+"%"}
 let admin=false,links=null,probeId=null;
 const CANDIDATES=[...["162.159.198.1","162.159.198.2","162.159.199.1","162.159.199.2"].flatMap(addr=>[443,8443,4443,8095].map(port=>({kind:"masque",addr,port}))),
@@ -238,7 +239,7 @@ async function run(useProbe){
  $("go").disabled=$("now").disabled=false;}
 $("go").onclick=()=>run(true);$("now").onclick=()=>run(false);
 const BUY_URL="https://t.me/user_8372602610";
-$("buyMore").onclick=()=>{try{tg.openTelegramLink(BUY_URL)}catch(e){location.href=BUY_URL}};
+$("buyMore").onclick=()=>{try{if(tg&&tg.openTelegramLink)tg.openTelegramLink(BUY_URL);else location.href=BUY_URL}catch(e){location.href=BUY_URL}};
 $("reqExtra").onclick=async()=>{try{const b=await api("request-extra");
  $("reqExtra").disabled=true;$("reqExtra").textContent="Request pending — waiting admin approval";
  toast(b.duplicate?"Request already pending":"Request sent to admin")}catch(e){toast(""+e.message)}};
@@ -251,7 +252,7 @@ async function loadRequests(){if(!admin)return;try{const b=await api("admin-requ
   d.querySelector("p").textContent="requested "+fmt(r.ts);
   if(r.status==="pending")for(const[dec,label,cls]of[["approve","Approve +1 key","ghost"],["decline","Decline","danger"]]){
    const btn=document.createElement("button");btn.className=cls;btn.textContent=label;
-   btn.onclick=async()=>{if(!confirm(label+" for "+r.name+"?"))return;
+   btn.onclick=async()=>{if(!await confirmAsync(label+" for "+r.name+"?"))return;
     try{await api("admin-request-decide",{id:r.id,decision:dec});toast(label+" done");loadRequests()}
     catch(e){toast(""+e.message)}};d.querySelector(".actions").appendChild(btn)}
   box.appendChild(d)}}catch(e){$("requests").innerHTML='<p class="muted"></p>';
@@ -277,7 +278,7 @@ async function loadKeys(owner){
      ["terminate","Terminate","ghost"],["delete","Delete","danger"],
      [k.banned?"unban":"ban",k.banned?"Unban":"Ban","ghost"]]){
     const btn=document.createElement("button");btn.className=cls;btn.textContent=label;
-    btn.onclick=async()=>{if(!confirm(label+" "+k.name+"?"))return;
+    btn.onclick=async()=>{if(!await confirmAsync(label+" "+k.name+"?"))return;
      try{await api("admin-action",{id:k.id,op,...(extra||{})});toast(""+label+" done");loadKeys(owner)}
      catch(e){toast(""+e.message)}};row.appendChild(btn)}}
    if(admin){const ep=document.createElement("button");ep.className="ghost";ep.textContent="Edit endpoint";
@@ -306,7 +307,7 @@ async function loadSubs(){if(!admin)return;$("subs").innerHTML='<div class="card
  }catch(e){$("subs").innerHTML='<div class="card empty"><h2>Could not load</h2><p class="muted"></p></div>';
   $("subs").querySelector(".muted").textContent=e.message}}
 async function globalOp(op,extra,label,confirmMsg){
- if(confirmMsg&&!confirm(confirmMsg))return;
+ if(confirmMsg&&!await confirmAsync(confirmMsg))return;
  try{await api("admin-global",{op,...(extra||{})});toast(label+" done");loadSettings();loadStats()}
  catch(e){toast(""+e.message)}}
 function opBtn(parent,label,fn,cls){const b=document.createElement("button");
@@ -352,7 +353,7 @@ async function loadStats(){if(!admin)return;try{const{stats:s}=await api("admin-
   else{$("buyCard").hidden=false;
    if(me.credits>0)$("buyText").textContent="You have "+me.credits+" approved extra generation(s). Generate above.";
    if(me.requestPending){$("reqExtra").disabled=true;
-    $("reqExtra").textContent="Request pending — waiting admin approval"}}
-  else{for(const id of["adminTab","subsTab","tab-admin","tab-subs","ownerRow","counts"])$(id)?.remove()}
+    $("reqExtra").textContent="Request pending — waiting admin approval"}
+   for(const id of["adminTab","subsTab","tab-admin","tab-subs","ownerRow","counts"])$(id)?.remove()}
  }catch(e){$("badge").textContent=""+e.message}})();
 </script></body></html>
