@@ -2,65 +2,147 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MySub App</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:var(--tg-theme-bg-color,#0b0f14);--card:var(--tg-theme-section-bg-color,#151d26);--text:var(--tg-theme-text-color,#eef4f8);--muted:var(--tg-theme-hint-color,#8fa3b3);--accent:var(--tg-theme-button-color,#2ea6ff);--at:var(--tg-theme-button-text-color,#fff);--border:color-mix(in srgb,var(--text) 10%,transparent)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,sans-serif;padding:calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));max-width:560px;margin-inline:auto}
-.hero{border-radius:24px;padding:24px 20px;background:linear-gradient(140deg,#0e2a3f,#123a2a 60%,#1d2b12);color:#f2f8f4;animation:rise .45s ease both}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
-.hero h1{margin:4px 0;font-size:32px}.hero p{margin:0;opacity:.85}.kick{font-size:12px;letter-spacing:.16em;text-transform:uppercase;opacity:.75;font-weight:700}
-.badge{display:inline-block;margin-top:14px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.12);font-size:13px;font-weight:600}
-section{display:none;margin-top:18px}section.on{display:block;animation:rise .3s ease both}
-.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:10px}
-button{font:inherit;border:0;border-radius:14px;padding:13px 16px;font-weight:700;cursor:pointer;transition:transform .08s,opacity .15s}button:active{transform:scale(.97)}button:disabled{opacity:.55}
-.primary{width:100%;background:var(--accent);color:var(--at);font-size:17px}.ghost{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text)}
-.danger{background:#e5484d;color:#fff}.row{display:flex;gap:8px}.row>*{flex:1}
-.bar{height:10px;border-radius:99px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden;margin:12px 0 6px}
-.fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),#30d158);border-radius:99px;transition:width .35s ease}
-.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;color:var(--muted);background:color-mix(in srgb,var(--text) 6%,transparent);padding:10px;border-radius:12px;margin:8px 0}
-.muted{color:var(--muted);font-size:13px}.key h3{margin:0 0 4px}.key p{margin:2px 0;color:var(--muted);font-size:13px}
-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:536px;margin:auto;display:flex;gap:6px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:20px;padding:6px}
-nav button{flex:1;background:transparent;color:var(--muted)}nav button.on{background:var(--accent);color:var(--at)}
-#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,14px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:700;opacity:0;transition:.2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+/* Tokens (ui_ux_pro_max + hallmark floor + Apple HIG): one token block,
+   semantic roles, Telegram theme vars with light/dark fallbacks. */
+:root{
+ --bg:var(--tg-theme-secondary-bg-color,#eef1f4);
+ --surface:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,#ffffff));
+ --text:var(--tg-theme-text-color,#10161d);
+ --muted:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color,#5b6b7a));
+ --accent:var(--tg-theme-button-color,#0a6cff);
+ --on-accent:var(--tg-theme-button-text-color,#ffffff);
+ --link:var(--tg-theme-link-color,#0a6cff);
+ --danger:#d92d20;--on-danger:#ffffff;--success:#067647;
+ --border:color-mix(in srgb,var(--text) 12%,transparent);
+ --fill:color-mix(in srgb,var(--text) 7%,transparent);
+ --hero:#0c2b33;--hero-text:#eef7f5;--hero-muted:#a9c6c0;--hero-chip:rgba(255,255,255,.12);
+ --r-lg:20px;--r-md:16px;--r-sm:12px;--tap:48px;
+ --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
+ --font:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
+ --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root:not([data-tg]){--bg:#0b0f14;--surface:#151d26;--text:#eef4f8;--muted:#9db2c3;--accent:#0a6cff;--danger:#f04438;--success:#32d583;--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{overflow-x:clip}
+body{margin:0 auto;max-width:560px;background:var(--bg);color:var(--text);font-family:var(--font);
+ font-size:16px;line-height:1.5;padding:calc(16px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom))}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:0}
+h2{font-size:19px;line-height:1.3;margin:0 0 6px}
+p{margin:0}
+button{font:inherit;min-height:var(--tap);border:0;border-radius:var(--r-sm);padding:12px 16px;
+ font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ transition:transform .12s ease,opacity .15s ease,background-color .15s ease}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.5;cursor:default;transform:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hero{background:var(--hero);color:var(--hero-text);border-radius:var(--r-lg);padding:24px 20px;box-shadow:var(--shadow)}
+.hero .brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.mark{width:44px;height:44px;border-radius:13px;background:var(--hero-chip);display:grid;place-items:center}
+.mark svg{width:24px;height:24px}
+.hero p{color:var(--hero-muted);font-size:15px;margin-top:8px;max-width:42ch}
+.badge{display:inline-flex;align-items:center;min-height:32px;margin-top:16px;padding:5px 12px;border-radius:999px;
+ background:var(--hero-chip);font-size:13px;font-weight:600}
+section{display:none;margin-top:16px}
+section.on{display:block;animation:rise .28s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+ padding:18px;margin-bottom:12px;box-shadow:var(--shadow)}
+.muted{color:var(--muted);font-size:14px}
+.primary{width:100%;background:var(--accent);color:var(--on-accent);font-size:17px}
+.ghost{width:100%;background:var(--fill);color:var(--text)}
+.danger{background:var(--danger);color:var(--on-danger)}
+.stack{display:grid;gap:10px;margin-top:14px}
+.bar{height:8px;border-radius:99px;background:var(--fill);overflow:hidden;margin:16px 0 8px}
+.fill{height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .35s ease}
+#status{min-height:22px}
+.step{margin-top:18px}
+.step:first-of-type{margin-top:8px}
+.step b{font-size:15px}
+.mono{font-family:var(--mono);font-size:12px;line-height:1.45;word-break:break-all;color:var(--muted);
+ background:var(--fill);padding:12px;border-radius:var(--r-sm);margin:8px 0 10px;user-select:all}
+.note{margin-top:16px;font-size:13px;color:var(--muted)}
+.seg{display:flex;background:var(--fill);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;background:transparent;color:var(--muted);min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+#counts{margin:4px 2px 12px}
+.key h3{font-size:17px;margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--fill);color:var(--muted)}
+.pill.active{color:var(--success)}
+.key p{color:var(--muted);font-size:13px;margin-top:4px;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.actions button{flex:1 1 30%;min-height:44px;padding:10px 8px;font-size:14px}
+.actions .ghost{width:auto}
+.empty{text-align:center;padding:28px 18px}
+.empty svg{width:32px;height:32px;color:var(--muted);margin-bottom:8px}
+.skel{height:18px;border-radius:8px;background:var(--fill);margin:8px 0;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:16px;box-shadow:var(--shadow)}
+.stat b{font-size:24px;line-height:1.2;display:block;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px}
+nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));
+ max-width:536px;margin:auto;display:flex;gap:4px;padding:6px;border-radius:22px;
+ background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(16px);
+ -webkit-backdrop-filter:blur(16px);border:1px solid var(--border);box-shadow:var(--shadow)}
+nav button{flex:1;flex-direction:column;gap:2px;background:transparent;color:var(--muted);
+ font-size:12px;font-weight:600;min-height:52px;padding:6px 4px;border-radius:16px}
+nav button svg{width:22px;height:22px}
+nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,12px);
+ background:var(--text);color:var(--bg);padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px;
+ opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}.stat b{font-size:22px;display:block}.stat span{color:var(--muted);font-size:12px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
-<header class="hero"><div class="kick">MySub · Mini App</div><h1>🌀 MySub</h1>
-<p>MYWG + FPWG in 1 subscription. Probe your phone edges, generate, copy, connect.</p>
-<span class="badge" id="badge">Loading…</span></header>
+<header class="hero">
+ <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8a9.2 9.2 0 1 0 9.2 9.2"/><path d="M12 6.4a5.6 5.6 0 1 0 5.6 5.6"/></svg></span>
+ <h1>MySub</h1></div>
+ <p>MYWG + FPWG in one subscription. Probe your phone edges, generate, copy, connect.</p>
+ <span class="badge" id="badge" role="status">Loading…</span>
+</header>
 
-<section id="tab-home" class="on">
- <div class="card"><h2>🚀 Generate</h2>
- <p class="muted">56 edges × 3 rounds from your phone (~20s). Failed probe = Freeport edges, never a dead-end.</p>
- <div class="bar"><div class="fill" id="fill"></div></div>
- <p class="muted" id="status">Ready.</p>
- <button class="primary" id="go">📱 Probe + generate</button>
- <div style="height:8px"></div>
- <button class="ghost" id="now" style="width:100%">⚡ Generate now (Freeport)</button></div>
- <div class="card" id="result" hidden><h2 id="rname">✅ Ready to use</h2>
- <p class="muted"><b>1/2 Hiddify</b> — copy → + → Add profile → URL → Connect</p>
- <div class="mono" id="lh"></div><button class="primary" id="ch">Copy Hiddify link</button>
- <p class="muted"><b>2/2 Shadowrocket</b> — copy → + → Subscribe → paste → Save</p>
- <div class="mono" id="ls"></div><button class="primary" id="cs">Copy Shadowrocket link</button>
- <p class="muted">⚠️ Private link — do not share. Also sent in chat.</p></div>
+<section id="tab-home" class="on" aria-label="Home">
+ <div class="card"><h2>Generate</h2>
+ <p class="muted">56 edges, 3 rounds from your phone (about 20 seconds). If the probe fails, Freeport edges are used — never a dead-end.</p>
+ <div class="bar" role="progressbar" aria-label="Probe progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><div class="fill" id="fill"></div></div>
+ <p class="muted" id="status" role="status" aria-live="polite">Ready.</p>
+ <div class="stack">
+  <button class="primary" id="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Probe + generate</button>
+  <button class="ghost" id="now">Generate now (Freeport)</button>
+ </div></div>
+ <div class="card" id="result" hidden><h2 id="rname">Ready to use</h2>
+  <div class="step"><b>1/2 Hiddify</b><p class="muted">Copy, then + → Add profile → URL → Connect</p>
+  <div class="mono" id="lh"></div>
+  <button class="primary" id="ch"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copy Hiddify link</button></div>
+  <div class="step"><b>2/2 Shadowrocket</b><p class="muted">Copy, then + → Subscribe → paste → Save</p>
+  <div class="mono" id="ls"></div>
+  <button class="primary" id="cs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copy Shadowrocket link</button></div>
+  <p class="note">Private link — do not share. Also sent in chat.</p>
+ </div>
 </section>
 
-<section id="tab-keys"><div class="row" id="ownerRow" hidden>
- <button class="ghost" data-owner="admin">🛠 Admin Keys</button>
- <button class="ghost" data-owner="user">👤 Non-admin Keys</button></div>
- <p class="muted" id="counts"></p><div id="keys"></div></section>
+<section id="tab-keys" aria-label="My Keys">
+ <div class="seg" id="ownerRow" hidden role="group" aria-label="Key owner">
+  <button data-owner="admin" aria-pressed="true">Admin Keys</button>
+  <button data-owner="user" aria-pressed="false">Non-admin Keys</button></div>
+ <p class="muted" id="counts"></p><div id="keys" aria-live="polite"></div>
+</section>
 
-<section id="tab-admin"><div class="stats" id="stats"></div>
- <p class="muted">Manage keys in the Keys tab (terminate / delete / ban / extend).</p></section>
+<section id="tab-admin" aria-label="Admin"><div class="stats" id="stats"></div>
+ <p class="muted" style="margin-top:12px">Manage keys in the Keys tab: terminate, delete, ban, extend.</p></section>
 
-<nav><button data-tab="home" class="on">🏠 Home</button>
-<button data-tab="keys">🧾 My Keys</button>
-<button data-tab="admin" id="adminTab" hidden>🛠 Admin</button></nav>
-<div id="toast"></div>
+<nav aria-label="Main">
+ <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9h12v-9"/></svg>Home</button>
+ <button data-tab="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8-8"/><path d="M16 7l3 3"/></svg>My Keys</button>
+ <button data-tab="admin" id="adminTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>Admin</button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 "use strict";
 const tg=window.Telegram&&window.Telegram.WebApp;
-if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("secondary_bg_color")}catch(e){}}
+if(tg){tg.ready();tg.expand();document.documentElement.dataset.tg=tg.colorScheme||"";try{tg.setHeaderColor("secondary_bg_color")}catch(e){}}
 const $=id=>document.getElementById(id);
+function setFill(p){$("fill").style.width=p+"%";$("bar").setAttribute("aria-valuenow",p)}
 let admin=false,links=null,probeId=null;
 const CANDIDATES=[...["162.159.198.1","162.159.198.2","162.159.199.1","162.159.199.2"].flatMap(addr=>[443,8443,4443,8095].map(port=>({kind:"masque",addr,port}))),
 ...["162.159.192.1","162.159.193.1","162.159.194.1","162.159.195.1","188.114.96.1","188.114.97.1","188.114.98.1","188.114.99.1"].flatMap(addr=>[2408,500,1701,4500,8443].map(port=>({kind:"wg",addr,port})))];
@@ -76,15 +158,15 @@ async function api(action,extra={}){
  return b;}
 async function copy(t,label){try{await navigator.clipboard.writeText(t)}catch(e){
  const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();
- try{document.execCommand("copy")}catch(_){}ta.remove()}toast("Copied "+label+" ✓")}
+ try{document.execCommand("copy")}catch(_){}ta.remove()}toast("Copied "+label+"")}
 function showLinks(b){if(!b.hiddify)return;links=b;$("result").hidden=false;
- $("rname").textContent="✅ "+(b.name||"SUB")+" ready to use";
+ $("rname").textContent=""+(b.name||"SUB")+" ready to use";
  $("lh").textContent=b.hiddify;$("ls").textContent=b.shadowrocket;
- $("result").scrollIntoView({behavior:"smooth"})}
+ $("result").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
 $("ch").onclick=()=>links&&copy(links.hiddify,"Hiddify link");
 $("cs").onclick=()=>links&&copy(links.shadowrocket,"Shadowrocket link");
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
- document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+ document.querySelectorAll("nav button").forEach(x=>{if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="tab-"+b.dataset.tab));
  if(b.dataset.tab==="keys")loadKeys(); if(b.dataset.tab==="admin")loadStats();});
 function fetchT(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
@@ -103,13 +185,13 @@ function rank(results,kind){const g=new Map();
 async function generate(results,fallback){
  if(!probeId)probeId="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
  for(let i=0;i<4;i++){try{const b=await api("generate",{results,probeId,fallback:fallback||undefined});
-   if(b.pending){$("status").textContent="⏳ Still generating…";await sleep(3000);continue}
-   $("fill").style.width="100%";$("status").textContent=b.duplicate?"✅ Already generated — check chat / My Keys.":
-     "✅ Done"+(b.fallback?" (Freeport edges)":" (phone-best edges)")+".";
-   showLinks(b);toast("✅ Subscription ready");return}
-  catch(e){if(i===3)throw e;$("status").textContent="⚠️ "+e.message+" — retrying…";await sleep(1200*(i+1))}}}
+   if(b.pending){$("status").textContent="Still generating…";await sleep(3000);continue}
+   setFill(100);$("status").textContent=b.duplicate?"Already generated — check chat / My Keys.":
+     "Done"+(b.fallback?" (Freeport edges)":" (phone-best edges)")+".";
+   showLinks(b);toast("Subscription ready");return}
+  catch(e){if(i===3)throw e;$("status").textContent=""+e.message+" — retrying…";await sleep(1200*(i+1))}}}
 async function run(useProbe){
- if(!tg||!tg.initData){$("status").textContent="⚠️ Open this from @mysubmm_bot in Telegram.";return}
+ if(!tg||!tg.initData){$("status").textContent="Open this from @mysubmm_bot in Telegram.";return}
  $("go").disabled=$("now").disabled=true;probeId=null;
  try{let results=[];
   if(useProbe){let cand=CANDIDATES;
@@ -119,51 +201,50 @@ async function run(useProbe){
    const total=cand.length+24;let done=0;
    const batch=async(list,label)=>{for(let i=0;i<list.length;i+=8){
      results.push(...await Promise.all(list.slice(i,i+8).map(probeOne)));
-     done+=Math.min(8,list.length-i);$("fill").style.width=Math.round(done/total*80)+"%";
+     done+=Math.min(8,list.length-i);setFill(Math.round(done/total*80));
      $("status").textContent=label+" "+Math.min(done,total)+"/"+total}};
    await batch(cand,"Probing edges");
    for(let round=2;round<=3;round++){const top=["masque","wg"].flatMap(k=>
      rank(results,k).slice(0,6).map(e=>({kind:k,addr:e.addr,port:e.port})));
     await batch(top,"Confirming top edges round "+round)}}
-  $("fill").style.width="90%";$("status").textContent="Generating 1 SUB key…";
+  setFill(90);$("status").textContent="Generating 1 SUB key…";
   await generate(results,!useProbe);
- }catch(e){$("status").textContent="⚠️ "+e.message+" — retry, or Generate now.";probeId=null}
+ }catch(e){$("status").textContent=""+e.message+" — retry, or Generate now.";probeId=null}
  $("go").disabled=$("now").disabled=false;}
 $("go").onclick=()=>run(true);$("now").onclick=()=>run(false);
 const fmt=ts=>ts?new Date(ts).toISOString().slice(0,10):"—";
 async function loadKeys(owner){
- $("keys").innerHTML='<div class="card muted">Loading…</div>';
+ $("keys").innerHTML='<div class="card" aria-label="Loading keys"><div class="skel" style="width:45%"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div></div>';
  try{const b=await api("keys",owner?{owner}:{});
-  if(b.counts)$("counts").textContent="🛠 Admin "+b.counts.admin.active+"/"+b.counts.admin.total+
-   " active · 👤 Non-admin "+b.counts.user.active+"/"+b.counts.user.total+" active";
-  $("keys").innerHTML=b.keys.length?"":'<div class="card muted">No keys yet. Generate on Home.</div>';
+  if(b.counts)$("counts").textContent="Admin "+b.counts.admin.active+"/"+b.counts.admin.total+" active · Non-admin "+b.counts.user.active+"/"+b.counts.user.total+" active";
+  $("keys").innerHTML=b.keys.length?"":'<div class="card empty"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8-8"/></svg><h2>No keys yet</h2><p class="muted">Generate your subscription on Home.</p></div>';
   for(const k of b.keys){const d=document.createElement("div");d.className="card key";
-   d.innerHTML="<h3></h3><p></p><p></p><div class=row></div>";
-   d.querySelector("h3").textContent=(k.status==="active"?"🟢 ":"⚪ ")+k.name;
+   d.innerHTML="<h3></h3><p></p><p></p><div class=actions></div>";
+   d.querySelector("h3").innerHTML="<span></span><span class=pill></span>";d.querySelector("h3 span").textContent=k.name;const pill=d.querySelector(".pill");pill.textContent=k.status;pill.classList.toggle("active",k.status==="active");
    d.querySelectorAll("p")[0].textContent=k.type+" · issued "+fmt(k.ts)+" · expires "+fmt(k.expires_at);
-   d.querySelectorAll("p")[1].textContent=(k.endpoint||"")+(k.banned?" · 🚫 banned":"");
-   const row=d.querySelector(".row");
-   const rc=document.createElement("button");rc.className="ghost";rc.textContent="📋 Re-copy links";
+   d.querySelectorAll("p")[1].textContent=(k.endpoint||"")+(k.banned?" · banned":"");
+   const row=d.querySelector(".actions");
+   const rc=document.createElement("button");rc.className="ghost";rc.textContent="Re-copy links";
    rc.onclick=async()=>{try{showLinks(await api("recopy",{id:k.id}));
-     document.querySelector('[data-tab="home"]').click()}catch(e){toast("⚠️ "+e.message)}};
+     document.querySelector('[data-tab="home"]').click()}catch(e){toast(""+e.message)}};
    row.appendChild(rc);
    if(admin){for(const[op,label,cls]of[["extend","＋30d","ghost"],["terminate","Terminate","ghost"],
      ["delete","Delete","danger"],[k.banned?"unban":"ban",k.banned?"Unban":"Ban","ghost"]]){
     const btn=document.createElement("button");btn.className=cls;btn.textContent=label;
     btn.onclick=async()=>{if(!confirm(label+" "+k.name+"?"))return;
-     try{await api("admin-action",{id:k.id,op});toast("✅ "+label+" done");loadKeys(owner)}
-     catch(e){toast("⚠️ "+e.message)}};row.appendChild(btn)}}
+     try{await api("admin-action",{id:k.id,op});toast(""+label+" done");loadKeys(owner)}
+     catch(e){toast(""+e.message)}};row.appendChild(btn)}}
    $("keys").appendChild(d)}}
- catch(e){$("keys").innerHTML='<div class="card muted">⚠️ '+e.message+"</div>"}}
-document.querySelectorAll("[data-owner]").forEach(b=>b.onclick=()=>loadKeys(b.dataset.owner));
+ catch(e){$("keys").innerHTML='<div class="card empty"><h2>Could not load keys</h2><p class="muted"></p></div>';$("keys").querySelector(".muted").textContent=e.message}}
+document.querySelectorAll("[data-owner]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-owner]").forEach(x=>x.setAttribute("aria-pressed",x===b));loadKeys(b.dataset.owner)});
 async function loadStats(){try{const{stats:s}=await api("admin-stats");
  $("stats").innerHTML=[["Active keys",s.active],["Total keys",s.total],["Today",s.today],
   ["Expiring ≤7d",s.expiringSoon],["Banned users",s.banned],["Expiry days",s.expiryDays],
   ["Service",s.services.mywg],["Regs this hour",s.regsThisHour]]
   .map(([k,v])=>'<div class="stat"><b>'+v+"</b><span>"+k+"</span></div>").join("")}
- catch(e){$("stats").innerHTML='<div class="card muted">⚠️ '+e.message+"</div>"}}
+ catch(e){$("stats").innerHTML='<div class="card empty"><h2>Could not load stats</h2><p class="muted"></p></div>';$("stats").querySelector(".muted").textContent=e.message}}
 (async()=>{try{const me=await api("me");admin=me.admin;
-  $("badge").textContent=(admin?"🛠 Admin · unlimited":"👤 "+me.limit)+" · Hi "+me.name;
+  $("badge").textContent=(admin?"Admin · unlimited":""+me.limit)+" · Hi "+me.name;
   $("adminTab").hidden=!admin;$("ownerRow").hidden=!admin;
- }catch(e){$("badge").textContent="⚠️ "+e.message}})();
+ }catch(e){$("badge").textContent=""+e.message}})();
 </script></body></html>
