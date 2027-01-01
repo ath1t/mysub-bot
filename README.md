@@ -269,4 +269,4 @@ the combined work would need AGPL-3.0 licensing + source offer.
 
 ## Buy More
 
-Non-admins: 1 free key/month. **Buy More** (app Home only) leads to https://t.me/user_8372602610. Users can **Request extra key** in the app; admin approves (+1 generation credit) or declines per request in Admin → Key requests, and the user is notified.
+Non-admins: 1 free key/month. **Buy More** (app Home only) leads to https://t.me/user_8372602610. Users can **Request extra key** in the app; admin approves (+1 generation credit) or declines per request in Admin → Key requests, and the user is notified. Admin can also **Delete** a request or **Clear history** there (confirm first; pending requests are removed so users may re-request, granted credits stay).

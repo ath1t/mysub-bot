@@ -147,7 +147,8 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
 <section id="tab-subs" aria-label="Subscriptions"><div id="subs" aria-live="polite"></div></section>
 
 <section id="tab-admin" aria-label="Admin"><div class="stats" id="stats"></div>
- <div class="card" style="margin-top:12px"><h2>Key requests</h2><div id="requests" aria-live="polite"></div></div>
+ <div class="card" style="margin-top:12px"><h2>Key requests</h2><div id="requests" aria-live="polite"></div>
+ <div class="actions"><button class="danger" id="clearRequests" hidden>Clear history</button></div></div>
  <div class="card"><h2>Settings</h2><div id="settings" class="stack"></div></div>
  <div class="card"><h2>Server editor</h2><p class="muted" id="serverInfo"></p><div id="server" class="stack"></div></div>
  <p class="muted">Manage keys in the Keys tab: re-copy, limit, terminate, delete, ban, extend, expire, endpoint.</p></section>
@@ -245,6 +246,7 @@ $("reqExtra").onclick=async()=>{try{const b=await api("request-extra");
  toast(b.duplicate?"Request already pending":"Request sent to admin")}catch(e){toast(""+e.message)}};
 async function loadRequests(){if(!admin)return;try{const b=await api("admin-requests");
  const box=$("requests");box.innerHTML=b.requests.length?"":'<p class="muted">No key requests.</p>';
+ $("clearRequests").hidden=!b.requests.length;
  for(const r of b.requests){const d=document.createElement("div");d.className="key";
   d.innerHTML="<h3><span></span><span class=pill></span></h3><p></p><div class=actions></div>";
   d.querySelector("h3 span").textContent=r.name+(r.username?" @"+r.username:"");
@@ -255,8 +257,16 @@ async function loadRequests(){if(!admin)return;try{const b=await api("admin-requ
    btn.onclick=async()=>{if(!await confirmAsync(label+" for "+r.name+"?"))return;
     try{await api("admin-request-decide",{id:r.id,decision:dec});toast(label+" done");loadRequests()}
     catch(e){toast(""+e.message)}};d.querySelector(".actions").appendChild(btn)}
+  const del=document.createElement("button");del.className="danger";del.textContent="Delete";
+  del.onclick=async()=>{if(!await confirmAsync("Delete this key request from history?"))return;
+   try{await api("admin-request-delete",{id:r.id});toast("Request deleted");loadRequests()}
+   catch(e){toast(""+e.message)}};d.querySelector(".actions").appendChild(del);
   box.appendChild(d)}}catch(e){$("requests").innerHTML='<p class="muted"></p>';
   $("requests").querySelector("p").textContent=e.message}}
+$("clearRequests").onclick=async()=>{if(!await confirmAsync(
+ "Clear all key request history? Pending requests are removed too. Granted credits stay."))return;
+ try{const b=await api("admin-requests-clear");toast("History cleared ("+b.deleted+")");loadRequests()}
+ catch(e){toast(""+e.message)}};
 const fmt=ts=>ts?new Date(ts).toISOString().slice(0,10):"—";
 async function loadKeys(owner){
  $("keys").innerHTML='<div class="card" aria-label="Loading keys"><div class="skel" style="width:45%"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div></div>';
