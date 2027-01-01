@@ -45,7 +45,9 @@ test("mini app: page + chat is Open App only, both roles", async () => {
   for (const s of ["telegram-web-app.js", "/api/app", "Probe + generate",
     "Copy Hiddify link", "Copy Shadowrocket link", "My Keys", "Admin Keys",
     "Non-admin Keys", "initData", "#050805", "#00ff66", 'id="ascii"', "mysub --probe --generate", "prefers-reduced-motion",
-    '"tab-admin","tab-subs","ownerRow","counts"', "Only admin has access"])
+    '"tab-admin","tab-subs","ownerRow","counts"', "Only admin has access",
+    "Subscription details", "One subscription", "No device limit",
+    "No data limit", "Time limited only", 'id="subDetails"'])
     assert.ok(html.includes(s), s);
 });
 

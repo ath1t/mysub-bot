@@ -69,6 +69,9 @@ section.on{display:block;animation:rise .28s ease both}
 .mono{font-family:var(--mono);font-size:12px;line-height:1.45;word-break:break-all;color:var(--muted);
  background:#030603;border:1px solid var(--border);padding:12px;border-radius:var(--r-sm);margin:8px 0 10px;user-select:all}
 .note{margin-top:16px;font-size:13px;color:var(--muted)}
+.details{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.details li{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--border);padding-top:8px;font-size:14px}
+.details li span{color:var(--muted)} .details li b{text-align:right}
 .seg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:4px;gap:4px;margin-bottom:12px}
 .seg button{flex:1;background:transparent;color:var(--muted);min-height:44px;border-color:transparent}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
@@ -120,6 +123,13 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
   <button class="primary" id="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Probe + generate</button>
   <button class="ghost" id="now">Generate now (Freeport)</button>
  </div></div>
+ <div class="card" id="subDetails"><h2>Subscription details</h2>
+ <p class="muted">One subscription — MYWG + FPWG inside.</p>
+ <ul class="details">
+  <li><span>Devices</span><b>No device limit</b></li>
+  <li><span>Data</span><b>No data limit</b></li>
+  <li><span>Limit</span><b>Time limited only</b></li>
+ </ul></div>
  <div class="card" id="buyCard" hidden><h2>Buy More</h2>
  <p class="muted" id="buyText">Free limit: 1 key / month. Want another key? Buy More, then request approval here.</p>
  <div class="stack">
@@ -133,7 +143,7 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
   <div class="step"><b>2/2 Shadowrocket</b><p class="muted">Copy, then + → Subscribe → paste → Save</p>
   <div class="mono" id="ls"></div>
   <button class="primary" id="cs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copy Shadowrocket link</button></div>
-  <p class="note">Private link — do not share.</p>
+  <p class="note">One subscription · No device limit · No data limit · Time limited only.<br>Private link — do not share.</p>
  </div>
 </section>
 
@@ -274,7 +284,7 @@ async function loadKeys(owner){
   if(b.counts)$("counts").textContent="Admin "+b.counts.admin.active+"/"+b.counts.admin.total+" active · Non-admin "+b.counts.user.active+"/"+b.counts.user.total+" active";
   $("keys").innerHTML=b.keys.length?"":'<div class="card empty"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8-8"/></svg><h2>No keys yet</h2><p class="muted">Generate your subscription on Home.</p></div>';
   for(const k of b.keys){const d=document.createElement("div");d.className="card key";
-   d.innerHTML="<h3></h3><p></p><p></p><div class=actions></div>";
+   d.innerHTML="<h3></h3><p></p><p></p><p>One subscription · No device limit · No data limit · Time limited only</p><div class=actions></div>";
    d.querySelector("h3").innerHTML="<span></span><span class=pill></span>";d.querySelector("h3 span").textContent=k.name;const pill=d.querySelector(".pill");pill.textContent=k.status;pill.classList.toggle("active",k.status==="active");
    d.querySelectorAll("p")[0].textContent=k.type+" · issued "+fmt(k.ts)+" · expires "+fmt(k.expires_at);
    d.querySelectorAll("p")[1].textContent=(k.endpoint||"")+(k.banned?" · banned":"");

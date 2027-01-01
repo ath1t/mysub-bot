@@ -28,7 +28,7 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 
 ## Keys
 
-1 key per subscription: one `SUBxx` record containing MYWG (MASQUE) + FPWG (Freeport) profiles; expiry/revoke/re-copy act on the whole subscription.
+1 key per subscription: one `SUBxx` record containing MYWG (MASQUE) + FPWG (Freeport) profiles; expiry/revoke/re-copy act on the whole subscription. Subscription details shown in the app (Home + key detail): **one subscription, no device limit, no data limit, time limited only**.
 
 ## Chat = launcher only
 
