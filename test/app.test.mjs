@@ -49,7 +49,8 @@ test("mini app: page + chat is Open App only, both roles", async () => {
   const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
   for (const s of ["telegram-web-app.js", "/api/app", "Probe + generate",
     "Copy Hiddify link", "Copy Shadowrocket link", "My Keys", "Admin Keys",
-    "Non-admin Keys", "initData"])
+    "Non-admin Keys", "initData",
+    '"tab-admin","tab-subs","ownerRow","counts"', "Only admin has access"])
     assert.ok(html.includes(s), s);
 });
 

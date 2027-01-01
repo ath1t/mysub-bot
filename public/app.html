@@ -171,6 +171,7 @@ function showLinks(b){if(!b.hiddify)return;links=b;$("result").hidden=false;
 $("ch").onclick=()=>links&&copy(links.hiddify,"Hiddify link");
 $("cs").onclick=()=>links&&copy(links.shadowrocket,"Shadowrocket link");
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+ if(!admin&&(b.dataset.tab==="admin"||b.dataset.tab==="subs")){toast("Only admin has access");return}
  document.querySelectorAll("nav button").forEach(x=>{if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="tab-"+b.dataset.tab));
  if(b.dataset.tab==="keys")loadKeys(); if(b.dataset.tab==="admin"){loadStats();loadSettings()} if(b.dataset.tab==="subs")loadSubs();});
@@ -253,7 +254,7 @@ function linkCard(parent,label,url){const d=document.createElement("div");d.clas
  d.querySelector(".mono").textContent=url;const b=document.createElement("button");
  b.className="primary";b.textContent="Copy "+label;b.onclick=()=>copy(url,label);
  d.appendChild(b);parent.appendChild(d)}
-async function loadSubs(){$("subs").innerHTML='<div class="card"><div class="skel"></div><div class="skel"></div></div>';
+async function loadSubs(){if(!admin)return;$("subs").innerHTML='<div class="card"><div class="skel"></div><div class="skel"></div></div>';
  try{const b=await api("subscriptions");$("subs").innerHTML="";
   if(b.stats&&b.stats.count!=null){const d=document.createElement("div");d.className="card";
    d.innerHTML="<h2>Node stats</h2><p class=muted></p>";
@@ -272,7 +273,7 @@ async function globalOp(op,extra,label,confirmMsg){
  catch(e){toast(""+e.message)}}
 function opBtn(parent,label,fn,cls){const b=document.createElement("button");
  b.className=cls||"ghost";b.textContent=label;b.onclick=fn;parent.appendChild(b);return b}
-async function loadSettings(){try{const b=await api("admin-settings");
+async function loadSettings(){if(!admin)return;try{const b=await api("admin-settings");
   const st=b.stats,sv=b.server;$("settings").innerHTML="";$("server").innerHTML="";
   for(const svc of["global","mywg"])opBtn($("settings"),
    svc+": "+(st.services[svc]==="on"?"On":"Off"),
@@ -301,7 +302,7 @@ async function loadSettings(){try{const b=await api("admin-settings");
    ()=>globalOp("server-reset",{},"Reset","Reset server defaults?"),"danger");
  }catch(e){$("settings").innerHTML='<p class="muted"></p>';
   $("settings").querySelector("p").textContent=e.message}}
-async function loadStats(){try{const{stats:s}=await api("admin-stats");
+async function loadStats(){if(!admin)return;try{const{stats:s}=await api("admin-stats");
  $("stats").innerHTML=[["Active keys",s.active],["Total keys",s.total],["Today",s.today],
   ["Expiring ≤7d",s.expiringSoon],["Banned users",s.banned],["Expiry days",s.expiryDays],
   ["Service",s.services.mywg],["Regs this hour",s.regsThisHour]]
@@ -309,6 +310,7 @@ async function loadStats(){try{const{stats:s}=await api("admin-stats");
  catch(e){$("stats").innerHTML='<div class="card empty"><h2>Could not load stats</h2><p class="muted"></p></div>';$("stats").querySelector(".muted").textContent=e.message}}
 (async()=>{try{const me=await api("me");admin=me.admin;
   $("badge").textContent=(admin?"Admin · unlimited":""+me.limit)+" · Hi "+me.name;
-  $("adminTab").hidden=!admin;$("subsTab").hidden=!admin;$("ownerRow").hidden=!admin;
+  if(admin){$("adminTab").hidden=false;$("subsTab").hidden=false;$("ownerRow").hidden=false}
+  else{for(const id of["adminTab","subsTab","tab-admin","tab-subs","ownerRow","counts"])$(id)?.remove()}
  }catch(e){$("badge").textContent=""+e.message}})();
 </script></body></html>
