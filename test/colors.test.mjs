@@ -5,10 +5,9 @@ import { mainMenu, moreMenu, stripButtonStyles, handleUpdate } from "../lib/bot.
 const flat = (m) => m.inline_keyboard.flat();
 const byData = (m, d) => flat(m).find((b) => b.callback_data === d);
 
-test("semantic colors: Matrix green (success) Open App only, internal navigation unstyled", () => {
+test("semantic colors: no inline buttons in chat, internal navigation unstyled", () => {
   const home = mainMenu();
-  assert.equal(flat(home).length, 1);
-  assert.equal(flat(home).find((b) => /Open MySub App/.test(b.text)).style, "success");
+  assert.equal(flat(home).length, 0);
   for (const d of ["adm:list", "adm:home", "more", "fpwg"])
     assert.equal(byData(home, d), undefined, d); // no chat navigation buttons
   assert.ok(flat(moreMenu()).every((b) => b.style === undefined));
@@ -20,11 +19,11 @@ test("semantic colors: Matrix green (success) Open App only, internal navigation
 test("stripButtonStyles removes style, keeps buttons intact", () => {
   const stripped = stripButtonStyles(mainMenu());
   assert.ok(flat(stripped).every((b) => !("style" in b)));
-  assert.equal(flat(stripped)[0].text, ">_ Open MySub App");
+  assert.deepEqual(flat(stripped), []);
   assert.equal(stripButtonStyles(undefined), undefined);
 });
 
-test("API rejects style -> retry once without styles", async () => {
+test("/start sets built-in App menu button, greeting has no inline buttons", async () => {
   const bodies = [];
   const fetchImpl = async (url, opts = {}) => {
     if (String(url).includes("api.telegram.org")) {
@@ -41,10 +40,9 @@ test("API rejects style -> retry once without styles", async () => {
     { message: { chat: { id: 1, type: "private" }, from: { id: 111 },
       text: "/start" } }, env, fetchImpl);
   assert.equal(handled, true);
-  assert.equal(bodies.length, 3); // setChatMenuButton + styled + retry
-  assert.ok(JSON.stringify(bodies[1]).includes('"style":"success"'));
-  assert.ok(!JSON.stringify(bodies[2]).includes('"style"'));
-  assert.equal(bodies[2].text, bodies[1].text);
-  assert.equal(bodies[0].menu_button.text, ">_ Open");
+  assert.equal(bodies.length, 2); // setChatMenuButton + greeting
+  assert.equal(bodies[1].text, "Hello, use the App");
+  assert.deepEqual(bodies[1].reply_markup, { inline_keyboard: [] });
+  assert.equal(bodies[0].menu_button.text, "App");
   assert.equal(bodies[0].menu_button.type, "web_app");
 });

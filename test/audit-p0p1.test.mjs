@@ -253,7 +253,7 @@ test("P1b record-before-send: recorded first, expiry from record, silent state l
   assert.ok(days > 29 && days <= 30, `expiry ~30d from record: ${days}`);
   assert.ok(kv.has(`mysub:iss:${item.id}`));
   assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
-  assert.match(sent.filter((m) => m.text).at(-1).text, /All controls are in the app/);
+  assert.match(sent.filter((m) => m.text).at(-1).text, /Hello, use the App/);
   assert.equal(codeBlocks(sent).length, 0);
 });
 

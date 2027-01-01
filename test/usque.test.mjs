@@ -169,9 +169,9 @@ test("generation core private: 1 subscription link Hiddify+Shadowrocket, no docu
   for (const text of ["/cfwg", "/mywg", "/fpwg"]) {
     const m = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text } };
     assert.equal(await handleUpdate(m, env, fake), true, text);
-    assert.match(calls.at(-1).body.text, /All controls are in the app/, text);
+    assert.match(calls.at(-1).body.text, /Hello, use the App/, text);
     assert.deepEqual(calls.at(-1).body.reply_markup.inline_keyboard.flat()
-      .map((b) => b.text), [">_ Open MySub App"], text);
+      .map((b) => b.text), [], text);
   }
   assert.equal(calls.filter((c) => c.kind === "cloudflare").length, cfBefore);
   // admin unlimited: generation core immediately again
@@ -196,12 +196,12 @@ test("generation core private: 1 subscription link Hiddify+Shadowrocket, no docu
 test("help internal + chat aliases are Open App only", async () => {
   assert.match(helpMessage().text, /MYWG \+ FPWG together, 1 subscription link/);
   assert.deepEqual(mainMenu().inline_keyboard.flat().map((b) => b.text),
-    [">_ Open MySub App"]);
+    []);
   for (const p of ["/help", "/masque", "/usque", "/mywg"]) {
     const m = await route(p);
-    assert.match(m.text, /All controls are in the app/, p);
+    assert.match(m.text, /Hello, use the App/, p);
     assert.deepEqual(m.reply_markup.inline_keyboard.flat().map((b) => b.text),
-      [">_ Open MySub App"], p);
+      [], p);
   }
 });
 

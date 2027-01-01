@@ -54,9 +54,9 @@ test("one tab: stale/deleted tab edit failure falls back to new tab", async () =
   await handleUpdate(cb("more", 555), env, fetchImpl); // edit fails -> send
   const sends = calls.filter((c) => c.method === "sendMessage");
   assert.equal(sends.length, 2);
-  assert.match(sends[1].body.text, /All controls are in the app/);
+  assert.match(sends[1].body.text, /Hello, use the App/);
   assert.deepEqual(sends[1].body.reply_markup.inline_keyboard.flat()
-    .map((b) => b.text), [">_ Open MySub App"]);
+    .map((b) => b.text), []);
   const del = calls.find((c) => c.method === "deleteMessage");
   assert.equal(del.body.message_id, 555); // stale tab cleaned, id updated
 });
@@ -76,9 +76,9 @@ test("one tab: stale callbacks edit tapped message to Open App, no new sends", a
   assert.deepEqual(edits.map((c) => c.body.message_id),
     [555, 555, 555, 555, 999]);
   for (const e of edits) {
-    assert.match(e.body.text, /All controls are in the app/);
+    assert.match(e.body.text, /Hello, use the App/);
     assert.deepEqual(e.body.reply_markup.inline_keyboard.flat()
-      .map((b) => b.text), [">_ Open MySub App"]);
+      .map((b) => b.text), []);
   }
   const answers = calls.filter((c) => c.method === "answerCallbackQuery");
   assert.equal(answers.length, 5);

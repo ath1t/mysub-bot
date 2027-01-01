@@ -82,9 +82,9 @@ test("chat callbacks Open App only; internal editor edits in place",async()=>{
     assert.ok(tg.some(c=>c.method==="answerCallbackQuery"),data);
     const edit=tg.find(c=>c.method==="editMessageText");
     assert.equal(edit.body.message_id,42,data);
-    assert.match(edit.body.text,/All controls are in the app/,data);
+    assert.match(edit.body.text,/Hello, use the App/,data);
     assert.deepEqual(edit.body.reply_markup.inline_keyboard.flat()
-      .map(b=>b.text),[">_ Open MySub App"],data);
+      .map(b=>b.text),[],data);
     assert.ok(!tg.some(c=>c.method==="sendMessage"),data);
   }
   // Internal admin editor (app-era logic) still renders the editor.
@@ -109,7 +109,7 @@ test("editor via app: invalid retry, save, mode/scanner/vhttp/reset",async()=>{
     "adm:srv:edit:portOverride",{messageId:42});
   assert.match(tg.at(-1).body.text,/Send the new value/);
   await handleUpdate(msg("8443"),env,fetchImpl);
-  assert.match(tg.at(-1).body.text,/All controls are in the app/);
+  assert.match(tg.at(-1).body.text,/Hello, use the App/);
   assert.equal((await getServerSettings(env,fetchImpl)).portOverride,null);
   // App server-field: invalid -> 409, value unchanged; valid -> saved.
   let r=await app({action:"admin-global",op:"server-field",
@@ -161,7 +161,7 @@ test("per-key endpoint edit via app updates registry only",async()=>{
   assert.match(tg.at(-1).body.text,/Registry only/);
   // Chat text does not apply the pending edit anymore.
   await handleUpdate(msg("162.159.198.5:8443"),env,fetchImpl);
-  assert.match(tg.at(-1).body.text,/All controls are in the app/);
+  assert.match(tg.at(-1).body.text,/Hello, use the App/);
   assert.equal((await getIssuance(env,id,fetchImpl)).endpoint,"162.159.198.1:443");
   let r=await app({action:"admin-action",op:"endpoint",id,value:"bad host"},fetchImpl);
   assert.equal(r.status,409);

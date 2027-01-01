@@ -38,9 +38,7 @@ test("generation frames: loading label/style -> done success / failed danger", (
 });
 
 test("generate buttons colored primary incl. web_app FPWG", () => {
-  const home = flat(mainMenu());
-  assert.equal(home.find((b) => /Open MySub App/.test(b.text)).style, "success");
-  assert.equal(home.find((b) => b.web_app).style, "success");
+  assert.deepEqual(flat(mainMenu()), []);
   const offer = flat(fpwgOfferMessage().reply_markup);
   assert.ok(offer.filter((b) => b.style === "primary").length >= 2);
 });
@@ -60,9 +58,9 @@ test("stale noop/generate callbacks: chat re-renders Open App only", async () =>
     assert.deepEqual(calls.map((c) => c.kind),
       ["answerCallbackQuery", "editMessageText"], data);
     assert.equal(calls[0].body.text, "", data); // no Generating/Working toast
-    assert.match(calls[1].body.text, /All controls are in the app/, data);
+    assert.match(calls[1].body.text, /Hello, use the App/, data);
     assert.deepEqual(flat(calls[1].body.reply_markup).map((b) => b.text),
-      [">_ Open MySub App"], data);
+      [], data);
   }
 });
 

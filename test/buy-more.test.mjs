@@ -96,6 +96,6 @@ test("buy more UI: app only, admin requests, chat launcher has no Buy More", asy
     "Key requests", "Approve +1 key", "Decline", "request-extra", "admin-request-decide"])
     assert.ok(html.includes(s), s);
   const userFlat = mainMenu(false).inline_keyboard.flat();
-  assert.deepEqual(userFlat.map(b=>b.text), [">_ Open MySub App"]);
-  assert.equal(mainMenu(true).inline_keyboard.flat().length, 1);
+  assert.deepEqual(userFlat.map(b=>b.text), []);
+  assert.equal(mainMenu(true).inline_keyboard.flat().length, 0);
 });

@@ -21,7 +21,7 @@ function initData(id) {
 }
 const onlyOpen = (markup, admin = false) => assert.deepEqual(
   markup.inline_keyboard.flat().map((b) => b.text),
-  [">_ Open MySub App"]);
+  []);
 
 function fakeAll() {
   const kv = new Map(), zsets = new Map(), calls = [];
@@ -75,10 +75,10 @@ test("non-admin: Open App only, admin taps/commands warn only, no panel/data", a
     const { fetchImpl, calls } = fakeAll();
     assert.equal(await handleUpdate(msg(99, "/start"), env, fetchImpl), true);
     const start = calls.at(-1)[1];
-    assert.match(start.text, /All controls are in the app/);
-    assert.match(start.text, /1 key\/month/);
+    assert.match(start.text, /Hello, use the App/);
+    assert.equal(start.text, "Hello, use the App");
     onlyOpen(start.reply_markup);
-    assert.deepEqual(mainMenu(false).inline_keyboard.flat().map(b=>b.text), [">_ Open MySub App"]);
+    assert.deepEqual(mainMenu(false).inline_keyboard.flat().map(b=>b.text), []);
     // Stale admin/subscription callbacks: toast + rendered warning,
     // both "Only admin has access", Open App button only, no data.
     for (const data of ["sub", "country", "cc:SG", "adm:home", "adm:stats",
@@ -101,24 +101,25 @@ test("non-admin: Open App only, admin taps/commands warn only, no panel/data", a
     // Non-admin generation/keys live in app: chat commands just launch it.
     for (const text of ["/mywg", "/fpwg", "/help"]) {
       await handleUpdate(msg(99, text), env, fetchImpl);
-      assert.match(calls.at(-1)[1].text, /All controls are in the app/, text);
+      assert.match(calls.at(-1)[1].text, /Hello, use the App/, text);
       onlyOpen(calls.at(-1)[1].reply_markup);
     }
   }
 });
 
-test("non-admin /start: Open MySub App button only", async () => {
+test("non-admin /start: greeting, no inline buttons, built-in App menu button set", async () => {
   for (let round = 0; round < 3; round++) {
     const { fetchImpl, calls } = fakeAll();
     assert.equal(await handleUpdate(msg(99, "/start"), env, fetchImpl), true);
-    const kb = calls.at(-1)[1].reply_markup.inline_keyboard;
-    assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data || b.web_app?.url || b.url])), [
-      [[">_ Open MySub App", "https://mysub-bot.vercel.app/app.html"]],
-    ]);
+    assert.equal(calls.at(-1)[1].text, "Hello, use the App");
+    assert.deepEqual(calls.at(-1)[1].reply_markup.inline_keyboard, []);
+    assert.ok(String(calls[0][0]).endsWith("/setChatMenuButton"));
+    assert.deepEqual(calls[0][1].menu_button,
+      { type: "web_app", text: "App", web_app: { url: "https://mysub-bot.vercel.app/app.html" } });
   }
 });
 
-test("keyboard fallback: Telegram rejecting style/web_app still delivers buttons", async () => {
+test("start: no inline keyboard to reject; built-in App menu button set", async () => {
   const calls = [];
   const fetchImpl = async (url, opts) => {
     const body = opts?.body ? JSON.parse(opts.body) : null;
@@ -134,14 +135,10 @@ test("keyboard fallback: Telegram rejecting style/web_app still delivers buttons
   };
   assert.equal(await handleUpdate(msg(42, "/start"), env, fetchImpl), true);
   const last = calls.at(-1);
-  // styled+web_app rejected -> unstyled retry -> url downgrade: still delivered
-  assert.equal(calls.length, 4); // setChatMenuButton + 3 message attempts
-  assert.deepEqual(last.reply_markup.inline_keyboard.flat().map((b) => b.text),
-    [">_ Open MySub App"]);
-  assert.equal(last.reply_markup.inline_keyboard.flat()[0].url,
-    "https://mysub-bot.vercel.app/app.html");
-  assert.ok(!JSON.stringify(last.reply_markup).includes("web_app"));
-  assert.ok(!JSON.stringify(last.reply_markup).includes('"style"'));
+  assert.equal(calls.length, 2); // setChatMenuButton + greeting
+  assert.equal(calls[0].menu_button.text, "App");
+  assert.equal(last.text, "Hello, use the App");
+  assert.deepEqual(last.reply_markup, { inline_keyboard: [] });
 });
 
 test("non-admin app My Keys: own only, no admin controls; chat /keys warns", async () => {
@@ -184,8 +181,8 @@ test("admin chat: Open App only too (panel is in the app)", async () => {
   const { fetchImpl, calls } = fakeAll();
   for (const text of ["/start", "/myid", "/admin", "/keys", "/stats", "/mywg"]) {
     assert.equal(await handleUpdate(msg(42, text), env, fetchImpl), true, text);
-    assert.match(calls.at(-1)[1].text, /All controls are in the app/, text);
-    assert.ok(!/1 key\/month/.test(calls.at(-1)[1].text), text);
+    assert.match(calls.at(-1)[1].text, /Hello, use the App/, text);
+    assert.equal(calls.at(-1)[1].text, "Hello, use the App", text);
     onlyOpen(calls.at(-1)[1].reply_markup, true);
   }
   const me = await handleApp(env, { action: "me", initData: initData(42) }, fetchImpl);

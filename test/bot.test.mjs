@@ -16,9 +16,9 @@ function initData(id) {
   return p.toString();
 }
 const onlyOpenApp = (m) => {
-  assert.match(m.text, /All controls are in the app/);
+  assert.match(m.text, /Hello, use the App/);
   assert.deepEqual(m.reply_markup.inline_keyboard.flat().map((b) => b.text),
-    [">_ Open MySub App"]);
+    []);
 };
 import handler from "../api/webhook.js";
 
@@ -37,7 +37,7 @@ test("chat routes Open App only; internal sub/country/help preserved", async () 
     const m = await route(p, fetch, false);
     assert.equal(m.text, "Only admin has access", p);
     assert.deepEqual(m.reply_markup.inline_keyboard.flat().map((b) => b.text),
-      [">_ Open MySub App"], p);
+      [], p);
   }
   assert.match(helpMessage().text, /\/country SG/);
   const sub = subscriptionMessage();
@@ -101,10 +101,7 @@ test("handleUpdate replies + answers callback, ignores non-text", async () => {
 test("mini app web_app button + page", async () => {
   assert.equal(MINI_APP_URL, "https://mysub-bot.vercel.app/app.html");
   assert.equal(FALLBACK_APP_URL, "https://mysub-bot.vercel.app/app.html");
-  const flat = mainMenu().inline_keyboard.flat();
-  assert.equal(flat.length, 1);
-  assert.deepEqual(flat[0].web_app, { url: MINI_APP_URL });
-  assert.equal(flat[0].text, ">_ Open MySub App");
+  assert.deepEqual(mainMenu().inline_keyboard, []);
   onlyOpenApp(await route("/app"));
   const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
   for (const s of ["telegram-web-app.js", "Telegram.WebApp",

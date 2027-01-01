@@ -207,9 +207,9 @@ test("generation stores encrypted blocks; app recopy returns same link; chat Ope
     assert.equal(await handleUpdate({ message: { chat: { id: 1, type: "private" },
       from: { id: 111 }, text } }, env, fetchImpl), true, text);
     const shown = sent.filter((m) => m.text).at(-1);
-    assert.match(shown.text, /All controls are in the app/, text);
+    assert.match(shown.text, /Hello, use the App/, text);
     assert.deepEqual(shown.reply_markup.inline_keyboard.flat()
-      .map((b) => b.text), [">_ Open MySub App"], text);
+      .map((b) => b.text), [], text);
   }
   assert.equal(sent.filter((m) => m.text?.includes("<pre>")).length, 0);
 });
