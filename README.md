@@ -33,7 +33,7 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 ## Chat = launcher only
 
 All control in the Mini App (Thio 2027-01-01): any chat message or
-stale button only renders **📱 Open MySub App**. Generate/probe,
+stale button only renders **>_ Open MySub App** (Matrix green). Generate/probe,
 keys, admin, subscriptions and settings live in the app behind
 signed Telegram `initData`. Non-admin admin taps warn only
 "Only admin has access".
@@ -63,7 +63,7 @@ retry message.
 
 ## Mini App
 
-Telegram Mini App (2027-01-01): **📱 Open MySub App** (only chat
+Telegram Mini App (2027-01-01): **>_ Open MySub App** (only chat
 button, both roles) opens the full-screen app at
 <https://mysub-bot.vercel.app/app.html> — Home (phone probe +
 generate, 1 SUB key, 2 ready links copy: Hiddify + Shadowrocket),
@@ -76,8 +76,11 @@ cleanup, terminate all) and Server editor.
 Every `/api/app` call requires signed Telegram `initData`;
 non-admin = 1 key/month, own keys only, admin actions warn
 "Only admin has access"; admin = unlimited. No chat fallback
-menus. Optional BotFather polish:
-`/setmenubutton` pointing at <https://mysub-bot.vercel.app/app.html>.
+menus. On `/start` the bot also sets the persistent chat menu
+button via `setChatMenuButton` to **>_ Open** → app.html (label
+only: Telegram/BotFather allow no color/font styling there, the
+client theme owns its colors; the inline start button is Matrix
+green via Bot API `style: "success"`).
 
 ## Deploy on Vercel
 

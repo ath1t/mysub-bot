@@ -5,10 +5,10 @@ import { mainMenu, moreMenu, stripButtonStyles, handleUpdate } from "../lib/bot.
 const flat = (m) => m.inline_keyboard.flat();
 const byData = (m, d) => flat(m).find((b) => b.callback_data === d);
 
-test("semantic colors: primary Open App only, internal navigation unstyled", () => {
+test("semantic colors: Matrix green (success) Open App only, internal navigation unstyled", () => {
   const home = mainMenu();
   assert.equal(flat(home).length, 1);
-  assert.equal(flat(home).find((b) => /Open MySub App/.test(b.text)).style, "primary");
+  assert.equal(flat(home).find((b) => /Open MySub App/.test(b.text)).style, "success");
   for (const d of ["adm:list", "adm:home", "more", "fpwg"])
     assert.equal(byData(home, d), undefined, d); // no chat navigation buttons
   assert.ok(flat(moreMenu()).every((b) => b.style === undefined));
@@ -41,8 +41,10 @@ test("API rejects style -> retry once without styles", async () => {
     { message: { chat: { id: 1, type: "private" }, from: { id: 111 },
       text: "/start" } }, env, fetchImpl);
   assert.equal(handled, true);
-  assert.equal(bodies.length, 2);
-  assert.ok(JSON.stringify(bodies[0]).includes('"style":"primary"'));
-  assert.ok(!JSON.stringify(bodies[1]).includes('"style"'));
-  assert.equal(bodies[1].text, bodies[0].text);
+  assert.equal(bodies.length, 3); // setChatMenuButton + styled + retry
+  assert.ok(JSON.stringify(bodies[1]).includes('"style":"success"'));
+  assert.ok(!JSON.stringify(bodies[2]).includes('"style"'));
+  assert.equal(bodies[2].text, bodies[1].text);
+  assert.equal(bodies[0].menu_button.text, ">_ Open");
+  assert.equal(bodies[0].menu_button.type, "web_app");
 });

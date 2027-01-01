@@ -134,7 +134,7 @@ test("keyboard fallback: Telegram rejecting style/web_app still delivers buttons
   assert.equal(await handleUpdate(msg(42, "/start"), env, fetchImpl), true);
   const last = calls.at(-1);
   // styled+web_app rejected -> unstyled retry -> url downgrade: still delivered
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 4); // setChatMenuButton + 3 message attempts
   assert.deepEqual(last.reply_markup.inline_keyboard.flat().map((b) => b.text),
     [">_ Open MySub App"]);
   assert.equal(last.reply_markup.inline_keyboard.flat()[0].url,

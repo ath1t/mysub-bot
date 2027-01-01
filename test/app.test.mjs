@@ -42,7 +42,7 @@ test("mini app: page + chat is Open App only, both roles", async () => {
     assert.equal(flat.length, 1, "chat launcher only");
     assert.equal(flat[0].text, ">_ Open MySub App");
     assert.equal(flat[0].web_app?.url, MINI_APP_URL);
-    assert.equal(flat[0].style, "primary");
+    assert.equal(flat[0].style, "success");
     assert.ok(!/Generate|My Keys|Subscriptions|Admin|More/.test(flat[0].text));
   }
   assert.deepEqual(mainMenu(true), mainMenu(false));

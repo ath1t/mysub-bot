@@ -39,8 +39,8 @@ test("generation frames: loading label/style -> done success / failed danger", (
 
 test("generate buttons colored primary incl. web_app FPWG", () => {
   const home = flat(mainMenu());
-  assert.equal(home.find((b) => /Open MySub App/.test(b.text)).style, "primary");
-  assert.equal(home.find((b) => b.web_app).style, "primary");
+  assert.equal(home.find((b) => /Open MySub App/.test(b.text)).style, "success");
+  assert.equal(home.find((b) => b.web_app).style, "success");
   const offer = flat(fpwgOfferMessage().reply_markup);
   assert.ok(offer.filter((b) => b.style === "primary").length >= 2);
 });
