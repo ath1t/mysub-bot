@@ -39,13 +39,13 @@ test("mini app: page + chat is Open App only, both roles", async () => {
   assert.equal(MINI_APP_URL, "https://mysub-bot.vercel.app/app.html");
   for (const admin of [true, false]) {
     const flat = mainMenu(admin).inline_keyboard.flat();
-    assert.equal(flat.length, 1, "chat launcher only");
+    assert.equal(flat.length, admin ? 1 : 2, "launcher (+Buy More non-admin)");
     assert.equal(flat[0].text, ">_ Open MySub App");
     assert.equal(flat[0].web_app?.url, MINI_APP_URL);
     assert.equal(flat[0].style, "success");
     assert.ok(!/Generate|My Keys|Subscriptions|Admin|More/.test(flat[0].text));
   }
-  assert.deepEqual(mainMenu(true), mainMenu(false));
+  assert.equal(mainMenu(false).inline_keyboard.flat()[1].url, "https://t.me/user_8372602610");
   const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
   for (const s of ["telegram-web-app.js", "/api/app", "Probe + generate",
     "Copy Hiddify link", "Copy Shadowrocket link", "My Keys", "Admin Keys",

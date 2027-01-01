@@ -19,8 +19,9 @@ function initData(id) {
   p.set("hash", createHmac("sha256", secret).update(check).digest("hex"));
   return p.toString();
 }
-const onlyOpen = (markup) => assert.deepEqual(
-  markup.inline_keyboard.flat().map((b) => b.text), [">_ Open MySub App"]);
+const onlyOpen = (markup, admin = false) => assert.deepEqual(
+  markup.inline_keyboard.flat().map((b) => b.text),
+  admin ? [">_ Open MySub App"] : [">_ Open MySub App", "Buy More"]);
 
 function fakeAll() {
   const kv = new Map(), zsets = new Map(), calls = [];
@@ -77,7 +78,7 @@ test("non-admin: Open App only, admin taps/commands warn only, no panel/data", a
     assert.match(start.text, /All controls are in the app/);
     assert.match(start.text, /1 key\/month/);
     onlyOpen(start.reply_markup);
-    assert.deepEqual(mainMenu(true), mainMenu(false)); // admin chat identical
+    assert.equal(mainMenu(false).inline_keyboard.flat()[1].text, "Buy More");
     // Stale admin/subscription callbacks: toast + rendered warning,
     // both "Only admin has access", Open App button only, no data.
     for (const data of ["sub", "country", "cc:SG", "adm:home", "adm:stats",
@@ -111,8 +112,9 @@ test("non-admin /start: Open MySub App button only", async () => {
     const { fetchImpl, calls } = fakeAll();
     assert.equal(await handleUpdate(msg(99, "/start"), env, fetchImpl), true);
     const kb = calls.at(-1)[1].reply_markup.inline_keyboard;
-    assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data || b.web_app?.url])), [
+    assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data || b.web_app?.url || b.url])), [
       [[">_ Open MySub App", "https://mysub-bot.vercel.app/app.html"]],
+      [["Buy More", "https://t.me/user_8372602610"]],
     ]);
   }
 });
@@ -185,7 +187,7 @@ test("admin chat: Open App only too (panel is in the app)", async () => {
     assert.equal(await handleUpdate(msg(42, text), env, fetchImpl), true, text);
     assert.match(calls.at(-1)[1].text, /All controls are in the app/, text);
     assert.ok(!/1 key\/month/.test(calls.at(-1)[1].text), text);
-    onlyOpen(calls.at(-1)[1].reply_markup);
+    onlyOpen(calls.at(-1)[1].reply_markup, true);
   }
   const me = await handleApp(env, { action: "me", initData: initData(42) }, fetchImpl);
   assert.deepEqual([me.json.admin, me.json.limit], [true, "unlimited"]);

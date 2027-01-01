@@ -267,3 +267,8 @@ Credit: Freeport (AGPL-3.0). No Freeport code is embedded or copied
 in this bot — only its public API is fetched, so AGPL copyleft does
 not attach to this codebase. If Freeport code were ever embedded,
 the combined work would need AGPL-3.0 licensing + source offer.
+
+
+## Buy More
+
+Non-admins: 1 free key/month. **Buy More** (app Home + chat launcher) leads to https://t.me/user_8372602610. Users can **Request extra key** in the app; admin approves (+1 generation credit) or declines per request in Admin → Key requests, and the user is notified.

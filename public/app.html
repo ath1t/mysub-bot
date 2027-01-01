@@ -120,6 +120,12 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
   <button class="primary" id="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Probe + generate</button>
   <button class="ghost" id="now">Generate now (Freeport)</button>
  </div></div>
+ <div class="card" id="buyCard" hidden><h2>Buy More</h2>
+ <p class="muted" id="buyText">Free limit: 1 key / month. Want another key? Buy More, then request approval here.</p>
+ <div class="stack">
+  <button class="primary" id="buyMore">Buy More</button>
+  <button class="ghost" id="reqExtra">Request extra key</button>
+ </div></div>
  <div class="card" id="result" hidden><h2 id="rname">Ready to use</h2>
   <div class="step"><b>1/2 Hiddify</b><p class="muted">Copy, then + → Add profile → URL → Connect</p>
   <div class="mono" id="lh"></div>
@@ -141,7 +147,8 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
 <section id="tab-subs" aria-label="Subscriptions"><div id="subs" aria-live="polite"></div></section>
 
 <section id="tab-admin" aria-label="Admin"><div class="stats" id="stats"></div>
- <div class="card" style="margin-top:12px"><h2>Settings</h2><div id="settings" class="stack"></div></div>
+ <div class="card" style="margin-top:12px"><h2>Key requests</h2><div id="requests" aria-live="polite"></div></div>
+ <div class="card"><h2>Settings</h2><div id="settings" class="stack"></div></div>
  <div class="card"><h2>Server editor</h2><p class="muted" id="serverInfo"></p><div id="server" class="stack"></div></div>
  <p class="muted">Manage keys in the Keys tab: re-copy, limit, terminate, delete, ban, extend, expire, endpoint.</p></section>
 
@@ -184,7 +191,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
  if(!admin&&(b.dataset.tab==="admin"||b.dataset.tab==="subs")){toast("Only admin has access");return}
  document.querySelectorAll("nav button").forEach(x=>{if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="tab-"+b.dataset.tab));
- if(b.dataset.tab==="keys")loadKeys(); if(b.dataset.tab==="admin"){loadStats();loadSettings()} if(b.dataset.tab==="subs")loadSubs();});
+ if(b.dataset.tab==="keys")loadKeys(); if(b.dataset.tab==="admin"){loadStats();loadSettings();loadRequests()} if(b.dataset.tab==="subs")loadSubs();});
 function fetchT(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  return fetch(url,{mode:"no-cors",cache:"no-store",signal:c.signal}).finally(()=>clearTimeout(t))}
 async function probeOne(c){const t0=performance.now();let outcome="answered";
@@ -225,9 +232,30 @@ async function run(useProbe){
     await batch(top,"Confirming top edges round "+round)}}
   setFill(90);$("status").textContent="Generating 1 SUB key…";
   await generate(results,!useProbe);
- }catch(e){$("status").textContent=""+e.message+" — retry, or Generate now.";probeId=null}
+ }catch(e){$("status").textContent=""+e.message+" — retry, or Generate now.";probeId=null;
+  if(!admin&&/Monthly limit/.test(e.message)&&$("buyCard")){
+   $("buyCard").hidden=false;$("buyCard").scrollIntoView({behavior:"smooth"})}}
  $("go").disabled=$("now").disabled=false;}
 $("go").onclick=()=>run(true);$("now").onclick=()=>run(false);
+const BUY_URL="https://t.me/user_8372602610";
+$("buyMore").onclick=()=>{try{tg.openTelegramLink(BUY_URL)}catch(e){location.href=BUY_URL}};
+$("reqExtra").onclick=async()=>{try{const b=await api("request-extra");
+ $("reqExtra").disabled=true;$("reqExtra").textContent="Request pending — waiting admin approval";
+ toast(b.duplicate?"Request already pending":"Request sent to admin")}catch(e){toast(""+e.message)}};
+async function loadRequests(){if(!admin)return;try{const b=await api("admin-requests");
+ const box=$("requests");box.innerHTML=b.requests.length?"":'<p class="muted">No key requests.</p>';
+ for(const r of b.requests){const d=document.createElement("div");d.className="key";
+  d.innerHTML="<h3><span></span><span class=pill></span></h3><p></p><div class=actions></div>";
+  d.querySelector("h3 span").textContent=r.name+(r.username?" @"+r.username:"");
+  d.querySelector(".pill").textContent=r.status;
+  d.querySelector("p").textContent="requested "+fmt(r.ts);
+  if(r.status==="pending")for(const[dec,label,cls]of[["approve","Approve +1 key","ghost"],["decline","Decline","danger"]]){
+   const btn=document.createElement("button");btn.className=cls;btn.textContent=label;
+   btn.onclick=async()=>{if(!confirm(label+" for "+r.name+"?"))return;
+    try{await api("admin-request-decide",{id:r.id,decision:dec});toast(label+" done");loadRequests()}
+    catch(e){toast(""+e.message)}};d.querySelector(".actions").appendChild(btn)}
+  box.appendChild(d)}}catch(e){$("requests").innerHTML='<p class="muted"></p>';
+  $("requests").querySelector("p").textContent=e.message}}
 const fmt=ts=>ts?new Date(ts).toISOString().slice(0,10):"—";
 async function loadKeys(owner){
  $("keys").innerHTML='<div class="card" aria-label="Loading keys"><div class="skel" style="width:45%"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div></div>';
@@ -320,7 +348,11 @@ async function loadStats(){if(!admin)return;try{const{stats:s}=await api("admin-
  catch(e){$("stats").innerHTML='<div class="card empty"><h2>Could not load stats</h2><p class="muted"></p></div>';$("stats").querySelector(".muted").textContent=e.message}}
 (async()=>{try{const me=await api("me");admin=me.admin;
   $("badge").textContent=(admin?"Admin · unlimited":""+me.limit)+" · Hi "+me.name;
-  if(admin){$("adminTab").hidden=false;$("subsTab").hidden=false;$("ownerRow").hidden=false}
+  if(admin){$("adminTab").hidden=false;$("subsTab").hidden=false;$("ownerRow").hidden=false;$("buyCard").remove()}
+  else{$("buyCard").hidden=false;
+   if(me.credits>0)$("buyText").textContent="You have "+me.credits+" approved extra generation(s). Generate above.";
+   if(me.requestPending){$("reqExtra").disabled=true;
+    $("reqExtra").textContent="Request pending — waiting admin approval"}}
   else{for(const id of["adminTab","subsTab","tab-admin","tab-subs","ownerRow","counts"])$(id)?.remove()}
  }catch(e){$("badge").textContent=""+e.message}})();
 </script></body></html>
