@@ -37,7 +37,7 @@ test("chat routes Open App only; internal sub/country/help preserved", async () 
     const m = await route(p, fetch, false);
     assert.equal(m.text, "Only admin has access", p);
     assert.deepEqual(m.reply_markup.inline_keyboard.flat().map((b) => b.text),
-      [">_ Open MySub App", "Buy More"], p);
+      [">_ Open MySub App"], p);
   }
   assert.match(helpMessage().text, /\/country SG/);
   const sub = subscriptionMessage();

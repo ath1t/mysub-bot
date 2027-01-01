@@ -21,7 +21,7 @@ function initData(id) {
 }
 const onlyOpen = (markup, admin = false) => assert.deepEqual(
   markup.inline_keyboard.flat().map((b) => b.text),
-  admin ? [">_ Open MySub App"] : [">_ Open MySub App", "Buy More"]);
+  [">_ Open MySub App"]);
 
 function fakeAll() {
   const kv = new Map(), zsets = new Map(), calls = [];
@@ -78,7 +78,7 @@ test("non-admin: Open App only, admin taps/commands warn only, no panel/data", a
     assert.match(start.text, /All controls are in the app/);
     assert.match(start.text, /1 key\/month/);
     onlyOpen(start.reply_markup);
-    assert.equal(mainMenu(false).inline_keyboard.flat()[1].text, "Buy More");
+    assert.deepEqual(mainMenu(false).inline_keyboard.flat().map(b=>b.text), [">_ Open MySub App"]);
     // Stale admin/subscription callbacks: toast + rendered warning,
     // both "Only admin has access", Open App button only, no data.
     for (const data of ["sub", "country", "cc:SG", "adm:home", "adm:stats",
@@ -114,7 +114,6 @@ test("non-admin /start: Open MySub App button only", async () => {
     const kb = calls.at(-1)[1].reply_markup.inline_keyboard;
     assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data || b.web_app?.url || b.url])), [
       [[">_ Open MySub App", "https://mysub-bot.vercel.app/app.html"]],
-      [["Buy More", "https://t.me/user_8372602610"]],
     ]);
   }
 });

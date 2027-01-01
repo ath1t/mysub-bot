@@ -9,7 +9,7 @@ test("home is Open App only, max 2/row", () => {
   assert.deepEqual(kb.flat().map((b) => b.callback_data), [undefined]);
   assert.deepEqual(kb.flat().map((b) => b.text), [">_ Open MySub App"]);
   assert.ok(kb.flat().some((b) => b.web_app?.url.endsWith("/app.html")));
-  assert.equal(mainMenu(false).inline_keyboard.flat()[1].text, "Buy More");
+  assert.deepEqual(mainMenu(false).inline_keyboard.flat().map(b=>b.text), [">_ Open MySub App"]);
   assert.ok(startMessage().text.length < 220);
 });
 test("chat routes are Open App only; internal menus keep back nav", async () => {
@@ -23,7 +23,7 @@ test("chat routes are Open App only; internal menus keep back nav", async () => 
     const m = await route(p, fetch, false);
     assert.equal(m.text, "Only admin has access", p);
     assert.deepEqual(rows(m.reply_markup).flat().map((b) => b.text),
-      [">_ Open MySub App", "Buy More"], p);
+      [">_ Open MySub App"], p);
   }
   // Internal (app-era) menu builders still hierarchical, max 2/row.
   assert.ok(rows(moreMenu()).every((r) => r.length <= 2));

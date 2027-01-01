@@ -90,14 +90,12 @@ test("buy more: request -> admin approve +1 credit -> generate bypass, decline, 
   assert.ok(![...kv.values()].join(" ").includes('"enc":"7"'));
 });
 
-test("buy more UI: home card, admin requests, chat launcher non-admin only", async () => {
+test("buy more UI: app only, admin requests, chat launcher has no Buy More", async () => {
   const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
   for (const s of ["Buy More", "https://t.me/user_8372602610", "Request extra key",
     "Key requests", "Approve +1 key", "Decline", "request-extra", "admin-request-decide"])
     assert.ok(html.includes(s), s);
   const userFlat = mainMenu(false).inline_keyboard.flat();
-  assert.equal(userFlat.length, 2);
-  assert.equal(userFlat[1].text, "Buy More");
-  assert.equal(userFlat[1].url, BUY_MORE_URL);
+  assert.deepEqual(userFlat.map(b=>b.text), [">_ Open MySub App"]);
   assert.equal(mainMenu(true).inline_keyboard.flat().length, 1);
 });
