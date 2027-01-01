@@ -6,7 +6,7 @@ import {
   buildUsqueConfig, generateUsqueConfig, MASQUE_REG_URL,
 } from "../lib/usque.js";
 import { _resetCooldowns } from "../lib/ratelimit.js";
-import { handleUpdate, route, mainMenu } from "../lib/bot.js";
+import { handleUpdate, handleUsque, route, mainMenu, helpMessage } from "../lib/bot.js";
 import { getSubscription } from "../lib/admin.js";
 
 const pinPem = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
@@ -116,31 +116,24 @@ function fakeAll({ failMasque = false, failWg = false } = {}) {
   return { calls, fake };
 }
 const env = { BOT_TOKEN: "TEST", ADMIN_IDS: "42,43" };
-// 2 copies in 1 message/tab: split the single copy message into blocks.
-const codeMsgs = (calls) => calls.filter((c) => ["sendMessage","editMessageText"].includes(c.kind) && c.body.text?.includes("<pre>"))
-  .flatMap((c) => {
-    const parts = c.body.text.split("\n\n");
-    const out = [];
-    for (let i = 0; i < parts.length; i += 1) {
-      if (!parts[i].includes("<pre>")) continue;
-      out.push({ caption: parts[i].split("\n<pre>")[0],
-        content: parts[i].match(/<pre>([\s\S]*)<\/pre>/)[1]
-          .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") + "\n",
-        len: c.body.text.length, messages: 1 });
-    }
-    return out;
-  });
+// App generation returns 2 ready links from state.subUrl.
+const readyLinks = (state) => [state.subUrl, state.subUrl + "?format=sr"];
+const chatTexts = (calls) => calls.filter((c) =>
+  ["sendMessage", "editMessageText"].includes(c.kind)).map((c) => c.body.text || "");
 
-test("/mywg private: 1 subscription link serving Hiddify+Shadowrocket, no documents; group refused; admin unlimited; /cfwg redirects", async () => {
+test("generation core private: 1 subscription link Hiddify+Shadowrocket, no documents; group refused; admin unlimited; chat Open App", async () => {
   const { calls, fake } = fakeAll();
-  const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
-  assert.equal(await handleUpdate(priv, env, fake), true);
-  const fileDocs = calls.filter((c) => c.kind === "document");
-  assert.equal(fileDocs.length, 0, "no documents");
-  const docs = codeMsgs(calls);
-  assert.equal(docs.length, 2, "2 ready links in 1 tab"); assert.match(docs[1].content, /\?format=sr\n$/);
-  assert.match(docs[0].caption, /MYWG\+FPWG ready to use/);
-  const token = docs[0].content.trim().split("/s/")[1];
+  const state = {};
+  assert.equal(await handleUsque(
+    { chatId: 7, chatType: "private", userId: 42 }, env, fake, "combined",
+    { silentChat: true, state }), true);
+  assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
+  assert.equal(chatTexts(calls).length, 0, "silentChat: nothing to chat");
+  const docs = readyLinks(state);
+  assert.equal(docs.length, 2, "2 ready links");
+  assert.match(docs[1], /\?format=sr$/);
+  assert.equal(state.subName, "MYWG+FPWG");
+  const token = docs[0].split("/s/")[1];
   const sub = await getSubscription(env, token, fake);
   assert.equal(sub.ok, true);
   assert.equal(sub.blocks.length, 2);
@@ -157,7 +150,6 @@ test("/mywg private: 1 subscription link serving Hiddify+Shadowrocket, no docume
   assert.ok(sr.includes("dns=1.1.1.1") && sr.includes("ip=172.16.0.2") && sr.includes("udp=1"));
   assert.ok(sr.endsWith("#MYWG"), "auto-name fragment");
   assert.equal(Buffer.from(srq.get("privateKey"), "base64").length, 32);
-  // paste block: subscription text, profile-title name + masque link
   const pasteLines = sub.blocks.find((b) => b.kind === "masque").content.trim().split("\n");
   assert.equal(pasteLines.length, 3, "title + MYWG + FPWG masque");
   assert.equal(Buffer.from(pasteLines[0].split("base64:")[1], "base64").toString(), "MYWG+FPWG");
@@ -172,39 +164,64 @@ test("/mywg private: 1 subscription link serving Hiddify+Shadowrocket, no docume
   assert.equal(link.searchParams.get("transport"), "auto");
   assert.equal(link.searchParams.get("scanner"), "1");
   assert.ok(!sub.blocks[0].content.includes("secret-token"));
-  assert.match(docs[1].caption, /PRIVATE/);
-  // /cfwg removed: redirects to MYWG, no Cloudflare call
+  // Chat /cfwg + /mywg: Open App only, no Cloudflare generation.
   const cfBefore = calls.filter((c) => c.kind === "cloudflare").length;
-  const wgcfMsg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/cfwg" } };
-  await handleUpdate(wgcfMsg, env, fake);
-  assert.match(calls.at(-1).body.text, /MYWG \+ FPWG/);
+  for (const text of ["/cfwg", "/mywg", "/fpwg"]) {
+    const m = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text } };
+    assert.equal(await handleUpdate(m, env, fake), true, text);
+    assert.match(calls.at(-1).body.text, /All controls are in the app/, text);
+    assert.deepEqual(calls.at(-1).body.reply_markup.inline_keyboard.flat()
+      .map((b) => b.text), ["📱 Open MySub App"], text);
+  }
   assert.equal(calls.filter((c) => c.kind === "cloudflare").length, cfBefore);
-  // admin unlimited: /mywg immediately after generates again
-  await handleUpdate(priv, env, fake);
+  // admin unlimited: generation core immediately again
+  const state2 = {};
+  assert.equal(await handleUsque(
+    { chatId: 7, chatType: "private", userId: 42 }, env, fake, "combined",
+    { silentChat: true, state: state2 }), true);
+  assert.ok(state2.subUrl && state2.subUrl !== state.subUrl);
   assert.ok(calls.filter((c) => c.kind === "cloudflare").length > cfBefore);
-  // group refused
+  // group refused in core (private keys), no Cloudflare call
   _resetCooldowns();
   const before = calls.filter((c) => c.kind === "cloudflare").length;
-  const group = { message: { chat: { id: -100, type: "supergroup" }, from: { id: 43 }, text: "/mywg" } };
-  assert.equal(await handleUpdate(group, env, fake), true);
+  const groupState = {};
+  assert.equal(await handleUsque(
+    { chatId: -100, chatType: "supergroup", userId: 43 }, env, fake, "combined",
+    { silentChat: true, state: groupState }), false);
   assert.equal(calls.filter((c) => c.kind === "cloudflare").length, before);
-  assert.match(calls.at(-1).body.text, /private chat/);
+  assert.match(groupState.reason, /private chat/);
+  assert.equal(groupState.subUrl, undefined);
 });
 
-test("help + menu copy counts, aliases kept", async () => {
-  assert.match((await route("/help")).text, /MYWG \+ FPWG together, 1 subscription link/);
-  const buttons = mainMenu().inline_keyboard.flat();
-  assert.ok(buttons.some((b) => /Generate MYWG \+ FPWG/.test(b.text)));
-  assert.match((await route("/masque")).text, /private chat/);
-  assert.match((await route("/usque")).text, /private chat/);
+test("help internal + chat aliases are Open App only", async () => {
+  assert.match(helpMessage().text, /MYWG \+ FPWG together, 1 subscription link/);
+  assert.deepEqual(mainMenu().inline_keyboard.flat().map((b) => b.text),
+    ["📱 Open MySub App"]);
+  for (const p of ["/help", "/masque", "/usque", "/mywg"]) {
+    const m = await route(p);
+    assert.match(m.text, /All controls are in the app/, p);
+    assert.deepEqual(m.reply_markup.inline_keyboard.flat().map((b) => b.text),
+      ["📱 Open MySub App"], p);
+  }
 });
 
-test("/mywg failure: single clear error, no documents, admin retry", async () => {
+test("generation failure: clear state reason, no documents/chat, admin retry works", async () => {
   _resetCooldowns();
   const { calls, fake } = fakeAll({ failMasque: true, failWg: true });
-  const priv = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/mywg" } };
-  assert.equal(await handleUpdate(priv, env, fake), true);
+  const state = {};
+  assert.equal(await handleUsque(
+    { chatId: 7, chatType: "private", userId: 42 }, env, fake, "combined",
+    { silentChat: true, state }), false);
   assert.equal(calls.filter((c) => c.kind === "document").length, 0);
-  assert.equal(codeMsgs(calls).length, 0);
-  assert.match(calls.at(-1).body.text, /generation failed/);
+  assert.equal(chatTexts(calls).length, 0);
+  assert.equal(state.failed, true);
+  assert.match(state.reason, /generation failed/);
+  assert.equal(state.subUrl, undefined);
+  // Admin retry with Cloudflare back: succeeds, fresh link.
+  const ok = fakeAll();
+  const retryState = {};
+  assert.equal(await handleUsque(
+    { chatId: 7, chatType: "private", userId: 42 }, env, ok.fake, "combined",
+    { silentChat: true, state: retryState }), true);
+  assert.match(retryState.subUrl, /\/s\/[A-Za-z0-9_-]{40,}/);
 });

@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { handleUpdate, mainMenu } from "../lib/bot.js";
+import { handleApp } from "../lib/app.js";
 import { claimMonthly, releaseMonthly, MONTH_MS } from "../lib/ratelimit.js";
 import { recordIssuance } from "../lib/admin.js";
 
@@ -9,6 +11,16 @@ const env = { BOT_TOKEN: "TEST", ADMIN_IDS: "42",
 const msg = (id, text) => ({ message: { chat: { id: 7, type: "private" }, from: { id }, text } });
 const cb = (id, data) => ({ callback_query: { id: "q", data, from: { id },
   message: { chat: { id: 7, type: "private" }, message_id: 5 } } });
+function initData(id) {
+  const p = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1000)),
+    user: JSON.stringify({ id, first_name: "T" }) });
+  const check = [...p.entries()].sort().map(([k, v]) => `${k}=${v}`).join("\n");
+  const secret = createHmac("sha256", "WebAppData").update(env.BOT_TOKEN).digest();
+  p.set("hash", createHmac("sha256", secret).update(check).digest("hex"));
+  return p.toString();
+}
+const onlyOpen = (markup) => assert.deepEqual(
+  markup.inline_keyboard.flat().map((b) => b.text), ["📱 Open MySub App"]);
 
 function fakeAll() {
   const kv = new Map(), zsets = new Map(), calls = [];
@@ -57,55 +69,50 @@ test("monthly claim: 1 per 30 days, nextAt, release, fail-closed", async () => {
     "unavailable"); // no Redis = fail-closed
 });
 
-test("non-admin: limited menu, Admin button warns only, no panel/data", async () => {
+test("non-admin: Open App only, admin taps/commands warn only, no panel/data", async () => {
   for (let round = 0; round < 3; round++) {
     const { fetchImpl, calls } = fakeAll();
     assert.equal(await handleUpdate(msg(99, "/start"), env, fetchImpl), true);
     const start = calls.at(-1)[1];
+    assert.match(start.text, /All controls are in the app/);
     assert.match(start.text, /1 key\/month/);
-    const flat = start.reply_markup.inline_keyboard.flat();
-    const labels = flat.map((b) => b.text).join(" ");
-    assert.match(labels, /Generate MYWG \+ FPWG/);
-    assert.ok(!/Subscriptions/.test(labels)); assert.match(labels, /My Keys/);
-    assert.ok(!/Admin/.test(labels)); // separate keyboard: no admin buttons
-    assert.ok(!/More|Website|Node stats/.test(labels)); assert.match(labels,/Open MySub App/);
-    assert.ok(JSON.stringify(mainMenu(true)).includes("More")); // admin unchanged
-    // Subscriptions removed for non-admins: stale tap/command warns only
-    for (const data of ["sub", "country", "cc:SG"]) {
+    onlyOpen(start.reply_markup);
+    assert.deepEqual(mainMenu(true), mainMenu(false)); // admin chat identical
+    // Stale admin/subscription callbacks: toast + rendered warning,
+    // both "Only admin has access", Open App button only, no data.
+    for (const data of ["sub", "country", "cc:SG", "adm:home", "adm:stats",
+        "adm:settings", "adm:srv:reset", "adm:list", "more", "stats"]) {
       const before = calls.length;
       await handleUpdate(cb(99, data), env, fetchImpl);
       const fresh = calls.slice(before);
-      assert.equal(fresh.length, 1, data);
+      assert.equal(fresh.length, 2, data); // answerCallbackQuery + tab edit
+      assert.ok(fresh[0][0].endsWith("/answerCallbackQuery"), data);
       assert.equal(fresh[0][1].text, "Only admin has access", data);
+      assert.equal(fresh[1][1].text, "Only admin has access", data);
+      onlyOpen(fresh[1][1].reply_markup);
     }
-    await handleUpdate(msg(99, "/sub"), env, fetchImpl);
-    assert.equal(calls.at(-1)[1].text, "Only admin has access");
-    await handleUpdate(msg(99, "/country SG"), env, fetchImpl);
-    assert.equal(calls.at(-1)[1].text, "Only admin has access");
-    // Admin-related buttons/commands: warning only, nothing rendered
-    for (const data of ["adm:home", "adm:stats", "adm:settings", "adm:srv:reset", "more", "stats"]) {
-      const before = calls.length;
-      await handleUpdate(cb(99, data), env, fetchImpl);
-      const fresh = calls.slice(before);
-      assert.equal(fresh.length, 1, data); // toast only
-      assert.equal(fresh[0][1].text, "Only admin has access", data);
-    }
-    for (const text of ["/admin", "/terminateall yes", "/stats", "/myid", "/server", "/toggle mywg"]) {
+    for (const text of ["/sub", "/country SG", "/admin", "/terminateall yes",
+        "/stats", "/myid", "/server", "/toggle mywg", "/keys", "/recopy"]) {
       await handleUpdate(msg(99, text), env, fetchImpl);
       assert.equal(calls.at(-1)[1].text, "Only admin has access", text);
-      assert.equal(calls.at(-1)[1].reply_markup, undefined, text);
+      onlyOpen(calls.at(-1)[1].reply_markup);
+    }
+    // Non-admin generation/keys live in app: chat commands just launch it.
+    for (const text of ["/mywg", "/fpwg", "/help"]) {
+      await handleUpdate(msg(99, text), env, fetchImpl);
+      assert.match(calls.at(-1)[1].text, /All controls are in the app/, text);
+      onlyOpen(calls.at(-1)[1].reply_markup);
     }
   }
 });
 
-test("non-admin /start: Mini App + chat fallback keyboard", async () => {
+test("non-admin /start: Open MySub App button only", async () => {
   for (let round = 0; round < 3; round++) {
     const { fetchImpl, calls } = fakeAll();
     assert.equal(await handleUpdate(msg(99, "/start"), env, fetchImpl), true);
     const kb = calls.at(-1)[1].reply_markup.inline_keyboard;
     assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data || b.web_app?.url])), [
       [["📱 Open MySub App", "https://mysub-bot.vercel.app/app.html"]],
-      [["🚀 Generate MYWG + FPWG", "fpwg"], ["🧾 My Keys", "adm:list"]],
     ]);
   }
 });
@@ -126,27 +133,44 @@ test("keyboard fallback: Telegram rejecting style/web_app still delivers buttons
   };
   assert.equal(await handleUpdate(msg(42, "/start"), env, fetchImpl), true);
   const last = calls.at(-1);
-  assert.ok(last.reply_markup.inline_keyboard.flat().length >= 4);
+  // styled+web_app rejected -> unstyled retry -> url downgrade: still delivered
+  assert.equal(calls.length, 3);
+  assert.deepEqual(last.reply_markup.inline_keyboard.flat().map((b) => b.text),
+    ["📱 Open MySub App"]);
+  assert.equal(last.reply_markup.inline_keyboard.flat()[0].url,
+    "https://mysub-bot.vercel.app/app.html");
   assert.ok(!JSON.stringify(last.reply_markup).includes("web_app"));
+  assert.ok(!JSON.stringify(last.reply_markup).includes('"style"'));
 });
 
-test("non-admin My Keys: own only, no admin controls", async () => {
+test("non-admin app My Keys: own only, no admin controls; chat /keys warns", async () => {
   const { fetchImpl, calls } = fakeAll();
   const mine = await recordIssuance(env,
     { type: "mywg-hiddify", userId: 99, endpoint: "masque" }, fetchImpl);
   const theirs = await recordIssuance(env,
     { type: "mywg-hiddify", userId: 123, endpoint: "masque" }, fetchImpl);
+  const r = await handleApp(env, { action: "keys", initData: initData(99) }, fetchImpl);
+  assert.equal(r.status, 200); assert.equal(r.json.admin, false);
+  assert.deepEqual(r.json.keys.map((k) => k.id), [mine]);
+  assert.ok(!JSON.stringify(r.json).includes(theirs));
+  assert.equal(r.json.keys[0].owner, "user");
+  // owner sections are admin-only in the app too: non-admin owner= is ignored
+  const r2 = await handleApp(env,
+    { action: "keys", owner: "admin", initData: initData(99) }, fetchImpl);
+  assert.deepEqual(r2.json.keys.map((k) => k.id), [mine]);
+  // recopy of someone else's key: not found, no link
+  const rc = await handleApp(env,
+    { action: "recopy", id: theirs, initData: initData(99) }, fetchImpl);
+  assert.equal(rc.status, 404);
+  for (const action of ["subscriptions", "admin-settings", "admin-global",
+      "admin-stats", "admin-action"]) {
+    const d = await handleApp(env, { action, id: mine, op: "delete",
+      initData: initData(99) }, fetchImpl);
+    assert.deepEqual([d.status, d.json.error], [403, "Only admin has access"], action);
+  }
   await handleUpdate(msg(99, "/keys"), env, fetchImpl);
-  const list = calls.at(-1)[1];
-  assert.match(list.text, /My Keys/);
-  assert.ok(JSON.stringify(list.reply_markup).includes(mine));
-  assert.ok(!JSON.stringify(list.reply_markup).includes(theirs));
-  assert.ok(!/Terminate|Admin|Delete/.test(JSON.stringify(list.reply_markup)));
-  await handleUpdate(cb(99, `adm:view:${theirs}`), env, fetchImpl);
-  assert.match(calls.at(-1)[1].text, /not found/);
-  await handleUpdate(cb(99, `adm:view:${mine}`), env, fetchImpl);
-  assert.ok(!/Terminate|Ban|Delete|Limit/.test(
-    JSON.stringify(calls.at(-1)[1].reply_markup)));
+  assert.equal(calls.at(-1)[1].text, "Only admin has access");
+  onlyOpen(calls.at(-1)[1].reply_markup);
 });
 
 test("fail-closed: ADMIN_IDS unset = nobody", async () => {
@@ -155,22 +179,28 @@ test("fail-closed: ADMIN_IDS unset = nobody", async () => {
   assert.equal(calls.at(-1)[1].text, "Only admin has access");
 });
 
-test("admin: normal routes + /myid still work", async () => {
+test("admin chat: Open App only too (panel is in the app)", async () => {
   const { fetchImpl, calls } = fakeAll();
-  assert.equal(await handleUpdate(msg(42, "/start"), env, fetchImpl), true);
-  assert.ok(JSON.stringify(calls.at(-1)[1].reply_markup).includes("Admin"));
-  assert.equal(await handleUpdate(msg(42, "/myid"), env, fetchImpl), true);
-  assert.match(calls.at(-1)[1].text, /42/);
+  for (const text of ["/start", "/myid", "/admin", "/keys", "/stats", "/mywg"]) {
+    assert.equal(await handleUpdate(msg(42, text), env, fetchImpl), true, text);
+    assert.match(calls.at(-1)[1].text, /All controls are in the app/, text);
+    assert.ok(!/1 key\/month/.test(calls.at(-1)[1].text), text);
+    onlyOpen(calls.at(-1)[1].reply_markup);
+  }
+  const me = await handleApp(env, { action: "me", initData: initData(42) }, fetchImpl);
+  assert.deepEqual([me.json.admin, me.json.limit], [true, "unlimited"]);
 });
 
 test("non-admin generation blocked after monthly claim, next date shown", async () => {
   const { fetchImpl, calls } = fakeAll();
   const { handleUsque } = await import("../lib/bot.js");
   assert.equal((await claimMonthly(99, env, fetchImpl)).ok, true);
+  const state = {};
   const ok = await handleUsque({ chatId: 7, chatType: "private", userId: 99 },
-    env, fetchImpl, "mywg");
+    env, fetchImpl, "combined", { silentChat: true, state });
   assert.equal(ok, false);
-  const texts = calls.map(([, b]) => b?.text || "").join("\n");
-  assert.match(texts, /Monthly limit: 1 key per month\. Next key:/);
-  assert.match(texts, /Asia\/Yangon/);
+  assert.equal(state.failed, true);
+  assert.match(state.reason, /Monthly limit: 1 key per month\. Next key:/);
+  assert.match(state.reason, /Asia\/Yangon/);
+  assert.equal(calls.length, 0, "silentChat: nothing sent to chat");
 });

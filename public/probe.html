@@ -208,10 +208,10 @@ async function submit(results, useFallback) {
         go.classList.remove("running"); go.classList.add("done");
         go.textContent = "✅ Done";
         if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-        status.textContent = b.fallback
-          ? "✅ Done — Freeport edges used, subscription sent in chat."
-          : "✅ Done — best MASQUE + WG edges picked, subscription sent in chat.";
-        setTimeout(() => tg.close(), 900);
+        status.textContent = (b.fallback
+          ? "✅ Done — Freeport edges used. " : "✅ Done — best edges picked. ") +
+          (b.hiddify ? "Hiddify: " + b.hiddify + " Shadowrocket: " + b.shadowrocket
+                     : "Open My Keys in the app.");
         return;
       }
       if (res.status === 202) { // first attempt still generating: poll
@@ -233,7 +233,7 @@ async function submit(results, useFallback) {
   fallbackBtn.hidden = false;
   if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
   status.textContent = lastErr === "session expired"
-    ? "⚠️ Session expired — close this, tap Generate again in chat."
+    ? "⚠️ Session expired — close this, reopen the app."
     : "⚠️ Failed (" + lastErr + "). Retry, or generate with Freeport edges below.";
 }
 fallbackBtn.addEventListener("click", () => {

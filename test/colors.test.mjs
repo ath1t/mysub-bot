@@ -5,11 +5,12 @@ import { mainMenu, moreMenu, stripButtonStyles, handleUpdate } from "../lib/bot.
 const flat = (m) => m.inline_keyboard.flat();
 const byData = (m, d) => flat(m).find((b) => b.callback_data === d);
 
-test("semantic colors: primary generate, navigation unstyled", () => {
+test("semantic colors: primary Open App only, internal navigation unstyled", () => {
   const home = mainMenu();
+  assert.equal(flat(home).length, 1);
   assert.equal(flat(home).find((b) => /Open MySub App/.test(b.text)).style, "primary");
-  for (const d of ["adm:list", "adm:home", "more"])
-    assert.equal(byData(home, d).style, undefined, d);
+  for (const d of ["adm:list", "adm:home", "more", "fpwg"])
+    assert.equal(byData(home, d), undefined, d); // no chat navigation buttons
   assert.ok(flat(moreMenu()).every((b) => b.style === undefined));
   // only the three Bot API styles, ever
   for (const b of flat(home))

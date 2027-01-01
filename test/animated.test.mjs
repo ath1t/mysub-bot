@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { generateKeyPairSync } from "node:crypto";
 import { progressBar, generationFrame, generationFailedFrame,
-  mainMenu, fpwgOfferMessage, handleUpdate } from "../lib/bot.js";
+  mainMenu, fpwgOfferMessage, handleUpdate, handleUsque } from "../lib/bot.js";
 
 const flat = (m) => m.inline_keyboard.flat();
 
@@ -45,21 +45,28 @@ test("generate buttons colored primary incl. web_app FPWG", () => {
   assert.ok(offer.filter((b) => b.style === "primary").length >= 2);
 });
 
-test("noop animated-state button: toast only, no edit/send", async () => {
+test("stale noop/generate callbacks: chat re-renders Open App only", async () => {
   const calls = [];
   const fake = async (url, opts = {}) => {
     calls.push({ kind: url.split("/").pop(), body: JSON.parse(opts.body) });
-    return { ok: true, json: async () => ({ ok: true }) };
+    return { ok: true, json: async () => ({ ok: true, result: { message_id: 5 } }) };
   };
   const env = { BOT_TOKEN: "t", ADMIN_IDS: "42" };
-  const msg = { callback_query: { id: "q", data: "noop", from: { id: 42 },
-    message: { message_id: 5, chat: { id: 7, type: "private" } } } };
-  assert.equal(await handleUpdate(msg, env, fake), true);
-  assert.deepEqual(calls.map((c) => c.kind), ["answerCallbackQuery"]);
-  assert.match(calls[0].body.text, /Working/);
+  for (const data of ["noop", "mywg", "fpwg-now", "menu"]) {
+    calls.length = 0;
+    const msg = { callback_query: { id: "q", data, from: { id: 42 },
+      message: { message_id: 5, chat: { id: 7, type: "private" } } } };
+    assert.equal(await handleUpdate(msg, env, fake), true, data);
+    assert.deepEqual(calls.map((c) => c.kind),
+      ["answerCallbackQuery", "editMessageText"], data);
+    assert.equal(calls[0].body.text, "", data); // no Generating/Working toast
+    assert.match(calls[1].body.text, /All controls are in the app/, data);
+    assert.deepEqual(flat(calls[1].body.reply_markup).map((b) => b.text),
+      ["📱 Open MySub App"], data);
+  }
 });
 
-test("generation edits progress frames in order, ends ✅ success button", async () => {
+test("generation progress callbacks in order, silentChat state link", async () => {
   const pin = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
     .publicKey.export({ type: "spki", format: "pem" });
   const calls = [];
@@ -81,28 +88,25 @@ test("generation edits progress frames in order, ends ✅ success button", async
     return { ok: true, json: async () => ({ ok: true }) };
   };
   const env = { BOT_TOKEN: "t", ADMIN_IDS: "42" };
-  const msg = { callback_query: { id: "q", data: "mywg", from: { id: 42 },
-    message: { message_id: 5, chat: { id: 7, type: "private" } } } };
-  assert.equal(await handleUpdate(msg, env, fake), true);
-
-  const toast = calls.find((c) => c.kind === "answerCallbackQuery");
-  assert.match(toast.body.text, /Generating/);
-  const edits = calls.filter((c) => c.kind === "editMessageText");
-  assert.ok(edits.length >= 2, `frames: ${edits.length}`);
-  assert.ok(edits.length <= 6, "rate-limit safe edit count");
-  const pcts = edits.map((e) => Number(e.body.text.match(/(\d+)%/)?.[1]));
-  assert.equal(pcts[0], 10);
-  assert.equal(pcts.at(-1), 100);
+  const frames = [], state = {};
+  assert.equal(await handleUsque(
+    { chatId: 7, chatType: "private", userId: 42 }, env, fake, "combined",
+    { silentChat: true, state,
+      onProgress: (pct, stage) => frames.push([pct, stage]) }), true);
+  const pcts = frames.map(([pct]) => pct);
+  assert.deepEqual(pcts, [20, 45, 70, 90]);
   assert.deepEqual(pcts, [...pcts].sort((a, b) => a - b), "monotonic");
-  assert.match(flat(edits[0].body.reply_markup)[0].text, /⏳ Generating MYWG \+ FPWG… 10%/);
-  assert.equal(flat(edits[0].body.reply_markup)[0].style, "primary");
-  const last = flat(edits.at(-1).body.reply_markup);
-  assert.ok(last.some((b) => b.text.includes("My Keys")), "link morphs the one tab");
-  const codes = calls.filter((c) => ["sendMessage","editMessageText"].includes(c.kind) &&
-    c.body.text?.includes("<pre>"));
-  assert.equal(codes.length, 1, "1 link in 1 message/tab");
-  assert.equal(codes[0].body.text.split("<pre>").length - 1, 2);
-  assert.match(codes[0].body.text, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
+  assert.ok(frames.every(([, stage]) => typeof stage === "string" && stage));
+  // progressBar/frame rendering of those milestones (app progress UI)
+  assert.equal(progressBar(pcts[0]), "██░░░░░░░░ 20%");
+  assert.match(flat(generationFrame("MYWG + FPWG", 20, frames[0][1])
+    .reply_markup)[0].text, /⏳ Generating MYWG \+ FPWG… 20%/);
+  assert.equal(flat(generationFrame("MYWG + FPWG", 100, "done")
+    .reply_markup)[0].style, "success");
+  assert.equal(state.subName, "MYWG+FPWG");
+  assert.match(state.subUrl, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
+  assert.equal(state.deliveredInTab, true);
+  assert.equal(calls.length, 0, "silentChat: no chat messages/edits/documents");
 });
 
 test("probe page: animated button states + progress fill + haptics", async () => {

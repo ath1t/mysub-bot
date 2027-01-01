@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generateWgKeypair, buildWgConf, generateWgAccount, buildAmneziaVpnLink, decodeAmneziaVpnLink, buildShadowrocketLink, warpHeaders, reservedFromClientId, pickWgEndpoint, WG_ENDPOINTS } from "../lib/wgcf.js";
 import { validWgEdge, fetchFreeportWgEdge } from "../lib/freeport.js";
-import { handleUpdate } from "../lib/bot.js";
+import { handleUpdate, handleUsque } from "../lib/bot.js";
 import { getSubscription } from "../lib/admin.js";
 import { generateKeyPairSync } from "node:crypto";
 
@@ -61,7 +61,7 @@ test("generateWgAccount registers + conf endpoint verbatim", async () => {
     assert.match(conf, new RegExp(`^${k} = ${v}$`, "m"));
 });
 
-test("/fpwg flow: 1 subscription link, no documents", async () => {
+test("generation core: 1 subscription link, no documents/chat; chat Open App", async () => {
   const pin = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
     .publicKey.export({ type: "spki", format: "pem" });
   const calls = [];
@@ -93,14 +93,14 @@ test("/fpwg flow: 1 subscription link, no documents", async () => {
     return { ok: true, json: async () => ({ ok: true }) };
   };
   const env = { BOT_TOKEN: "t", WEBHOOK_SECRET: "s", ADMIN_IDS: "42" };
-  const msg = { callback_query: { id: "1", data: "fpwg-now", from: { id: 42 }, message: { message_id: 5, chat: { id: 7, type: "private" } } } };
-  assert.equal(await handleUpdate(msg, env, fake), true);
-  const texts = calls.filter((c) => ["sendMessage","editMessageText"].includes(c.kind)).map((c) => c.body.text);
-  const codeTexts = texts.filter((t) => t.includes("<pre>"));
-  assert.match(codeTexts[0], /MYWG\+FPWG ready to use/);
-  assert.ok(codeTexts[0].includes("FPWG edge by Freeport"));
-  assert.equal(calls.filter((c) => c.kind === "document").length, 0, "no documents");
-  const token = codeTexts[0].match(/\/s\/([A-Za-z0-9_-]{40,})/)[1];
+  const state = {};
+  assert.equal(await handleUsque(
+    { chatId: 7, chatType: "private", userId: 42 }, env, fake, "combined",
+    { silentChat: true, state }), true);
+  assert.equal(state.subName, "MYWG+FPWG");
+  assert.match(state.subUrl, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
+  assert.equal(calls.length, 0, "silentChat: no chat/documents");
+  const token = state.subUrl.split("/s/")[1];
   const sub = await getSubscription(env, token, fake);
   assert.equal(sub.ok, true);
   const masque = sub.blocks.find((b) => b.kind === "masque").content;
@@ -110,7 +110,13 @@ test("/fpwg flow: 1 subscription link, no documents", async () => {
   assert.equal(wg.match(/wg:\/\//g).length, 2, "MYWG+FPWG wg lines");
   assert.ok(wg.includes("wg://162.159.192.84:1701?"), "Freeport WG edge verbatim");
   assert.ok(wg.includes("reserved=1%2C2%2C3"));
-  assert.equal(texts.filter((t) => t.includes("<pre>")).length, 1, "1 link in 1 message/tab");
+  // Stale chat generate callback: Open App only, no generation/documents.
+  const msg = { callback_query: { id: "1", data: "fpwg-now", from: { id: 42 }, message: { message_id: 5, chat: { id: 7, type: "private" } } } };
+  assert.equal(await handleUpdate(msg, env, fake), true);
+  assert.deepEqual(calls.map((c) => c.kind), ["answerCallbackQuery", "editMessageText"]);
+  assert.match(calls.at(-1).body.text, /All controls are in the app/);
+  assert.deepEqual(calls.at(-1).body.reply_markup.inline_keyboard.flat()
+    .map((b) => b.text), ["📱 Open MySub App"]);
 });
 
 test("amnezia vpn:// exact client schema: amnezia-awg container", () => {

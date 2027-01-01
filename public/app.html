@@ -117,7 +117,7 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
   <div class="step"><b>2/2 Shadowrocket</b><p class="muted">Copy, then + → Subscribe → paste → Save</p>
   <div class="mono" id="ls"></div>
   <button class="primary" id="cs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copy Shadowrocket link</button></div>
-  <p class="note">Private link — do not share. Also sent in chat.</p>
+  <p class="note">Private link — do not share.</p>
  </div>
 </section>
 
@@ -128,12 +128,17 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
  <p class="muted" id="counts"></p><div id="keys" aria-live="polite"></div>
 </section>
 
+<section id="tab-subs" aria-label="Subscriptions"><div id="subs" aria-live="polite"></div></section>
+
 <section id="tab-admin" aria-label="Admin"><div class="stats" id="stats"></div>
- <p class="muted" style="margin-top:12px">Manage keys in the Keys tab: terminate, delete, ban, extend.</p></section>
+ <div class="card" style="margin-top:12px"><h2>Settings</h2><div id="settings" class="stack"></div></div>
+ <div class="card"><h2>Server editor</h2><p class="muted" id="serverInfo"></p><div id="server" class="stack"></div></div>
+ <p class="muted">Manage keys in the Keys tab: re-copy, limit, terminate, delete, ban, extend, expire, endpoint.</p></section>
 
 <nav aria-label="Main">
  <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9h12v-9"/></svg>Home</button>
  <button data-tab="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8-8"/><path d="M16 7l3 3"/></svg>My Keys</button>
+ <button data-tab="subs" id="subsTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 18.5"/></svg>Subscriptions</button>
  <button data-tab="admin" id="adminTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>Admin</button>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -168,7 +173,7 @@ $("cs").onclick=()=>links&&copy(links.shadowrocket,"Shadowrocket link");
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
  document.querySelectorAll("nav button").forEach(x=>{if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="tab-"+b.dataset.tab));
- if(b.dataset.tab==="keys")loadKeys(); if(b.dataset.tab==="admin")loadStats();});
+ if(b.dataset.tab==="keys")loadKeys(); if(b.dataset.tab==="admin"){loadStats();loadSettings()} if(b.dataset.tab==="subs")loadSubs();});
 function fetchT(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  return fetch(url,{mode:"no-cors",cache:"no-store",signal:c.signal}).finally(()=>clearTimeout(t))}
 async function probeOne(c){const t0=performance.now();let outcome="answered";
@@ -186,7 +191,7 @@ async function generate(results,fallback){
  if(!probeId)probeId="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
  for(let i=0;i<4;i++){try{const b=await api("generate",{results,probeId,fallback:fallback||undefined});
    if(b.pending){$("status").textContent="Still generating…";await sleep(3000);continue}
-   setFill(100);$("status").textContent=b.duplicate?"Already generated — check chat / My Keys.":
+   setFill(100);$("status").textContent=b.duplicate?"Already generated — check My Keys.":
      "Done"+(b.fallback?" (Freeport edges)":" (phone-best edges)")+".";
    showLinks(b);toast("Subscription ready");return}
   catch(e){if(i===3)throw e;$("status").textContent=""+e.message+" — retrying…";await sleep(1200*(i+1))}}}
@@ -228,15 +233,74 @@ async function loadKeys(owner){
    rc.onclick=async()=>{try{showLinks(await api("recopy",{id:k.id}));
      document.querySelector('[data-tab="home"]').click()}catch(e){toast(""+e.message)}};
    row.appendChild(rc);
-   if(admin){for(const[op,label,cls]of[["extend","＋30d","ghost"],["terminate","Terminate","ghost"],
-     ["delete","Delete","danger"],[k.banned?"unban":"ban",k.banned?"Unban":"Ban","ghost"]]){
+   if(admin){for(const[op,label,cls,extra]of[["extend","＋30d","ghost"],["limit","Limit 7d","ghost",{days:7}],
+     ["limit","Limit 30d","ghost",{days:30}],["unlimit","Unlimited","ghost"],["expire","Expire now","danger"],
+     ["terminate","Terminate","ghost"],["delete","Delete","danger"],
+     [k.banned?"unban":"ban",k.banned?"Unban":"Ban","ghost"]]){
     const btn=document.createElement("button");btn.className=cls;btn.textContent=label;
     btn.onclick=async()=>{if(!confirm(label+" "+k.name+"?"))return;
-     try{await api("admin-action",{id:k.id,op});toast(""+label+" done");loadKeys(owner)}
+     try{await api("admin-action",{id:k.id,op,...(extra||{})});toast(""+label+" done");loadKeys(owner)}
      catch(e){toast(""+e.message)}};row.appendChild(btn)}}
+   if(admin){const ep=document.createElement("button");ep.className="ghost";ep.textContent="Edit endpoint";
+    ep.onclick=async()=>{const v=prompt("Endpoint host:port",k.endpoint||"");if(!v)return;
+     try{await api("admin-action",{id:k.id,op:"endpoint",value:v});toast("Endpoint saved");loadKeys(owner)}
+     catch(e){toast(""+e.message)}};row.appendChild(ep)}
    $("keys").appendChild(d)}}
  catch(e){$("keys").innerHTML='<div class="card empty"><h2>Could not load keys</h2><p class="muted"></p></div>';$("keys").querySelector(".muted").textContent=e.message}}
 document.querySelectorAll("[data-owner]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-owner]").forEach(x=>x.setAttribute("aria-pressed",x===b));loadKeys(b.dataset.owner)});
+function linkCard(parent,label,url){const d=document.createElement("div");d.className="card";
+ d.innerHTML="<h2></h2><div class=mono></div>";d.querySelector("h2").textContent=label;
+ d.querySelector(".mono").textContent=url;const b=document.createElement("button");
+ b.className="primary";b.textContent="Copy "+label;b.onclick=()=>copy(url,label);
+ d.appendChild(b);parent.appendChild(d)}
+async function loadSubs(){$("subs").innerHTML='<div class="card"><div class="skel"></div><div class="skel"></div></div>';
+ try{const b=await api("subscriptions");$("subs").innerHTML="";
+  if(b.stats&&b.stats.count!=null){const d=document.createElement("div");d.className="card";
+   d.innerHTML="<h2>Node stats</h2><p class=muted></p>";
+   d.querySelector("p").textContent=b.stats.count+" nodes · top "+(b.stats.top??"—");
+   $("subs").appendChild(d)}
+  for(const l of b.links){linkCard($("subs"),l.label+" (main)",l.main);
+   linkCard($("subs"),l.label+" (mirror)",l.mirror)}
+  const h=document.createElement("h2");h.textContent="By country";h.style.margin="16px 2px 10px";
+  $("subs").appendChild(h);
+  for(const c of b.countries)linkCard($("subs"),c.label,c.main);
+ }catch(e){$("subs").innerHTML='<div class="card empty"><h2>Could not load</h2><p class="muted"></p></div>';
+  $("subs").querySelector(".muted").textContent=e.message}}
+async function globalOp(op,extra,label,confirmMsg){
+ if(confirmMsg&&!confirm(confirmMsg))return;
+ try{await api("admin-global",{op,...(extra||{})});toast(label+" done");loadSettings();loadStats()}
+ catch(e){toast(""+e.message)}}
+function opBtn(parent,label,fn,cls){const b=document.createElement("button");
+ b.className=cls||"ghost";b.textContent=label;b.onclick=fn;parent.appendChild(b);return b}
+async function loadSettings(){try{const b=await api("admin-settings");
+  const st=b.stats,sv=b.server;$("settings").innerHTML="";$("server").innerHTML="";
+  for(const svc of["global","mywg"])opBtn($("settings"),
+   svc+": "+(st.services[svc]==="on"?"On":"Off"),
+   ()=>globalOp("toggle",{service:svc},"Toggle "+svc));
+  for(const d of[0,7,30,90])opBtn($("settings"),
+   "Default expiry: "+(d===0?"never":d+"d")+(st.expiryDays===d?" ✓":""),
+   ()=>globalOp("setexp",{days:d},"Expiry"));
+  opBtn($("settings"),"Reset limits",()=>globalOp("reset",{},"Reset"));
+  opBtn($("settings"),"Unban all",()=>globalOp("unbanall",{},"Unban all"));
+  opBtn($("settings"),"Delete terminated/expired ("+(b.dead??"?")+")",
+   ()=>globalOp("cleanup",{},"Cleanup","Delete terminated/expired records?"),"danger");
+  opBtn($("settings"),"Terminate all active",
+   ()=>globalOp("termall",{},"Terminate all","Terminate ALL active keys + ban users?"),"danger");
+  $("serverInfo").textContent="Endpoint "+sv.endpointMode+
+   (sv.customEndpoint?" · "+sv.customEndpoint:"")+" · port "+(sv.portOverride??443)+
+   " · scanner "+(sv.scanner?"on":"off")+" · vhttp "+sv.vhttp;
+  opBtn($("server"),"Fixed endpoint",()=>globalOp("server-mode",{value:"fixed"},"Fixed"));
+  opBtn($("server"),"Custom endpoint mode",()=>globalOp("server-mode",{value:"custom"},"Custom"));
+  opBtn($("server"),"Edit custom endpoint",()=>{const v=prompt("host:port",sv.customEndpoint||"");
+   if(v)globalOp("server-field",{field:"customEndpoint",value:v},"Endpoint")});
+  opBtn($("server"),"Edit port override",()=>{const v=prompt("Port 1-65535 or off",sv.portOverride??"off");
+   if(v)globalOp("server-field",{field:"portOverride",value:v},"Port")});
+  opBtn($("server"),"Toggle scanner",()=>globalOp("server-scanner",{},"Scanner"));
+  opBtn($("server"),"Cycle vhttp",()=>globalOp("server-vhttp",{},"vhttp"));
+  opBtn($("server"),"Reset server defaults",
+   ()=>globalOp("server-reset",{},"Reset","Reset server defaults?"),"danger");
+ }catch(e){$("settings").innerHTML='<p class="muted"></p>';
+  $("settings").querySelector("p").textContent=e.message}}
 async function loadStats(){try{const{stats:s}=await api("admin-stats");
  $("stats").innerHTML=[["Active keys",s.active],["Total keys",s.total],["Today",s.today],
   ["Expiring ≤7d",s.expiringSoon],["Banned users",s.banned],["Expiry days",s.expiryDays],
@@ -245,6 +309,6 @@ async function loadStats(){try{const{stats:s}=await api("admin-stats");
  catch(e){$("stats").innerHTML='<div class="card empty"><h2>Could not load stats</h2><p class="muted"></p></div>';$("stats").querySelector(".muted").textContent=e.message}}
 (async()=>{try{const me=await api("me");admin=me.admin;
   $("badge").textContent=(admin?"Admin · unlimited":""+me.limit)+" · Hi "+me.name;
-  $("adminTab").hidden=!admin;$("ownerRow").hidden=!admin;
+  $("adminTab").hidden=!admin;$("subsTab").hidden=!admin;$("ownerRow").hidden=!admin;
  }catch(e){$("badge").textContent=""+e.message}})();
 </script></body></html>

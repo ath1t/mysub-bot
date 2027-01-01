@@ -72,7 +72,7 @@ test("acceptProbe: any authenticated user, stores edges", async () => {
   assert.deepEqual([bad.ok, bad.status], [false, 401]);
 });
 
-test("/fpwg offers probe + generate-now; home FPWG opens probe", async () => {
+test("internal offer keeps probe; chat /fpwg is Open App only", async () => {
   const offer = fpwgOfferMessage();
   const flat = offer.reply_markup.inline_keyboard.flat();
   assert.ok(flat.some((b) => b.web_app?.url.endsWith("/probe.html")));
@@ -87,7 +87,9 @@ test("/fpwg offers probe + generate-now; home FPWG opens probe", async () => {
   const env = { BOT_TOKEN: "t", WEBHOOK_SECRET: "s", ADMIN_IDS: "42" };
   const msg = { message: { chat: { id: 7, type: "private" }, from: { id: 42 }, text: "/fpwg" } };
   assert.equal(await handleUpdate(msg, env, fake), true);
-  assert.match(calls.at(-1).text, /Probe edges from your phone/);
+  assert.match(calls.at(-1).text, /All controls are in the app/);
+  assert.deepEqual(calls.at(-1).reply_markup.inline_keyboard.flat()
+    .map((b) => b.text), ["📱 Open MySub App"]);
 });
 
 test("median ranking: lucky sample loses, kinds ranked separately", () => {

@@ -6,8 +6,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, generateKeyPairSync } from "node:crypto";
 import { recordIssuance, terminateIssuance, deleteIssuance, sweepExpired,
-  issuanceLabel, validateServerField, getIssuance } from "../lib/admin.js";
-import { handleAdmin, handleUpdate, statsMessage } from "../lib/bot.js";
+  issuanceLabel, validateServerField, getIssuance, getSubscription } from "../lib/admin.js";
+import { handleAdmin, handleUpdate, handleUsque, statsMessage } from "../lib/bot.js";
 import { buildHiddifyPaste, buildHiddifyMasqueConfig } from "../lib/usque.js";
 import cronHandler, { cronAuthorized } from "../api/cron-expire.js";
 
@@ -235,48 +235,72 @@ test("P1a sweep skips undecryptable, keeps it queued, later entries still expire
 });
 
 // ---------- P1b: record before send ----------
-test("P1b record-before-send: recorded first, caption expiry from record", async () => {
+test("P1b record-before-send: recorded first, expiry from record, silent state link", async () => {
   const { fetchImpl, sent, events, kv } = fake();
-  assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
-  const codes = codeBlocks(sent);
-  assert.equal(codes.length, 1, "1 link in 1 message/tab");
-  assert.equal(codes[0].text.split("<pre>").length - 1, 2);
-  assert.match(codes[0].text, /SUB\d{2,}[A-Z]{2} ready to use/);
-  assert.match(codes[0].text, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
-  assert.ok(!codes[0].text.includes("wg://"), "no key blocks in message");
-  assert.match(codes[0].text, /⏳ 30d/);
-  assert.ok(events.indexOf("record") < events.indexOf("telegram-code"),
-    `record must precede delivery: ${events}`);
-  const name = codes[0].text.match(/SUB\d{2,}[A-Z]{2}/)[0];
-  const item = await getIssuance(env, name, fetchImpl);
+  const state = {};
+  assert.equal(await handleUsque(
+    { chatId: 7, chatType: "private", userId: 111 }, env, fetchImpl,
+    "combined", { silentChat: true, state }), true);
+  assert.equal(codeBlocks(sent).length, 0, "silentChat: no chat link");
+  assert.match(state.subName, /^SUB\d{2,}[A-Z]{2}$/);
+  assert.match(state.subUrl, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
+  assert.ok(!state.subUrl.includes("wg://"), "no key blocks in link");
+  assert.ok(events.includes("record") && !events.includes("telegram-code"),
+    `recorded, nothing sent to chat: ${events}`);
+  const item = await getIssuance(env, state.subName, fetchImpl);
   assert.ok(item?.enc && item.expires_at > Date.now());
+  const days = (item.expires_at - Date.now()) / 86_400_000;
+  assert.ok(days > 29 && days <= 30, `expiry ~30d from record: ${days}`);
   assert.ok(kv.has(`mysub:iss:${item.id}`));
-});
-
-test("P1b MYWG record failure: copy withheld+deleted, none delivered", async () => {
-  const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 4 });
   assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
-  assert.equal(codeBlocks(sent).length, 0, "unrecorded key withheld");
-  assert.equal(cfDeletes.length, 4, "all devices deleted");
-  const text = sent.map((m) => m.text).join("\n");
-  assert.match(text, /Subscription NOT delivered:.*registry recording failed/);
+  assert.match(sent.filter((m) => m.text).at(-1).text, /All controls are in the app/);
+  assert.equal(codeBlocks(sent).length, 0);
 });
 
-test("P1b FPWG record failure: copy deleted+withheld, none delivered", async () => {
+test("P1b MYWG record failure: withheld+deleted, none delivered", async () => {
   const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 4 });
-  assert.equal(await handleUpdate({ callback_query: { id: "1", data: "fpwg-now", from: { id: 111 }, message: { message_id: 5, chat: { id: 111, type: "private" } } } }, env, fetchImpl), true); // /fpwg offers probe first
+  const state = {};
+  assert.equal(await handleUsque(
+    { chatId: 7, chatType: "private", userId: 111 }, env, fetchImpl,
+    "combined", { silentChat: true, state }), false);
   assert.equal(codeBlocks(sent).length, 0, "unrecorded key withheld");
+  assert.equal(sent.length, 0, "silentChat: failure only in state");
   assert.equal(cfDeletes.length, 4, "all devices deleted");
-  const text = sent.map((m) => m.text).join("\n");
-  assert.match(text, /Subscription NOT delivered/);
+  assert.equal(state.failed, true);
+  assert.match(state.reason, /Subscription NOT delivered:.*registry recording failed/);
+  assert.equal(state.subUrl, undefined);
 });
 
-test("P1b legacy no-registry: delivered, no expiry claimed", async () => {
+test("P1b FPWG (phone edges) record failure: withheld+deleted, none delivered", async () => {
+  const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 4 });
+  const state = {};
+  const phoneEdges = {
+    masque: { h3: { addr: "162.159.198.1", port: 4500 },
+              h2: { addr: "162.159.198.114", port: 8095 } },
+    wg: { addr: "162.159.192.84", port: 1701 } };
+  assert.equal(await handleUsque(
+    { chatId: 7, chatType: "private", userId: 111 }, env, fetchImpl,
+    "combined", { silentChat: true, state, phoneEdges }), false);
+  assert.equal(codeBlocks(sent).length, 0, "unrecorded key withheld");
+  assert.equal(cfDeletes.length, 4, "all devices deleted");
+  assert.match(state.reason, /Subscription NOT delivered/);
+  assert.equal(state.subUrl, undefined);
+});
+
+test("P1b legacy no-registry: delivered via state, no expiry claimed", async () => {
   const { fetchImpl, sent } = fake();
   const legacy = { ADMIN_IDS: "111", BOT_TOKEN: "t" };
-  assert.equal(await handleUpdate(msg("/mywg"), legacy, fetchImpl), true);
-  assert.equal(codeBlocks(sent).length, 1, "1 link in 1 message/tab");
-  for (const c of codeBlocks(sent)) assert.ok(!c.text.includes("⏳"));
+  const state = {};
+  assert.equal(await handleUsque(
+    { chatId: 7, chatType: "private", userId: 111 }, legacy, fetchImpl,
+    "combined", { silentChat: true, state }), true);
+  assert.equal(state.subName, "MYWG+FPWG");
+  assert.match(state.subUrl, /\/s\/[A-Za-z0-9_-]{40,}/);
+  assert.equal(codeBlocks(sent).length, 0, "silentChat: no chat link");
+  const sub = await getSubscription(legacy, state.subUrl.split("/s/")[1], fetchImpl);
+  assert.equal(sub.ok, true);
+  assert.equal(sub.expires_at, null, "no expiry claimed without registry");
+  assert.equal(sub.blocks.length, 2);
 });
 
 // ---------- P1c: cron fail-closed ----------
@@ -358,15 +382,24 @@ test("P1e invalid custom endpoint / port throws, never silently mangled", () => 
     /invalid port override/);
 });
 
-test("P1e invalid stored custom endpoint: MASQUE refused+deleted, Shadowrocket still delivered", async () => {
+test("P1e invalid stored custom endpoint: MYWG MASQUE refused+deleted, FPWG+Shadowrocket delivered", async () => {
   const { fetchImpl, sent, cfDeletes, hashes } = fake();
   hashes.set("mysub:server", { endpointMode: "custom", customEndpoint: "bad host:99999" });
-  assert.equal(await handleUpdate(msg("/mywg"), env, fetchImpl), true);
-  assert.equal(codeBlocks(sent).length, 1, "only Shadowrocket delivered");
-  assert.match(codeBlocks(sent)[0].text, /Shadowrocket/);
+  const state = {};
+  assert.equal(await handleUsque(
+    { chatId: 7, chatType: "private", userId: 111 }, env, fetchImpl,
+    "combined", { silentChat: true, state }), true);
+  assert.match(state.subUrl, /\/s\/[A-Za-z0-9_-]{40,}/);
+  assert.equal(codeBlocks(sent).length, 0, "silentChat: no chat link");
   assert.equal(cfDeletes.length, 1);
   assert.match(cfDeletes[0], /masque-dev/);
-  assert.match(sent.map((m) => m.text).join("\n"), /invalid custom endpoint/);
+  const sub = await getSubscription(env, state.subUrl.split("/s/")[1], fetchImpl);
+  assert.equal(sub.ok, true);
+  const masque = sub.blocks.find((b) => b.kind === "masque").content;
+  const wg = sub.blocks.find((b) => b.kind === "wg").content;
+  assert.equal(masque.match(/masque:\/\//g).length, 1,
+    "only FPWG MASQUE (Freeport edges) survives invalid custom endpoint");
+  assert.equal(wg.match(/wg:\/\//g).length, 2, "both Shadowrocket lines delivered");
 });
 
 // ---------- P1f: HTML injection ----------

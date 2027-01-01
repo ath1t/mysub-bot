@@ -54,26 +54,35 @@ test("one tab: stale/deleted tab edit failure falls back to new tab", async () =
   await handleUpdate(cb("more", 555), env, fetchImpl); // edit fails -> send
   const sends = calls.filter((c) => c.method === "sendMessage");
   assert.equal(sends.length, 2);
-  assert.match(sends[1].body.text, /More/);
+  assert.match(sends[1].body.text, /All controls are in the app/);
+  assert.deepEqual(sends[1].body.reply_markup.inline_keyboard.flat()
+    .map((b) => b.text), ["📱 Open MySub App"]);
   const del = calls.find((c) => c.method === "deleteMessage");
   assert.equal(del.body.message_id, 555); // stale tab cleaned, id updated
 });
 
-test("one tab: callback navigation edits, copy back deletes copy + homes tab", async () => {
+test("one tab: stale callbacks edit tapped message to Open App, no new sends", async () => {
   const { calls, env, fetchImpl, msg, cb } = harness();
   await handleUpdate(msg("/start"), env, fetchImpl);
   await handleUpdate(cb("more"), env, fetchImpl);
   await handleUpdate(cb("help"), env, fetchImpl);
   await handleUpdate(cb("menu"), env, fetchImpl);
-  // copy block (message 999) back button -> tab 555
+  await handleUpdate(cb("adm:home"), env, fetchImpl);
+  // stale copy-block button (message 999): morphs that message, sends nothing
   await handleUpdate(cb("tab:555", 999), env, fetchImpl);
   const sends = calls.filter((c) => c.method === "sendMessage");
   assert.equal(sends.length, 1);
-  const del = calls.find((c) => c.method === "deleteMessage");
-  assert.equal(del.body.message_id, 999);
-  const lastEdit = calls.filter((c) => c.method === "editMessageText").at(-1);
-  assert.equal(lastEdit.body.message_id, 555);
-  assert.match(lastEdit.body.text, /MySub/);
+  const edits = calls.filter((c) => c.method === "editMessageText");
+  assert.deepEqual(edits.map((c) => c.body.message_id),
+    [555, 555, 555, 555, 999]);
+  for (const e of edits) {
+    assert.match(e.body.text, /All controls are in the app/);
+    assert.deepEqual(e.body.reply_markup.inline_keyboard.flat()
+      .map((b) => b.text), ["📱 Open MySub App"]);
+  }
+  const answers = calls.filter((c) => c.method === "answerCallbackQuery");
+  assert.equal(answers.length, 5);
+  assert.ok(answers.every((c) => c.body.text === ""));
 });
 
 test("one tab: every flow leaves exactly 1 live bot message", async () => {

@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateServerField, getServerSettings, setServerSetting,
   resetServerSettings, recordIssuance, getIssuance } from "../lib/admin.js";
+import { createHmac } from "node:crypto";
 import { handleUpdate, handleAdmin, serverEditorMessage } from "../lib/bot.js";
+import { handleApp } from "../lib/app.js";
 import { buildHiddifyMasqueConfig } from "../lib/usque.js";
 
 function fake() {
@@ -36,6 +38,15 @@ const env={ADMIN_IDS:"111",BOT_TOKEN:"t",UPSTASH_REDIS_REST_URL:"https://r.examp
 const cb=(data)=>({callback_query:{id:"q1",data,from:{id:111},
   message:{message_id:42,chat:{id:9,type:"private"}}}});
 const msg=(text)=>({message:{text,from:{id:111},chat:{id:9,type:"private"}}});
+function initData(id=111){
+  const p=new URLSearchParams({auth_date:String(Math.floor(Date.now()/1000)),
+    user:JSON.stringify({id,first_name:"T"})});
+  const check=[...p.entries()].sort().map(([k,v])=>`${k}=${v}`).join("\n");
+  const secret=createHmac("sha256","WebAppData").update(env.BOT_TOKEN).digest();
+  p.set("hash",createHmac("sha256",secret).update(check).digest("hex"));
+  return p.toString();
+}
+const app=(body,fetchImpl)=>handleApp(env,{initData:initData(),...body},fetchImpl);
 
 test("validation strict",()=>{
   assert.equal(validateServerField("customEndpoint","162.159.198.1:443").ok,true);
@@ -63,41 +74,100 @@ test("settings apply to hiddify, reset restores",async()=>{
   assert.equal((await getServerSettings(env,fetchImpl)).vhttp,"auto");
 });
 
-test("interactive: callback edits in place + toast, no new message",async()=>{
+test("chat callbacks Open App only; internal editor edits in place",async()=>{
   const {fetchImpl,tg}=fake();
-  await handleUpdate(cb("more"),env,fetchImpl);
-  assert.ok(tg.some(c=>c.method==="answerCallbackQuery"));
-  assert.ok(tg.some(c=>c.method==="editMessageText"&&c.body.message_id===42));
-  assert.ok(!tg.some(c=>c.method==="sendMessage"));
+  for(const data of ["more","adm:server","adm:srv:reset"]){
+    tg.length=0;
+    await handleUpdate(cb(data),env,fetchImpl);
+    assert.ok(tg.some(c=>c.method==="answerCallbackQuery"),data);
+    const edit=tg.find(c=>c.method==="editMessageText");
+    assert.equal(edit.body.message_id,42,data);
+    assert.match(edit.body.text,/All controls are in the app/,data);
+    assert.deepEqual(edit.body.reply_markup.inline_keyboard.flat()
+      .map(b=>b.text),["📱 Open MySub App"],data);
+    assert.ok(!tg.some(c=>c.method==="sendMessage"),data);
+  }
+  // Internal admin editor (app-era logic) still renders the editor.
   tg.length=0;
-  await handleUpdate(cb("adm:server"),env,fetchImpl);
+  await handleAdmin({chatId:9,userId:111},env,fetchImpl,"adm:server",{messageId:42});
   const edit=tg.find(c=>c.method==="editMessageText");
   assert.match(edit.body.text,/Server editor/);
   assert.ok(edit.body.reply_markup.inline_keyboard.flat()
     .some(b=>b.callback_data==="adm:srv:edit:customEndpoint"));
+  // App admin-settings carries server state; non-admin denied.
+  const st=await app({action:"admin-settings"},fetchImpl);
+  assert.equal(st.status,200); assert.equal(st.json.server.endpointMode,"fixed");
+  assert.ok(st.json.stats); assert.equal(st.json.dead,0);
+  const denied=await handleApp(env,{action:"admin-settings",initData:initData(7)},fetchImpl);
+  assert.deepEqual([denied.status,denied.json.error],[403,"Only admin has access"]);
 });
 
-test("editor text-input flow: prompt, invalid retry, save, cancel",async()=>{
+test("editor via app: invalid retry, save, mode/scanner/vhttp/reset",async()=>{
   const {fetchImpl,tg}=fake();
-  await handleUpdate(cb("adm:srv:edit:portOverride"),env,fetchImpl);
+  // Internal prompt still available; chat text no longer edits anything.
+  await handleAdmin({chatId:9,userId:111},env,fetchImpl,
+    "adm:srv:edit:portOverride",{messageId:42});
   assert.match(tg.at(-1).body.text,/Send the new value/);
-  await handleUpdate(msg("99999"),env,fetchImpl);
-  assert.match(tg.at(-1).body.text,/Invalid value/);
   await handleUpdate(msg("8443"),env,fetchImpl);
-  assert.match(tg.at(-1).body.text,/Saved/);
+  assert.match(tg.at(-1).body.text,/All controls are in the app/);
+  assert.equal((await getServerSettings(env,fetchImpl)).portOverride,null);
+  // App server-field: invalid -> 409, value unchanged; valid -> saved.
+  let r=await app({action:"admin-global",op:"server-field",
+    field:"portOverride",value:"99999"},fetchImpl);
+  assert.equal(r.status,409); assert.equal(r.json.ok,false);
+  assert.equal((await getServerSettings(env,fetchImpl)).portOverride,null);
+  r=await app({action:"admin-global",op:"server-field",
+    field:"portOverride",value:"8443"},fetchImpl);
+  assert.equal(r.status,200); assert.equal(r.json.ok,true);
   assert.equal((await getServerSettings(env,fetchImpl)).portOverride,8443);
-  await handleUpdate(cb("adm:srv:edit:customEndpoint"),env,fetchImpl);
-  await handleUpdate(msg("/cancel"),env,fetchImpl);
-  assert.match(tg.at(-1).body.text,/cancelled/);
+  r=await app({action:"admin-global",op:"server-field",
+    field:"customEndpoint",value:"bad host:99999"},fetchImpl);
+  assert.equal(r.status,409);
   assert.equal((await getServerSettings(env,fetchImpl)).customEndpoint,"162.159.198.1:443");
+  r=await app({action:"admin-global",op:"server-field",
+    field:"customEndpoint",value:"162.159.198.5:8443"},fetchImpl);
+  assert.equal(r.json.ok,true);
+  r=await app({action:"admin-global",op:"server-mode",value:"custom"},fetchImpl);
+  assert.equal(r.json.ok,true);
+  assert.equal((await getServerSettings(env,fetchImpl)).endpointMode,"custom");
+  const scanner0=(await getServerSettings(env,fetchImpl)).scanner;
+  r=await app({action:"admin-global",op:"server-scanner"},fetchImpl);
+  assert.equal(r.json.ok,true);
+  assert.equal((await getServerSettings(env,fetchImpl)).scanner,!scanner0);
+  r=await app({action:"admin-global",op:"server-vhttp"},fetchImpl);
+  assert.equal(r.json.ok,true);
+  assert.equal((await getServerSettings(env,fetchImpl)).vhttp,"h3");
+  // Cancel internal pending edit: back to editor, settings untouched.
+  await handleAdmin({chatId:9,userId:111},env,fetchImpl,
+    "adm:srv:edit:customEndpoint",{messageId:42});
+  await handleAdmin({chatId:9,userId:111},env,fetchImpl,
+    "adm:srv:cancel",{messageId:42});
+  assert.match(tg.at(-1).body.text,/Server editor/);
+  assert.equal((await getServerSettings(env,fetchImpl)).customEndpoint,"162.159.198.5:8443");
+  r=await app({action:"admin-global",op:"server-reset"},fetchImpl);
+  assert.equal(r.json.ok,true);
+  const sv=await getServerSettings(env,fetchImpl);
+  assert.deepEqual([sv.endpointMode,sv.portOverride,sv.vhttp],["fixed",null,"auto"]);
+  // Non-admin global ops denied, nothing changed.
+  const denied=await handleApp(env,{action:"admin-global",op:"server-reset",
+    initData:initData(7)},fetchImpl);
+  assert.deepEqual([denied.status,denied.json.error],[403,"Only admin has access"]);
 });
 
-test("per-key endpoint edit updates registry only",async()=>{
+test("per-key endpoint edit via app updates registry only",async()=>{
   const {fetchImpl,tg}=fake();
   const id=await recordIssuance(env,{type:"cfwg",userId:111,endpoint:"162.159.198.1:443"},fetchImpl);
   await handleAdmin({chatId:9,userId:111},env,fetchImpl,`adm:editend:${id}`,{messageId:42});
   assert.match(tg.at(-1).body.text,/Registry only/);
+  // Chat text does not apply the pending edit anymore.
   await handleUpdate(msg("162.159.198.5:8443"),env,fetchImpl);
+  assert.match(tg.at(-1).body.text,/All controls are in the app/);
+  assert.equal((await getIssuance(env,id,fetchImpl)).endpoint,"162.159.198.1:443");
+  let r=await app({action:"admin-action",op:"endpoint",id,value:"bad host"},fetchImpl);
+  assert.equal(r.status,409);
+  assert.equal((await getIssuance(env,id,fetchImpl)).endpoint,"162.159.198.1:443");
+  r=await app({action:"admin-action",op:"endpoint",id,value:"162.159.198.5:8443"},fetchImpl);
+  assert.deepEqual([r.status,r.json.ok,r.json.op],[200,true,"endpoint"]);
   assert.equal((await getIssuance(env,id,fetchImpl)).endpoint,"162.159.198.5:8443");
 });
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { validMasqueEdge, pickBestEdge, fetchFreeportMasqueEdges } from "../lib/freeport.js";
 import { buildHiddifyPaste, buildHiddifyMasqueConfig } from "../lib/usque.js";
 import { issuanceNamePrefix, ISSUANCE_NAME_RE } from "../lib/admin.js";
-import { mainMenu } from "../lib/bot.js";
+import { mainMenu, startMessage } from "../lib/bot.js";
 
 test("freeport edge validation: MASQUE range only", () => {
   assert.ok(validMasqueEdge({ addr: "162.159.198.1", port: 4500 }));
@@ -27,11 +27,12 @@ test("fetchFreeportMasqueEdges verbatim + fallback null", async () => {
   assert.equal(await fetchFreeportMasqueEdges(down), null);
 });
 
-test("FPWG naming + menu", () => {
+test("FPWG naming + chat menu is Open App only", () => {
   assert.equal(issuanceNamePrefix("fpwg"), "FPWG");
   assert.ok(ISSUANCE_NAME_RE.test("FPWG01AA"));
   const flat = mainMenu().inline_keyboard.flat().map((b) => b.text);
-  assert.ok(flat.some((t) => t.includes("FPWG")));
+  assert.deepEqual(flat, ["📱 Open MySub App"]);
+  assert.match(startMessage().text, /MYWG \+ FPWG: 1 link, 1 tab/);
 });
 
 test("freeport edges verbatim in paste + file", async () => {

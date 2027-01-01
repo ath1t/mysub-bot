@@ -52,7 +52,7 @@ export default async function handler(req, res) {
       { chatId: accepted.userId, chatType: "private",
         userId: accepted.userId, isBot: false },
       env, fetch, "fpwg",
-      { phoneEdges: accepted.edges, state, ui: { fresh: true } })
+      { phoneEdges: accepted.edges, state, silentChat: true })
       .catch((e) => { state.reason = String(e?.message || e).slice(0, 200);
         return false; });
     await settleProbe(env, accepted.userId, body.probeId, generated)
@@ -60,6 +60,8 @@ export default async function handler(req, res) {
     if (!generated) console.error("probe generation failed:", state.reason || "unknown");
     return res.status(generated ? 200 : 502).json({
       ok: generated, fallback: accepted.fallback || undefined,
+      name: state.subName, hiddify: state.subUrl,
+      shadowrocket: state.subUrl ? state.subUrl + "?format=sr" : undefined,
       error: generated ? undefined : (state.reason || "generation failed"),
     });
   } catch (e) {

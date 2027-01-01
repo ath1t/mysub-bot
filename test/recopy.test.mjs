@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes, generateKeyPairSync } from "node:crypto";
+import { randomBytes, generateKeyPairSync, createHmac } from "node:crypto";
 import { recordIssuance, getCopyBlocks, attachCopyBlocks,
   terminateIssuance, deleteIssuance, setUserBan, userHash,
   validCopyBlocks } from "../lib/admin.js";
-import { handleAdmin, handleUpdate } from "../lib/bot.js";
+import { handleAdmin, handleUpdate, handleUsque } from "../lib/bot.js";
+import { handleApp } from "../lib/app.js";
 
 function fake() {
   const kv = new Map(), zsets = new Map(), sets = new Map(), hashes = new Map();
@@ -151,7 +152,7 @@ test("cleanup: terminate/expire/delete/ban remove stored copy", async () => {
   assert.equal(JSON.parse(kv.get(`mysub:iss:${d}`)).copy, undefined, "ban");
 });
 
-test("/mywg generation stores encrypted blocks; /recopy re-sends same link", async () => {
+test("generation stores encrypted blocks; app recopy returns same link; chat Open App", async () => {
   const pin = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
     .publicKey.export({ type: "spki", format: "pem" });
   const { fetchImpl: redisFetch, kv, sent } = fake();
@@ -170,30 +171,45 @@ test("/mywg generation stores encrypted blocks; /recopy re-sends same link", asy
     }
     return redisFetch(url, opts);
   };
-  const msg = { message: { chat: { id: 1, type: "private" },
-    from: { id: 111 }, text: "/mywg" } };
-  assert.equal(await handleUpdate(msg, env, fetchImpl), true);
-  const delivered = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(delivered.length, 1, "MYWG: 1 link in 1 message/tab");
-  assert.equal(delivered[0].text.split("<pre>").length - 1, 2);
-  assert.match(delivered[0].text, /SUB\d{2,}[A-Z]{2} ready to use/);
+  const state = {};
+  assert.equal(await handleUsque(
+    { chatId: 1, chatType: "private", userId: 111 }, env, fetchImpl,
+    "combined", { silentChat: true, state }), true);
+  assert.match(state.subName, /^SUB\d{2,}[A-Z]{2}$/);
+  assert.match(state.subUrl, /mysub-bot\.vercel\.app\/s\/[A-Za-z0-9_-]{40,}/);
+  assert.equal(sent.filter((m) => m.text?.includes("<pre>")).length, 0,
+    "silentChat: no link message in chat");
   const records = [...kv.entries()].filter(([k]) => /^mysub:iss:[0-9a-f]{8}$/.test(k));
   assert.equal(records.length, 1, "1 key per subscription");
   assert.equal(JSON.parse(records[0][1]).type, "combined");
+  assert.equal(JSON.parse(records[0][1]).name, state.subName);
   for (const [, v] of records) {
     assert.ok(!v.includes("masque://"), "paste ciphertext only");
     assert.ok(!v.includes("wg://"), "Shadowrocket link ciphertext only");
     assert.ok(!v.includes("PrivateKey"), "no plaintext private key");
   }
-  const name = JSON.parse(records[0][1]).name;
+  const id = records[0][0].split(":").at(-1);
+  const p = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1000)),
+    user: JSON.stringify({ id: 111, first_name: "T" }) });
+  const check = [...p.entries()].sort().map(([k, v]) => `${k}=${v}`).join("\n");
+  const secret = createHmac("sha256", "WebAppData").update(env.BOT_TOKEN).digest();
+  p.set("hash", createHmac("sha256", secret).update(check).digest("hex"));
+  const r = await handleApp(env,
+    { action: "recopy", id, initData: p.toString() }, fetchImpl);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.name, state.subName);
+  assert.equal(r.json.hiddify, state.subUrl,
+    "re-copy returns the exact delivered subscription link");
+  assert.equal(r.json.shadowrocket, state.subUrl + "?format=sr");
+  // Chat /recopy + /mywg: Open App only, no link/code re-sent.
   sent.length = 0;
-  const again = { message: { chat: { id: 1, type: "private" },
-    from: { id: 111 }, text: `/recopy ${name}` } };
-  assert.equal(await handleUpdate(again, env, fetchImpl), true);
-  const resent = sent.filter((m) => m.text?.includes("<pre>"));
-  assert.equal(resent.length, 1, "re-copy: 1 link in 1 message/tab");
-  const extract = (t, i) => t.split("<pre>")[i].split("</pre>")[0];
-  assert.equal(extract(resent[0].text, 1), extract(delivered[0].text, 1),
-    "re-copy sends the exact delivered subscription link");
-  assert.match(resent[0].text, /Shadowrocket/);
+  for (const text of [`/recopy ${state.subName}`, "/mywg"]) {
+    assert.equal(await handleUpdate({ message: { chat: { id: 1, type: "private" },
+      from: { id: 111 }, text } }, env, fetchImpl), true, text);
+    const shown = sent.filter((m) => m.text).at(-1);
+    assert.match(shown.text, /All controls are in the app/, text);
+    assert.deepEqual(shown.reply_markup.inline_keyboard.flat()
+      .map((b) => b.text), ["📱 Open MySub App"], text);
+  }
+  assert.equal(sent.filter((m) => m.text?.includes("<pre>")).length, 0);
 });

@@ -30,13 +30,13 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 
 1 key per subscription: one `SUBxx` record containing MYWG (MASQUE) + FPWG (Freeport) profiles; expiry/revoke/re-copy act on the whole subscription.
 
-## Commands
+## Chat = launcher only
 
-`/start` menu · `/app` Mini App · `/sub` subscriptions ·
-`/country SG` (any 2-letter code) ·
-`/mywg` generate MYWG + FPWG combined, 1 link (aliases `/usque`, `/masque`) ·
-`/fpwg` same combined generation, probe first ·
-`/cfwg` removed (redirects to `/mywg`) · `/stats` node counts · `/help`
+All control in the Mini App (Thio 2027-01-01): any chat message or
+stale button only renders **📱 Open MySub App**. Generate/probe,
+keys, admin, subscriptions and settings live in the app behind
+signed Telegram `initData`. Non-admin admin taps warn only
+"Only admin has access".
 
 ## /mywg — MYWG (1 subscription link: Hiddify MASQUE + Shadowrocket)
 
@@ -63,16 +63,20 @@ retry message.
 
 ## Mini App
 
-Telegram Mini App style (2027-01-01): **📱 Open MySub App** on home
-(both roles) opens the full-screen app at
+Telegram Mini App (2027-01-01): **📱 Open MySub App** (only chat
+button, both roles) opens the full-screen app at
 <https://mysub-bot.vercel.app/app.html> — Home (phone probe +
 generate, 1 SUB key, 2 ready links copy: Hiddify + Shadowrocket),
 My Keys (re-copy), and for admin an Admin tab (stats) plus
-Admin/Non-admin key sections with terminate/delete/ban/extend.
+Admin/Non-admin key sections (re-copy/limit/unlimit/expire/
+terminate/delete/ban/extend/endpoint), Subscriptions (admin only:
+all/top100/Clash/sing-box/country + node stats), Settings
+(service toggles, default expiry, reset limits, unban all,
+cleanup, terminate all) and Server editor.
 Every `/api/app` call requires signed Telegram `initData`;
 non-admin = 1 key/month, own keys only, admin actions warn
-"Only admin has access"; admin = unlimited. Chat buttons remain
-fallback in one clean tab. Optional BotFather polish:
+"Only admin has access"; admin = unlimited. No chat fallback
+menus. Optional BotFather polish:
 `/setmenubutton` pointing at <https://mysub-bot.vercel.app/app.html>.
 
 ## Deploy on Vercel

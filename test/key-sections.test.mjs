@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { handleUpdate } from "../lib/bot.js";
+import { createHmac } from "node:crypto";
+import { handleUpdate, handleAdmin } from "../lib/bot.js";
+import { handleApp } from "../lib/app.js";
 import { recordIssuance, listIssuancesByOwner, issuanceOwnerKind } from "../lib/admin.js";
 
 const env = { BOT_TOKEN: "TEST", ADMIN_IDS: "42",
@@ -8,6 +10,14 @@ const env = { BOT_TOKEN: "TEST", ADMIN_IDS: "42",
 const msg = (id, text) => ({ message: { chat: { id: 7, type: "private" }, from: { id }, text } });
 const cb = (id, data) => ({ callback_query: { id: "q", data, from: { id },
   message: { chat: { id: 7, type: "private" }, message_id: 5 } } });
+function initData(id) {
+  const p = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1000)),
+    user: JSON.stringify({ id, first_name: "T" }) });
+  const check = [...p.entries()].sort().map(([k, v]) => `${k}=${v}`).join("\n");
+  const secret = createHmac("sha256", "WebAppData").update(env.BOT_TOKEN).digest();
+  p.set("hash", createHmac("sha256", secret).update(check).digest("hex"));
+  return p.toString();
+}
 
 function fakeAll() {
   const kv = new Map(), zsets = new Map(), calls = [];
@@ -56,45 +66,50 @@ test("separate admin / non-admin keys: counts, lists, isolation (x3)", async () 
     const userSplit = await listIssuancesByOwner(env, "user", fetchImpl, 5, 0);
     assert.deepEqual(userSplit.rows.map((r) => r.id).sort(), [u1, u2].sort());
 
-    // Admin overview: both sections + counts
-    await handleUpdate(cb(42, "adm:list"), env, fetchImpl);
-    let last = calls.at(-1)[1];
-    assert.match(last.text, /Admin Keys/); assert.match(last.text, /Non-admin Keys/);
-    assert.match(last.text, /2<\/b> active · 2 total/);
-    let kb = JSON.stringify(last.reply_markup);
-    assert.ok(kb.includes("adm:list:admin:0") && kb.includes("adm:list:user:0"));
+    // App admin sections: counts + that section only
+    for (const [owner, ids, other] of [["admin", [a1, a2], [u1, u2]],
+        ["user", [u1, u2], [a1, a2]]]) {
+      const r = await handleApp(env,
+        { action: "keys", owner, initData: initData(42) }, fetchImpl);
+      assert.equal(r.status, 200, owner); assert.equal(r.json.admin, true);
+      assert.deepEqual(r.json.counts,
+        { admin: { total: 2, active: 2 }, user: { total: 2, active: 2 } });
+      assert.deepEqual(r.json.keys.map((k) => k.id).sort(), [...ids].sort(), owner);
+      assert.ok(r.json.keys.every((k) => k.owner === owner), owner);
+      assert.ok(!other.some((id) => JSON.stringify(r.json.keys).includes(id)), owner);
+    }
+    // App keys without owner (admin): own keys + counts for section tabs
+    const own = await handleApp(env, { action: "keys", initData: initData(42) }, fetchImpl);
+    assert.deepEqual(own.json.keys.map((k) => k.id).sort(), [a1, a2].sort());
+    assert.deepEqual(own.json.counts,
+      { admin: { total: 2, active: 2 }, user: { total: 2, active: 2 } });
 
-    // Admin section: only admin keys
-    await handleUpdate(cb(42, "adm:list:admin:0"), env, fetchImpl);
-    last = calls.at(-1)[1]; kb = JSON.stringify(last.reply_markup);
-    assert.match(last.text, /🛠 Admin Keys/);
-    assert.ok(kb.includes(a1) && kb.includes(a2));
-    assert.ok(!kb.includes(u1) && !kb.includes(u2));
-
-    // Non-admin section: only non-admin keys
-    await handleUpdate(cb(42, "adm:list:user:0"), env, fetchImpl);
-    last = calls.at(-1)[1]; kb = JSON.stringify(last.reply_markup);
-    assert.match(last.text, /👤 Non-admin Keys/);
-    assert.ok(kb.includes(u1) && kb.includes(u2));
-    assert.ok(!kb.includes(a1) && !kb.includes(a2));
-
-    // Detail shows owner
-    await handleUpdate(cb(42, `adm:view:${u1}`), env, fetchImpl);
+    // Internal admin detail still shows owner
+    await handleAdmin({ chatId: 7, userId: 42 }, env, fetchImpl, `adm:view:${u1}`);
     assert.match(calls.at(-1)[1].text, /Owner\s+👤 non-admin/);
-    await handleUpdate(cb(42, `adm:view:${a1}`), env, fetchImpl);
+    await handleAdmin({ chatId: 7, userId: 42 }, env, fetchImpl, `adm:view:${a1}`);
     assert.match(calls.at(-1)[1].text, /Owner\s+🛠 admin/);
+    // Internal section lists still isolated
+    await handleAdmin({ chatId: 7, userId: 42 }, env, fetchImpl, "adm:list");
+    assert.match(calls.at(-1)[1].text, /Admin Keys/);
+    assert.match(calls.at(-1)[1].text, /Non-admin Keys/);
 
-    // Non-admin: own only; section callbacks warn only
-    await handleUpdate(msg(99, "/keys"), env, fetchImpl);
-    last = calls.at(-1)[1]; kb = JSON.stringify(last.reply_markup);
-    assert.ok(kb.includes(u1));
-    assert.ok(!kb.includes(a1) && !kb.includes(u2));
-    for (const data of ["adm:list:admin:0", "adm:list:user:0"]) {
+    // Non-admin app: own only; owner= section request ignored
+    const mine = await handleApp(env,
+      { action: "keys", owner: "admin", initData: initData(99) }, fetchImpl);
+    assert.deepEqual(mine.json.keys.map((k) => k.id), [u1]);
+    // Chat: section callbacks + /keys warn only, Open App button
+    for (const data of ["adm:list:admin:0", "adm:list:user:0", "adm:list"]) {
       const before = calls.length;
       await handleUpdate(cb(99, data), env, fetchImpl);
       const fresh = calls.slice(before);
-      assert.equal(fresh.length, 1, data);
+      assert.equal(fresh.length, 2, data);
       assert.equal(fresh[0][1].text, "Only admin has access", data);
+      assert.equal(fresh[1][1].text, "Only admin has access", data);
+      assert.deepEqual(fresh[1][1].reply_markup.inline_keyboard.flat()
+        .map((b) => b.text), ["📱 Open MySub App"], data);
     }
+    await handleUpdate(msg(99, "/keys"), env, fetchImpl);
+    assert.equal(calls.at(-1)[1].text, "Only admin has access");
   }
 });
