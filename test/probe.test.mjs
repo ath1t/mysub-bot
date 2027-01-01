@@ -89,7 +89,7 @@ test("internal offer keeps probe; chat /fpwg is Open App only", async () => {
   assert.equal(await handleUpdate(msg, env, fake), true);
   assert.match(calls.at(-1).text, /All controls are in the app/);
   assert.deepEqual(calls.at(-1).reply_markup.inline_keyboard.flat()
-    .map((b) => b.text), ["📱 Open MySub App"]);
+    .map((b) => b.text), [">_ Open MySub App"]);
 });
 
 test("median ranking: lucky sample loses, kinds ranked separately", () => {

@@ -18,7 +18,7 @@ function initData(id) {
 const onlyOpenApp = (m) => {
   assert.match(m.text, /All controls are in the app/);
   assert.deepEqual(m.reply_markup.inline_keyboard.flat().map((b) => b.text),
-    ["📱 Open MySub App"]);
+    [">_ Open MySub App"]);
 };
 import handler from "../api/webhook.js";
 
@@ -37,7 +37,7 @@ test("chat routes Open App only; internal sub/country/help preserved", async () 
     const m = await route(p, fetch, false);
     assert.equal(m.text, "Only admin has access", p);
     assert.deepEqual(m.reply_markup.inline_keyboard.flat().map((b) => b.text),
-      ["📱 Open MySub App"], p);
+      [">_ Open MySub App"], p);
   }
   assert.match(helpMessage().text, /\/country SG/);
   const sub = subscriptionMessage();
@@ -104,7 +104,7 @@ test("mini app web_app button + page", async () => {
   const flat = mainMenu().inline_keyboard.flat();
   assert.equal(flat.length, 1);
   assert.deepEqual(flat[0].web_app, { url: MINI_APP_URL });
-  assert.equal(flat[0].text, "📱 Open MySub App");
+  assert.equal(flat[0].text, ">_ Open MySub App");
   onlyOpenApp(await route("/app"));
   const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
   for (const s of ["telegram-web-app.js", "Telegram.WebApp",

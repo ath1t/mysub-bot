@@ -62,7 +62,7 @@ test("stale noop/generate callbacks: chat re-renders Open App only", async () =>
     assert.equal(calls[0].body.text, "", data); // no Generating/Working toast
     assert.match(calls[1].body.text, /All controls are in the app/, data);
     assert.deepEqual(flat(calls[1].body.reply_markup).map((b) => b.text),
-      ["📱 Open MySub App"], data);
+      [">_ Open MySub App"], data);
   }
 });
 

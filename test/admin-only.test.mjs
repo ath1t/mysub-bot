@@ -20,7 +20,7 @@ function initData(id) {
   return p.toString();
 }
 const onlyOpen = (markup) => assert.deepEqual(
-  markup.inline_keyboard.flat().map((b) => b.text), ["📱 Open MySub App"]);
+  markup.inline_keyboard.flat().map((b) => b.text), [">_ Open MySub App"]);
 
 function fakeAll() {
   const kv = new Map(), zsets = new Map(), calls = [];
@@ -112,7 +112,7 @@ test("non-admin /start: Open MySub App button only", async () => {
     assert.equal(await handleUpdate(msg(99, "/start"), env, fetchImpl), true);
     const kb = calls.at(-1)[1].reply_markup.inline_keyboard;
     assert.deepEqual(kb.map((r) => r.map((b) => [b.text, b.callback_data || b.web_app?.url])), [
-      [["📱 Open MySub App", "https://mysub-bot.vercel.app/app.html"]],
+      [[">_ Open MySub App", "https://mysub-bot.vercel.app/app.html"]],
     ]);
   }
 });
@@ -136,7 +136,7 @@ test("keyboard fallback: Telegram rejecting style/web_app still delivers buttons
   // styled+web_app rejected -> unstyled retry -> url downgrade: still delivered
   assert.equal(calls.length, 3);
   assert.deepEqual(last.reply_markup.inline_keyboard.flat().map((b) => b.text),
-    ["📱 Open MySub App"]);
+    [">_ Open MySub App"]);
   assert.equal(last.reply_markup.inline_keyboard.flat()[0].url,
     "https://mysub-bot.vercel.app/app.html");
   assert.ok(!JSON.stringify(last.reply_markup).includes("web_app"));

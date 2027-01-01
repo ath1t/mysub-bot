@@ -31,7 +31,7 @@ test("FPWG naming + chat menu is Open App only", () => {
   assert.equal(issuanceNamePrefix("fpwg"), "FPWG");
   assert.ok(ISSUANCE_NAME_RE.test("FPWG01AA"));
   const flat = mainMenu().inline_keyboard.flat().map((b) => b.text);
-  assert.deepEqual(flat, ["📱 Open MySub App"]);
+  assert.deepEqual(flat, [">_ Open MySub App"]);
   assert.match(startMessage().text, /MYWG \+ FPWG: 1 link, 1 tab/);
 });
 

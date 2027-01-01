@@ -107,7 +107,7 @@ test("separate admin / non-admin keys: counts, lists, isolation (x3)", async () 
       assert.equal(fresh[0][1].text, "Only admin has access", data);
       assert.equal(fresh[1][1].text, "Only admin has access", data);
       assert.deepEqual(fresh[1][1].reply_markup.inline_keyboard.flat()
-        .map((b) => b.text), ["📱 Open MySub App"], data);
+        .map((b) => b.text), [">_ Open MySub App"], data);
     }
     await handleUpdate(msg(99, "/keys"), env, fetchImpl);
     assert.equal(calls.at(-1)[1].text, "Only admin has access");

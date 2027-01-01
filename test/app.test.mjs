@@ -40,7 +40,7 @@ test("mini app: page + chat is Open App only, both roles", async () => {
   for (const admin of [true, false]) {
     const flat = mainMenu(admin).inline_keyboard.flat();
     assert.equal(flat.length, 1, "chat launcher only");
-    assert.equal(flat[0].text, "📱 Open MySub App");
+    assert.equal(flat[0].text, ">_ Open MySub App");
     assert.equal(flat[0].web_app?.url, MINI_APP_URL);
     assert.equal(flat[0].style, "primary");
     assert.ok(!/Generate|My Keys|Subscriptions|Admin|More/.test(flat[0].text));

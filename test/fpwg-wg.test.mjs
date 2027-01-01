@@ -116,7 +116,7 @@ test("generation core: 1 subscription link, no documents/chat; chat Open App", a
   assert.deepEqual(calls.map((c) => c.kind), ["answerCallbackQuery", "editMessageText"]);
   assert.match(calls.at(-1).body.text, /All controls are in the app/);
   assert.deepEqual(calls.at(-1).body.reply_markup.inline_keyboard.flat()
-    .map((b) => b.text), ["📱 Open MySub App"]);
+    .map((b) => b.text), [">_ Open MySub App"]);
 });
 
 test("amnezia vpn:// exact client schema: amnezia-awg container", () => {

@@ -84,7 +84,7 @@ test("chat callbacks Open App only; internal editor edits in place",async()=>{
     assert.equal(edit.body.message_id,42,data);
     assert.match(edit.body.text,/All controls are in the app/,data);
     assert.deepEqual(edit.body.reply_markup.inline_keyboard.flat()
-      .map(b=>b.text),["📱 Open MySub App"],data);
+      .map(b=>b.text),[">_ Open MySub App"],data);
     assert.ok(!tg.some(c=>c.method==="sendMessage"),data);
   }
   // Internal admin editor (app-era logic) still renders the editor.

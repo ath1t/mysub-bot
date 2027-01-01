@@ -20,7 +20,7 @@ test("semantic colors: primary Open App only, internal navigation unstyled", () 
 test("stripButtonStyles removes style, keeps buttons intact", () => {
   const stripped = stripButtonStyles(mainMenu());
   assert.ok(flat(stripped).every((b) => !("style" in b)));
-  assert.equal(flat(stripped)[0].text, "📱 Open MySub App");
+  assert.equal(flat(stripped)[0].text, ">_ Open MySub App");
   assert.equal(stripButtonStyles(undefined), undefined);
 });
 
