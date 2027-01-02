@@ -1,5 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050805">
 <title>MySub App</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 /* Matrix Terminal (Thio choice 1): black #050805, phosphor green, mono.
@@ -9,8 +11,8 @@
  --bg:#050805;--surface:#0a120a;--surface2:#0d180d;
  --text:#00ff66;--muted:#8affb8;--dim:#4da66b;
  --accent:#00ff66;--on-accent:#031007;--link:#00ff66;
- --danger:#ff7a7a;--on-danger:#1a0505;--success:#00ff66;
- --border:#1e4d2e;--fill:#102416;
+ --danger:#ff7a7a;--on-danger:#1a0505;--danger-bg:rgba(255,122,122,.12);
+ --success:#00ff66;--border:#1e4d2e;--fill:#102416;
  --hero:#050805;--hero-text:#00ff66;--hero-muted:#8affb8;--hero-chip:#102416;
  --r-lg:10px;--r-md:8px;--r-sm:6px;--tap:48px;
  --shadow:0 0 0 1px rgba(0,255,102,.06),0 0 24px rgba(0,255,102,.07);
@@ -20,7 +22,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{overflow-x:clip}
 body{margin:0 auto;max-width:560px;background:var(--bg);color:var(--text);font-family:var(--font);
- font-size:16px;line-height:1.55;padding:calc(16px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom))}
+ font-size:16px;line-height:1.55;padding:calc(16px + env(safe-area-inset-top)) 16px calc(108px + env(safe-area-inset-bottom))}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
  background:repeating-linear-gradient(0deg,rgba(0,255,102,.025) 0 1px,transparent 1px 3px)}
 body>*{position:relative;z-index:1}
@@ -32,10 +34,12 @@ h2::before{content:"// ";color:var(--dim)}
 p{margin:0}
 button{font:inherit;min-height:var(--tap);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 16px;
  font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
- transition:transform .12s ease,opacity .15s ease}
+ transition:transform .12s ease,opacity .15s ease,background .15s ease,border-color .15s ease}
 button:active{transform:scale(.98)}
-button:disabled{opacity:.45;cursor:default;transform:none}
-button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.48;cursor:default;transform:none}
+button.running{animation:btnPulse 1.1s ease-in-out infinite}
+@keyframes btnPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22)}}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hero{background:var(--hero);color:var(--hero-text);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px 20px;box-shadow:var(--shadow)}
 .hero .brand{display:flex;align-items:center;gap:12px;margin-bottom:12px}
@@ -47,55 +51,79 @@ svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:
 @keyframes blink{50%{opacity:0}}
 .hero p{color:var(--hero-muted);font-size:15px;margin-top:8px;max-width:46ch}
 .badge{display:inline-flex;align-items:center;min-height:32px;margin-top:16px;padding:5px 12px;border-radius:var(--r-sm);
- background:var(--hero-chip);border:1px solid var(--border);font-size:14px;font-weight:700}
+ background:var(--hero-chip);border:1px solid var(--border);font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.badge.err{border-color:var(--danger);color:var(--danger);background:var(--danger-bg)}
 section{display:none;margin-top:16px}
-section.on{display:block;animation:rise .28s ease both}
+section.on{display:block;animation:rise .24s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
  padding:18px;margin-bottom:12px;box-shadow:var(--shadow)}
 .muted{color:var(--muted);font-size:15px}
 .primary{width:100%;background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-size:16px;text-transform:uppercase;letter-spacing:.04em}
+.primary.copied{background:var(--surface2);color:var(--success);border-color:var(--success)}
 .ghost{width:100%;background:transparent;color:var(--text)}
 .ghost:hover{background:var(--fill)}
 .danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+.danger:hover{background:var(--danger-bg)}
 .stack{display:grid;gap:10px;margin-top:14px}
-#ascii{font-size:18px;letter-spacing:2px;margin:16px 0 6px;color:var(--text)}
+.divider{border:0;border-top:1px dashed var(--border);margin:14px 0 4px}
+.sec-label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin-top:8px}
+#ascii{font-size:18px;letter-spacing:2px;margin:16px 0 6px;color:var(--text);font-variant-numeric:tabular-nums}
 .bar{height:6px;border-radius:2px;background:var(--fill);overflow:hidden;margin:0 0 10px}
-.fill{height:100%;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .35s ease}
-#status{min-height:24px}
+.fill{height:100%;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
+.inline-probe{margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--mono-bg)}
+.inline-probe p{font-size:13px;color:var(--muted);margin:6px 0 0}
+#status{min-height:24px;overflow-wrap:anywhere}
 #status.error{color:var(--danger)}
 #status::before{content:"> ";color:var(--dim)}
 .step{margin-top:18px}
 .step:first-of-type{margin-top:8px}
 .step b{font-size:16px}
-.mono{font-family:var(--mono);font-size:12px;line-height:1.45;word-break:break-all;color:var(--muted);
+.mono{font-family:var(--mono);font-size:13px;line-height:1.45;word-break:break-all;color:var(--muted);
  background:var(--mono-bg);border:1px solid var(--border);padding:12px;border-radius:var(--r-sm);margin:8px 0 10px;user-select:all}
 .note{margin-top:16px;font-size:14px;color:var(--muted)}
 .details{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 .details li{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--border);padding-top:8px;font-size:15px}
 .details li span{color:var(--muted)} .details li b{text-align:right}
+.keys-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 12px}
+.keys-head p{margin:0;min-width:0}
+.keys-head button{width:auto;min-height:40px;padding:6px 12px;font-size:13px;flex:none;margin-left:auto}
 .seg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:4px;gap:4px;margin-bottom:12px}
 .seg button{flex:1;background:transparent;color:var(--muted);min-height:44px;border-color:transparent}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
-#counts{margin:4px 2px 12px}
-.key h3{font-size:16px;margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.key h3::before{content:">";color:var(--dim)}
-.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:var(--r-sm);background:var(--fill);color:var(--muted);border:1px solid var(--border)}
-.pill.active{color:var(--success)}
+.key h3{font-size:16px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.key h3 .kname::before{content:"> ";color:var(--dim)}
+.key .kname{overflow-wrap:anywhere}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:var(--r-sm);background:var(--fill);color:var(--muted);border:1px solid var(--border);text-transform:lowercase}
+.pill.active{color:var(--success);border-color:var(--dim)}
+.pill.bad{color:var(--danger);border-color:var(--danger);background:var(--danger-bg)}
 .key p{color:var(--muted);font-size:14px;margin-top:4px;overflow-wrap:anywhere}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.actions button{flex:1 1 44%;min-height:48px;padding:10px 8px;font-size:15px}
+.actions button{flex:1 1 44%;min-height:48px;padding:10px 8px;font-size:14px}
 .actions .primary{flex:1 1 100%}
 .actions .ghost{width:auto}
 .empty{text-align:center;padding:28px 18px}
 .empty svg{width:32px;height:32px;color:var(--muted);margin-bottom:8px}
+.empty .stack{margin-top:16px}
 .skel{height:18px;border-radius:4px;background:var(--fill);margin:8px 0;animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.45}}
 .admin-gap{margin-top:12px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:16px;box-shadow:var(--shadow)}
-.stat b{font-size:24px;line-height:1.2;display:block;font-variant-numeric:tabular-nums}
+.stat b{font-size:24px;line-height:1.2;display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .stat span{color:var(--muted);font-size:14px}
+.detail{margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--mono-bg)}
+.detail p{margin:0;font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
+.list-item{padding:14px 0;border-top:1px solid var(--border)}
+.list-item:first-child{border-top:0;padding-top:4px}
+.list-item:last-child{padding-bottom:2px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(3,6,3,.82);z-index:20;display:grid;place-items:center;padding:16px}
+.modal-backdrop[hidden]{display:none}
+.modal{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--accent);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow)}
+.modal h2{margin-bottom:10px}
+.modal input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:var(--r-sm);
+ border:1px solid var(--border);background:var(--mono-bg);color:var(--text);margin-top:8px}
+.modal .actions{margin-top:16px}
 nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));
  max-width:536px;margin:auto;display:flex;gap:4px;padding:6px;border-radius:var(--r-lg);z-index:5;
  background:var(--nav-bg);border:1px solid var(--border);box-shadow:var(--shadow)}
@@ -105,8 +133,10 @@ nav button svg{width:22px;height:22px}
 nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,12px);
  background:var(--accent);color:var(--on-accent);padding:11px 18px;border-radius:var(--r-sm);font-weight:700;font-size:14px;
- opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+ opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;z-index:25;max-width:90vw;text-align:center}
+#toast.error{background:var(--danger);color:var(--on-danger)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:359px){.actions button{flex:1 1 100%}.stats{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header class="hero">
@@ -119,7 +149,7 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
 
 <section id="tab-home" class="on" aria-label="Home">
  <div class="card"><h2>Generate</h2>
- <p class="muted">Device probe: 56 edges, 3 rounds from your device (about 20 seconds). If the probe fails, Freeport edges are used — never a dead-end.</p>
+ <p class="muted">Device probe: 56 edges, 3 rounds + burst test from your device (about 20 seconds). If the probe fails, Freeport edges are used — never a dead-end.</p>
  <div id="ascii" aria-hidden="true">[░░░░░░░░░░] 0%</div>
  <div class="bar" role="progressbar" aria-label="Probe progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><div class="fill" id="fill"></div></div>
  <p class="muted" id="status" role="status" aria-live="polite">Ready.</p>
@@ -127,6 +157,15 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
   <button class="primary" id="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Device probe + generate</button>
   <button class="ghost" id="now">Generate now (Freeport)</button>
  </div></div>
+ <div class="card" id="result" hidden><h2 id="rname">Ready to use</h2>
+  <div class="step"><b>1/2 Hiddify</b><p class="muted">Copy, then + → Add profile → URL → Connect</p>
+  <div class="mono" id="lh"></div>
+  <button class="primary" id="ch"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copy Hiddify link</button></div>
+  <div class="step"><b>2/2 Shadowrocket</b><p class="muted">Copy, then + → Subscribe → paste → Save</p>
+  <div class="mono" id="ls"></div>
+  <button class="primary" id="cs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copy Shadowrocket link</button></div>
+  <p class="note">One subscription · No device limit · No data limit · Time limited only.<br>Private link — do not share.</p>
+ </div>
  <div class="card" id="subDetails"><h2>Subscription details</h2>
  <p class="muted">One subscription — MYWG + FPWG inside.</p>
  <ul class="details">
@@ -140,24 +179,18 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
   <button class="ghost" id="buyMore">Buy More</button>
   <button class="ghost" id="reqExtra">Request extra key</button>
  </div></div>
- <div class="card" id="result" hidden><h2 id="rname">Ready to use</h2>
-  <div class="step"><b>1/2 Hiddify</b><p class="muted">Copy, then + → Add profile → URL → Connect</p>
-  <div class="mono" id="lh"></div>
-  <button class="primary" id="ch"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copy Hiddify link</button></div>
-  <div class="step"><b>2/2 Shadowrocket</b><p class="muted">Copy, then + → Subscribe → paste → Save</p>
-  <div class="mono" id="ls"></div>
-  <button class="primary" id="cs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copy Shadowrocket link</button></div>
-  <p class="note">One subscription · No device limit · No data limit · Time limited only.<br>Private link — do not share.</p>
- </div>
 </section>
 
 <section id="tab-keys" aria-label="My Keys">
  <div class="seg" id="ownerRow" hidden role="group" aria-label="Key owner">
   <button data-owner="admin" aria-pressed="true">Admin Keys</button>
   <button data-owner="user" aria-pressed="false">Non-admin Keys</button></div>
- <p class="muted" id="counts"></p><div id="keys" aria-live="polite"></div>
+ <div class="keys-head">
+  <p class="muted" id="counts"></p>
+  <button class="ghost" id="refreshKeys" type="button">Refresh</button>
+ </div>
+ <div id="keys" aria-live="polite"></div>
 </section>
-
 
 <section id="tab-admin" aria-label="Admin"><div class="stats" id="stats"></div>
  <div class="card admin-gap"><h2>Users</h2><div id="users" aria-live="polite"></div></div>
@@ -172,6 +205,19 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
  <button data-tab="keys" aria-controls="tab-keys"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8-8"/><path d="M16 7l3 3"/></svg>My Keys</button>
  <button data-tab="admin" aria-controls="tab-admin" id="adminTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>Admin</button>
 </nav>
+
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <h2 id="modalTitle">Edit value</h2>
+  <p class="muted" id="modalDesc"></p>
+  <input id="modalInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <div class="actions">
+   <button class="ghost" type="button" data-modal="cancel">Cancel</button>
+   <button class="primary" type="button" data-modal="ok">Save</button>
+  </div>
+ </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 "use strict";
@@ -179,12 +225,28 @@ const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#050805");tg.setBackgroundColor("#050805")}catch(e){}}
 const $=id=>document.getElementById(id);
 const confirmAsync=m=>new Promise(res=>{try{if(tg&&tg.showConfirm){tg.showConfirm(m,ok=>res(!!ok));return}}catch(e){}res(confirm(m))});
-function setFill(p){$("fill").style.transform="scaleX("+(p/100)+")";$("bar").setAttribute("aria-valuenow",p);const f=Math.round(p/10);$("ascii").textContent="["+"█".repeat(f)+"░".repeat(10-f)+"] "+p+"%"}
-let admin=false,links=null,probeId=null;
+const promptAsync=(title,desc,initial)=>new Promise(res=>{
+ const back=$("modalBackdrop"),inp=$("modalInput"),
+  okBtn=back.querySelector('[data-modal="ok"]'),cancelBtn=back.querySelector('[data-modal="cancel"]');
+ $("modalTitle").textContent=title;$("modalDesc").textContent=desc||"";
+ inp.value=initial==null?"":String(initial);back.hidden=false;
+ const close=val=>{back.hidden=true;okBtn.onclick=null;cancelBtn.onclick=null;back.onclick=null;inp.onkeydown=null;
+  document.removeEventListener("keydown",onEsc);res(val)};
+ const onEsc=e=>{if(e.key==="Escape")close(null)};
+ okBtn.onclick=()=>close(inp.value.trim()||null);
+ cancelBtn.onclick=()=>close(null);
+ back.onclick=e=>{if(e.target===back)close(null)};
+ inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();close(inp.value.trim()||null)}};
+ document.addEventListener("keydown",onEsc);
+ setTimeout(()=>{inp.focus();inp.select()},20)});
+function setFill(p){const v=Math.max(0,Math.min(100,Math.round(p)));$("fill").style.transform="scaleX("+(v/100)+")";$("bar").setAttribute("aria-valuenow",v);const f=Math.round(v/10);$("ascii").textContent="["+"█".repeat(f)+"░".repeat(10-f)+"] "+v+"%"}
+function skelHtml(n){return '<div class="card" aria-label="Loading">'+'<div class="skel" style="width:45%"></div><div class="skel" style="width:82%"></div><div class="skel" style="width:62%"></div>'.repeat(n||1)+'</div>'}
+let admin=false,links=null,probeId=null,toastTimer=null,currentOwner=null;
 const CANDIDATES=[...["162.159.198.1","162.159.198.2","162.159.199.1","162.159.199.2"].flatMap(addr=>[443,8443,4443,8095].map(port=>({kind:"masque",addr,port}))),
 ...["162.159.192.1","162.159.193.1","162.159.194.1","162.159.195.1","188.114.96.1","188.114.97.1","188.114.98.1","188.114.99.1"].flatMap(addr=>[2408,500,1701,4500,8443].map(port=>({kind:"wg",addr,port})))];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function toast(m,err){$("toast").textContent=m;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200);
+function toast(m,err){const el=$("toast");el.textContent=m;el.classList.toggle("error",!!err);el.classList.add("show");
+ if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),err?3200:2200);
  try{tg.HapticFeedback.notificationOccurred(err?"error":"success")}catch(e){}}
 async function api(action,extra={}){
  const r=await fetch("/api/app",{method:"POST",headers:{"content-type":"application/json"},
@@ -193,33 +255,47 @@ async function api(action,extra={}){
  if(r.status===202)return{pending:true};
  if(!r.ok||!b||!b.ok)throw new Error((b&&b.error)||("HTTP "+r.status));
  return b;}
-async function copy(t,label){try{await navigator.clipboard.writeText(t)}catch(e){
- const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();
- try{document.execCommand("copy")}catch(_){}ta.remove()}toast("Copied "+label+"")}
+async function copy(t,label,btn){
+ try{await navigator.clipboard.writeText(t)}catch(e){
+  const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(_){}ta.remove()}
+ toast("Copied "+label);
+ if(btn){const old=btn.textContent;btn.classList.add("copied");btn.textContent="Copied ✓";
+  setTimeout(()=>{btn.classList.remove("copied");btn.textContent=old},1400)}}
+function switchTab(name){
+ document.querySelectorAll("nav button").forEach(x=>{if(x.dataset.tab===name)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
+ document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="tab-"+name));
+ if(name==="keys")loadKeys(admin?(currentOwner||"admin"):undefined);
+ if(name==="admin"){loadStats();loadSettings();loadRequests();loadUsers()}}
 function showLinks(b){if(!b.hiddify)return;links=b;$("result").hidden=false;
- $("rname").textContent=""+(b.name||"SUB")+" ready to use";
+ $("rname").textContent=(b.name||"SUB")+" ready to use";
  $("lh").textContent=b.hiddify;$("ls").textContent=b.shadowrocket;
- $("result").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
-$("ch").onclick=()=>links&&copy(links.hiddify,"Hiddify link");
-$("cs").onclick=()=>links&&copy(links.shadowrocket,"Shadowrocket link");
+ setTimeout(()=>$("result").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}),40)}
+$("ch").onclick=()=>links&&copy(links.hiddify,"Hiddify link",$("ch"));
+$("cs").onclick=()=>links&&copy(links.shadowrocket,"Shadowrocket link",$("cs"));
+$("refreshKeys").onclick=()=>loadKeys(admin?(currentOwner||"admin"):undefined);
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
- if(!admin&&b.dataset.tab==="admin"){toast("Only admin has access");return}
- document.querySelectorAll("nav button").forEach(x=>{if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
- document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="tab-"+b.dataset.tab));
- if(b.dataset.tab==="keys")loadKeys(); if(b.dataset.tab==="admin"){loadStats();loadSettings();loadRequests();loadUsers()}});
+ if(!admin&&b.dataset.tab==="admin"){toast("Only admin has access",true);return}
+ switchTab(b.dataset.tab)});
 function fetchT(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  return fetch(url,{mode:"no-cors",cache:"no-store",signal:c.signal}).finally(()=>clearTimeout(t))}
 async function probeOne(c){const t0=performance.now();let outcome="answered";
  try{await fetchT("https://"+c.addr+":"+c.port+"/",1800)}
  catch(e){outcome=(e&&(e.name==="TimeoutError"||e.name==="AbortError"))?"timeout":"refused"}
  return{...c,outcome,ms:Math.round(performance.now()-t0)}}
+const median=xs=>{const a=[...xs].sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
 function rank(results,kind){const g=new Map();
  for(const r of results.filter(x=>x.kind===kind)){const k=r.addr+":"+r.port;
-  if(!g.has(k))g.set(k,{addr:r.addr,port:r.port,all:[],refused:0});const e=g.get(k);
-  if(r.outcome==="answered")e.all.push(r.ms);else if(r.outcome==="refused")e.refused++}
+  if(!g.has(k))g.set(k,{addr:r.addr,port:r.port,all:[],refused:0,rps:0});const e=g.get(k);
+  if(r.rps)e.rps=Math.max(e.rps,r.rps);
+  if((r.outcome||"answered")==="answered")e.all.push(r.ms);else if(r.outcome==="refused")e.refused++}
  return[...g.values()].filter(e=>e.all.length||e.refused)
-  .map(e=>({...e,ms:e.all.length?e.all.sort((a,b)=>a-b)[e.all.length>>1]:9999}))
-  .sort((a,b)=>a.ms-b.ms)}
+  .map(e=>({...e,ms:e.all.length?Math.round(median(e.all)):9999}))
+  .sort((a,b)=>(b.all.length>0)-(a.all.length>0)||a.ms-b.ms||b.rps-a.rps||b.all.length-a.all.length)}
+async function burst(c){const t0=performance.now();let ok=0;
+ for(let i=0;i<6;i++){const r=await probeOne(c);if(r.outcome==="answered")ok++}
+ const secs=Math.max(0.05,(performance.now()-t0)/1000);
+ return{...c,outcome:"answered",ms:Math.round(secs*1000/6),rps:Math.round(ok/secs*10)/10}}
 async function generate(results,fallback){
  if(!probeId)probeId="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
  for(let i=0;i<4;i++){try{const b=await api("generate",{results,probeId,fallback:fallback||undefined});
@@ -227,121 +303,156 @@ async function generate(results,fallback){
    setFill(100);$("status").textContent=b.duplicate?"Already generated — check My Keys.":
      "Done"+(b.fallback?" (Freeport edges)":" (device-best edges)")+".";
    showLinks(b);toast("Subscription ready");return}
-  catch(e){if(i===3)throw e;$("status").textContent=""+e.message+" — retrying…";await sleep(1200*(i+1))}}}
-async function deviceProbe(onStatus){
+  catch(e){if(i===3)throw e;$("status").textContent=e.message+" — retrying…";await sleep(1200*(i+1))}}}
+async function deviceProbe(onProgress){
+ const report=(pct,msg)=>{if(onProgress)onProgress(pct,msg);else{setFill(pct);$("status").textContent=msg}};
  let cand=CANDIDATES;const results=[];
  try{const plan=await api("plan");const skip=new Set(plan.skip||[]);
-  cand=CANDIDATES.filter(c=>!skip.has(c.kind+"|"+c.addr+"|"+c.port));
+  const order=new Map((plan.portOrder||[]).map((port,i)=>[Number(port),i]));
+  cand=CANDIDATES.filter(c=>!skip.has(c.kind+"|"+c.addr+"|"+c.port)&&!skip.has(c.kind+"|"+c.addr+":"+c.port));
+  cand.sort((a,b)=>(order.get(a.port)??99)-(order.get(b.port)??99));
   if(!cand.length)cand=CANDIDATES}catch(e){}
- const total=cand.length+24;let done=0;
+ let total=cand.length+24+3,done=0;
  const batch=async(list,label)=>{for(let i=0;i<list.length;i+=8){
    results.push(...await Promise.all(list.slice(i,i+8).map(probeOne)));
-   done+=Math.min(8,list.length-i);setFill(Math.round(done/total*80));
-   onStatus(label+" "+Math.min(done,total)+"/"+total)}};
+   done+=Math.min(8,list.length-i);report(Math.round(done/Math.max(1,total)*82),label+" "+Math.min(done,total)+"/"+total)}};
  await batch(cand,"Device probing edges");
  for(let round=2;round<=3;round++){const top=["masque","wg"].flatMap(k=>
    rank(results,k).slice(0,6).map(e=>({kind:k,addr:e.addr,port:e.port})));
+  total=done+top.length+(round===2?12:0)+3;
   await batch(top,"Confirming top edges round "+round)}
+ const topM=rank(results,"masque").slice(0,3);
+ total=done+topM.length;
+ for(const e of topM){results.push(await burst({kind:"masque",addr:e.addr,port:e.port}));
+  done++;report(Math.round(done/Math.max(1,total)*82),"Burst speed test "+done+"/"+total)}
  return results}
 async function run(useProbe){
  if(!tg||!tg.initData){$("status").classList.add("error");$("status").textContent="Open this from @mysubmm_bot in Telegram.";return}
- $("go").disabled=$("now").disabled=true;probeId=null;$("status").classList.remove("error");
+ $("go").disabled=$("now").disabled=true;$("go").classList.add("running");$("go").setAttribute("aria-busy","true");
+ probeId=null;$("status").classList.remove("error");
  try{let results=[];
-  if(useProbe)results=await deviceProbe(m=>$("status").textContent=m);
+  if(useProbe)results=await deviceProbe();
   setFill(90);$("status").textContent="Generating 1 SUB key…";
   await generate(results,!useProbe);
- }catch(e){$("status").classList.add("error");$("status").textContent=""+e.message+" — retry, or Generate now.";probeId=null;
+ }catch(e){$("status").classList.add("error");$("status").textContent=e.message+" — retry, or Generate now.";probeId=null;toast(e.message,true);
   if(!admin&&/Monthly limit/.test(e.message)&&$("buyCard")){
    $("buyCard").hidden=false;$("buyCard").scrollIntoView({behavior:"smooth"})}}
- $("go").disabled=$("now").disabled=false;}
+ $("go").disabled=$("now").disabled=false;$("go").classList.remove("running");$("go").removeAttribute("aria-busy");}
 $("go").onclick=()=>run(true);$("now").onclick=()=>run(false);
 const BUY_URL="https://t.me/user_8372602610";
 $("buyMore").onclick=()=>{try{if(tg&&tg.openTelegramLink)tg.openTelegramLink(BUY_URL);else location.href=BUY_URL}catch(e){location.href=BUY_URL}};
-$("reqExtra").onclick=async()=>{try{const b=await api("request-extra");
- $("reqExtra").disabled=true;$("reqExtra").textContent="Request pending — waiting admin approval";
- toast(b.duplicate?"Request already pending":"Request sent to admin")}catch(e){toast(""+e.message)}};
-async function loadUsers(){if(!admin)return;try{const b=await api("admin-users");
- const box=$("users");box.innerHTML=b.users.length?"":'<p class="muted">No users yet.</p>';
- for(const u of b.users){const d=document.createElement("div");d.className="key";
-  d.innerHTML="<h3><span></span><span class=pill></span></h3><p></p><div class=actions></div><div class=detail></div>";
-  d.querySelector("h3 span").textContent=u.name+(u.username?" @"+u.username:"")+(u.admin?" (admin)":"");
-  const pill=d.querySelector(".pill");pill.textContent=u.banned?"banned":"active";pill.classList.toggle("active",!u.banned);
-  d.querySelector("p").textContent=u.activeKeys+"/"+u.keys+" keys · credits "+u.credits+
-   " · requests "+u.requests+(u.pendingRequests?" ("+u.pendingRequests+" pending)":"")+
-   (u.monthlyNextAt?" · next free "+fmt(u.monthlyNextAt):"")+" · seen "+fmt(u.lastSeen);
-  const row=d.querySelector(".actions"),det=d.querySelector(".detail");
-  const act=(label,op,cls,confirmMsg)=>{const btn=document.createElement("button");
-   btn.className=cls;btn.textContent=label;
-   btn.onclick=async()=>{if(confirmMsg&&!await confirmAsync(confirmMsg))return;
-    try{await api("admin-user-action",{hash:u.hash,op});toast(label+" done");loadUsers()}
-    catch(e){toast(""+e.message)}};row.appendChild(btn)};
-  const view=document.createElement("button");view.className="ghost";view.textContent="View keys/requests";
-  view.onclick=async()=>{try{const r=await api("admin-user",{hash:u.hash});
-    det.innerHTML="";
-    const lines=[...r.keys.map(k=>"key "+k.name+" · "+k.status+" · expires "+fmt(k.expires_at)),
-      ...r.requests.map(q=>"request "+q.id+" · "+q.status+" · "+fmt(q.ts))];
-    const p=document.createElement("p");p.className="muted";
-    p.textContent=lines.length?lines.join("\n"):"No keys or requests.";
-    p.style.whiteSpace="pre-line";det.appendChild(p)}catch(e){toast(""+e.message)}};
-  row.appendChild(view);
-  act("Grant +1 credit","grant","ghost");
-  act("Reset limit","reset","ghost","Reset monthly limit for "+u.name+"?");
-  act(u.banned?"Unban":"Ban",u.banned?"unban":"ban","ghost",
-    (u.banned?"Unban ":"Ban ")+u.name+"?");
-  act("Delete keys","delete-keys","danger",
-    "Delete ALL keys of "+u.name+"? Devices deleted, links revoked.");
-  box.appendChild(d)}}catch(e){$("users").innerHTML='<p class="muted"></p>';
-  $("users").querySelector("p").textContent=e.message}}
-async function loadRequests(){if(!admin)return;try{const b=await api("admin-requests");
- const box=$("requests");box.innerHTML=b.requests.length?"":'<p class="muted">No key requests.</p>';
- $("clearRequests").hidden=!b.requests.length;
- for(const r of b.requests){const d=document.createElement("div");d.className="key";
-  d.innerHTML="<h3><span></span><span class=pill></span></h3><p></p><div class=actions></div>";
-  d.querySelector("h3 span").textContent=r.name+(r.username?" @"+r.username:"");
-  d.querySelector(".pill").textContent=r.status;
-  d.querySelector("p").textContent="requested "+fmt(r.ts);
-  if(r.status==="pending")for(const[dec,label,cls]of[["approve","Approve +1 key","ghost"],["decline","Decline","danger"]]){
-   const btn=document.createElement("button");btn.className=cls;btn.textContent=label;
-   btn.onclick=async()=>{if(!await confirmAsync(label+" for "+r.name+"?"))return;
-    try{await api("admin-request-decide",{id:r.id,decision:dec});toast(label+" done");loadRequests()}
-    catch(e){toast(""+e.message)}};d.querySelector(".actions").appendChild(btn)}
-  const del=document.createElement("button");del.className="danger";del.textContent="Delete";
-  del.onclick=async()=>{if(!await confirmAsync("Delete this key request from history?"))return;
-   try{await api("admin-request-delete",{id:r.id});toast("Request deleted");loadRequests()}
-   catch(e){toast(""+e.message)}};d.querySelector(".actions").appendChild(del);
-  box.appendChild(d)}}catch(e){$("requests").innerHTML='<p class="muted"></p>';
-  $("requests").querySelector("p").textContent=e.message}}
+$("reqExtra").onclick=async()=>{const btn=$("reqExtra");btn.disabled=true;
+ try{const b=await api("request-extra");
+  btn.textContent="Request pending — waiting admin approval";
+  toast(b.duplicate?"Request already pending":"Request sent to admin")}
+ catch(e){btn.disabled=false;toast(e.message,true)}};
+function renderErr(box,msg,retryFn){box.innerHTML="";
+ const wrap=document.createElement("div");wrap.className="empty";
+ const p=document.createElement("p");p.className="muted";p.textContent=msg;wrap.appendChild(p);
+ if(retryFn){const st=document.createElement("div");st.className="stack";
+  const b=document.createElement("button");b.className="ghost";b.textContent="Retry";b.onclick=retryFn;
+  st.appendChild(b);wrap.appendChild(st)}
+ box.appendChild(wrap)}
+async function loadUsers(){if(!admin)return;const box=$("users");box.innerHTML=skelHtml(1);
+ try{const b=await api("admin-users");
+  box.innerHTML=b.users.length?"":'<p class="muted">No users yet.</p>';
+  for(const u of b.users){const d=document.createElement("div");d.className="list-item key";
+   d.innerHTML='<h3><span class="kname"></span><span class="pill"></span></h3><p></p><div class="actions"></div><div class="detail" hidden></div>';
+   d.querySelector(".kname").textContent=u.name+(u.username?" @"+u.username:"")+(u.admin?" (admin)":"");
+   const pill=d.querySelector(".pill");pill.textContent=u.banned?"banned":"active";
+   pill.classList.toggle("active",!u.banned);pill.classList.toggle("bad",!!u.banned);
+   d.querySelector("p").textContent=u.activeKeys+"/"+u.keys+" keys · credits "+u.credits+
+    " · requests "+u.requests+(u.pendingRequests?" ("+u.pendingRequests+" pending)":"")+
+    (u.monthlyNextAt?" · next free "+fmt(u.monthlyNextAt):"")+" · seen "+fmt(u.lastSeen);
+   const row=d.querySelector(".actions"),det=d.querySelector(".detail");
+   const act=(label,op,cls,confirmMsg)=>{const btn=document.createElement("button");
+    btn.className=cls;btn.textContent=label;
+    btn.onclick=async()=>{if(confirmMsg&&!await confirmAsync(confirmMsg))return;
+     btn.disabled=true;
+     try{await api("admin-user-action",{hash:u.hash,op});toast(label+" done");loadUsers()}
+     catch(e){btn.disabled=false;toast(e.message,true)}};row.appendChild(btn)};
+   const view=document.createElement("button");view.className="ghost";view.textContent="View keys/requests";
+   view.onclick=async()=>{if(!det.hidden){det.hidden=true;view.textContent="View keys/requests";return}
+    view.disabled=true;
+    try{const r=await api("admin-user",{hash:u.hash});det.innerHTML="";
+     const lines=[...r.keys.map(k=>"key "+k.name+" · "+k.status+" · expires "+fmt(k.expires_at)),
+       ...r.requests.map(q=>"request "+q.id+" · "+q.status+" · "+fmt(q.ts))];
+     const p=document.createElement("p");p.className="muted";
+     p.textContent=lines.length?lines.join("\n"):"No keys or requests.";
+     det.appendChild(p);det.hidden=false;view.textContent="Hide details"}
+    catch(e){toast(e.message,true)}view.disabled=false};
+   row.appendChild(view);
+   act("Grant +1 credit","grant","ghost");
+   act("Reset limit","reset","ghost","Reset monthly limit for "+u.name+"?");
+   act(u.banned?"Unban":"Ban",u.banned?"unban":"ban","ghost",(u.banned?"Unban ":"Ban ")+u.name+"?");
+   act("Delete keys","delete-keys","danger","Delete ALL keys of "+u.name+"? Devices deleted, links revoked.");
+   box.appendChild(d)}}
+ catch(e){renderErr(box,e.message,loadUsers)}}
+async function loadRequests(){if(!admin)return;const box=$("requests");box.innerHTML=skelHtml(1);
+ try{const b=await api("admin-requests");
+  box.innerHTML=b.requests.length?"":'<p class="muted">No key requests.</p>';
+  $("clearRequests").hidden=!b.requests.length;
+  for(const r of b.requests){const d=document.createElement("div");d.className="list-item key";
+   d.innerHTML='<h3><span class="kname"></span><span class="pill"></span></h3><p></p><div class="actions"></div>';
+   d.querySelector(".kname").textContent=r.name+(r.username?" @"+r.username:"");
+   const pill=d.querySelector(".pill");pill.textContent=r.status;
+   if(r.status==="approved")pill.classList.add("active");
+   if(r.status==="declined")pill.classList.add("bad");
+   d.querySelector("p").textContent="requested "+fmt(r.ts);
+   if(r.status==="pending")for(const[dec,label,cls]of[["approve","Approve +1 key","ghost"],["decline","Decline","danger"]]){
+    const btn=document.createElement("button");btn.className=cls;btn.textContent=label;
+    btn.onclick=async()=>{if(!await confirmAsync(label+" for "+r.name+"?"))return;
+     btn.disabled=true;
+     try{await api("admin-request-decide",{id:r.id,decision:dec});toast(label+" done");loadRequests()}
+     catch(e){btn.disabled=false;toast(e.message,true)}};d.querySelector(".actions").appendChild(btn)}
+   const del=document.createElement("button");del.className="danger";del.textContent="Delete";
+   del.onclick=async()=>{if(!await confirmAsync("Delete this key request from history?"))return;
+    del.disabled=true;
+    try{await api("admin-request-delete",{id:r.id});toast("Request deleted");loadRequests()}
+    catch(e){del.disabled=false;toast(e.message,true)}};d.querySelector(".actions").appendChild(del);
+   box.appendChild(d)}}
+ catch(e){renderErr(box,e.message,loadRequests)}}
 $("clearRequests").onclick=async()=>{if(!await confirmAsync(
  "Clear all key request history? Pending requests are removed too. Granted credits stay."))return;
+ $("clearRequests").disabled=true;
  try{const b=await api("admin-requests-clear");toast("History cleared ("+b.deleted+")");loadRequests()}
- catch(e){toast(""+e.message)}};
+ catch(e){toast(e.message,true)}$("clearRequests").disabled=false};
 const fmt=ts=>ts?new Date(ts).toISOString().slice(0,10):"—";
 async function loadKeys(owner){
- $("keys").innerHTML='<div class="card" aria-label="Loading keys"><div class="skel" style="width:45%"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div></div>';
+ if(owner)currentOwner=owner;
+ const box=$("keys");box.innerHTML=skelHtml(1);
  try{const b=await api("keys",owner?{owner}:{});
-  if(b.counts)$("counts").textContent="Admin "+b.counts.admin.active+"/"+b.counts.admin.total+" active · Non-admin "+b.counts.user.active+"/"+b.counts.user.total+" active";
-  $("keys").innerHTML=b.keys.length?"":'<div class="card empty"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8-8"/></svg><h2>No keys yet</h2><p class="muted">Generate your subscription on Home.</p><div class="stack"><button class="primary" id="emptyGo">Go to Generate</button></div></div>';
-  if($("emptyGo"))$("emptyGo").onclick=()=>document.querySelector('[data-tab="home"]').click();
+  if(b.counts&&$("counts"))$("counts").textContent="Admin "+b.counts.admin.active+"/"+b.counts.admin.total+" active · Non-admin "+b.counts.user.active+"/"+b.counts.user.total+" active";
+  box.innerHTML=b.keys.length?"":'<div class="card empty"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8-8"/></svg><h2>No keys yet</h2><p class="muted">Generate your subscription on Home.</p><div class="stack"><button class="primary" id="emptyGo">Go to Generate</button></div></div>';
+  if($("emptyGo"))$("emptyGo").onclick=()=>switchTab("home");
   for(const k of b.keys){const d=document.createElement("div");d.className="card key";
-   d.innerHTML="<h3></h3><p></p><p></p><p>One subscription · No device limit · No data limit · Time limited only</p><div class=actions></div>";
-   d.querySelector("h3").innerHTML="<span></span><span class=pill></span>";d.querySelector("h3 span").textContent=k.name;const pill=d.querySelector(".pill");pill.textContent=k.status;pill.classList.toggle("active",k.status==="active");
-   d.querySelectorAll("p")[0].textContent=k.type+" · issued "+fmt(k.ts)+" · expires "+fmt(k.expires_at);
-   d.querySelectorAll("p")[1].textContent=(k.endpoint||"")+(k.banned?" · banned":"");
+   d.innerHTML='<h3><span class="kname"></span><span class="pill"></span></h3><p></p><p></p><p>One subscription · No device limit · No data limit · Time limited only</p><div class="inline-probe" hidden><div class="bar"><div class="fill"></div></div><p></p></div><div class="actions"></div>';
+   d.querySelector(".kname").textContent=k.name;
+   const pill=d.querySelector(".pill");pill.textContent=k.status;
+   pill.classList.toggle("active",k.status==="active");
+   pill.classList.toggle("bad",k.status!=="active");
+   const ps=d.querySelectorAll("p");
+   ps[0].textContent=k.type+" · issued "+fmt(k.ts)+" · expires "+fmt(k.expires_at);
+   const epText=(k.endpoint||"")+(k.banned?" · banned":"");
+   if(epText)ps[1].textContent=epText;else ps[1].hidden=true;
    const row=d.querySelector(".actions");
    const rc=document.createElement("button");rc.className="ghost";rc.textContent="Re-copy links";
-   rc.onclick=async()=>{try{showLinks(await api("recopy",{id:k.id}));
-     document.querySelector('[data-tab="home"]').click()}catch(e){toast(""+e.message)}};
+   rc.onclick=async()=>{rc.disabled=true;
+    try{const res=await api("recopy",{id:k.id});switchTab("home");showLinks(res);toast("Links loaded")}
+    catch(e){toast(e.message,true)}rc.disabled=false};
    row.appendChild(rc);
    if(k.status==="active"){const rp=document.createElement("button");rp.className="primary";
     rp.textContent="Device probe / re-configure endpoints";
-    rp.onclick=async()=>{if(!tg||!tg.initData){toast("Open from @mysubmm_bot in Telegram");return}
-     rp.disabled=true;const old=rp.textContent;
-     try{const results=await deviceProbe(m=>rp.textContent=m);
-      rp.textContent="Re-configuring endpoints…";
-      const b=await api("reconfigure",{id:k.id,results});
-      showLinks(b);toast("Endpoints updated — same link");
-      document.querySelector('[data-tab="home"]').click()}
-     catch(e){toast(""+e.message);rp.disabled=false;rp.textContent=old}};
+    const ipBox=d.querySelector(".inline-probe"),ipFill=ipBox.querySelector(".fill"),ipMsg=ipBox.querySelector("p");
+    rp.onclick=async()=>{if(!tg||!tg.initData){toast("Open from @mysubmm_bot in Telegram",true);return}
+     rp.disabled=true;rp.classList.add("running");const old=rp.textContent;
+     ipBox.hidden=false;ipFill.style.transform="scaleX(0)";ipMsg.textContent="Starting device probe…";
+     try{const results=await deviceProbe((pct,m)=>{ipFill.style.transform="scaleX("+(pct/100)+")";ipMsg.textContent=m});
+      ipFill.style.transform="scaleX(0.92)";ipMsg.textContent="Re-configuring endpoints…";
+      const res=await api("reconfigure",{id:k.id,results});
+      ipFill.style.transform="scaleX(1)";switchTab("home");showLinks(res);toast("Endpoints updated — same link")}
+     catch(e){toast(e.message,true);ipBox.hidden=true}
+     rp.disabled=false;rp.classList.remove("running");rp.textContent=old};
     row.appendChild(rp)}
    if(admin){for(const[op,label,cls,extra]of[["extend","＋30d","ghost"],["limit","Limit 7d","ghost",{days:7}],
      ["limit","Limit 30d","ghost",{days:30}],["unlimit","Unlimited","ghost"],["expire","Expire now","danger"],
@@ -349,63 +460,78 @@ async function loadKeys(owner){
      [k.banned?"unban":"ban",k.banned?"Unban":"Ban","ghost"]]){
     const btn=document.createElement("button");btn.className=cls;btn.textContent=label;
     btn.onclick=async()=>{if(!await confirmAsync(label+" "+k.name+"?"))return;
-     try{await api("admin-action",{id:k.id,op,...(extra||{})});toast(""+label+" done");loadKeys(owner)}
-     catch(e){toast(""+e.message)}};row.appendChild(btn)}}
+     btn.disabled=true;
+     try{await api("admin-action",{id:k.id,op,...(extra||{})});toast(label+" done");loadKeys(owner)}
+     catch(e){btn.disabled=false;toast(e.message,true)}};row.appendChild(btn)}}
    if(admin){const ep=document.createElement("button");ep.className="ghost";ep.textContent="Edit endpoint";
-    ep.onclick=async()=>{const v=prompt("Endpoint host:port",k.endpoint||"");if(!v)return;
+    ep.onclick=async()=>{const v=await promptAsync("Edit endpoint","Enter host:port for "+k.name,k.endpoint||"");if(!v)return;
+     ep.disabled=true;
      try{await api("admin-action",{id:k.id,op:"endpoint",value:v});toast("Endpoint saved");loadKeys(owner)}
-     catch(e){toast(""+e.message)}};row.appendChild(ep)}
-   $("keys").appendChild(d)}}
- catch(e){$("keys").innerHTML='<div class="card empty"><h2>Could not load keys</h2><p class="muted"></p></div>';$("keys").querySelector(".muted").textContent=e.message}}
+     catch(e){ep.disabled=false;toast(e.message,true)}};row.appendChild(ep)}
+   box.appendChild(d)}}
+ catch(e){renderErr(box,e.message,()=>loadKeys(owner))}}
 document.querySelectorAll("[data-owner]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-owner]").forEach(x=>x.setAttribute("aria-pressed",x===b));loadKeys(b.dataset.owner)});
-async function globalOp(op,extra,label,confirmMsg){
+async function globalOp(op,extra,label,confirmMsg,btn){
  if(confirmMsg&&!await confirmAsync(confirmMsg))return;
+ if(btn)btn.disabled=true;
  try{await api("admin-global",{op,...(extra||{})});toast(label+" done");loadSettings();loadStats()}
- catch(e){toast(""+e.message)}}
+ catch(e){if(btn)btn.disabled=false;toast(e.message,true)}}
 function opBtn(parent,label,fn,cls){const b=document.createElement("button");
- b.className=cls||"ghost";b.textContent=label;b.onclick=fn;parent.appendChild(b);return b}
-async function loadSettings(){if(!admin)return;try{const b=await api("admin-settings");
-  const st=b.stats,sv=b.server;$("settings").innerHTML="";$("server").innerHTML="";
-  for(const svc of["global","mywg"])opBtn($("settings"),
+ b.className=cls||"ghost";b.textContent=label;b.onclick=()=>fn(b);parent.appendChild(b);return b}
+async function loadSettings(){if(!admin)return;const sBox=$("settings"),svBox=$("server");
+ if(!sBox.children.length)sBox.innerHTML=skelHtml(1);
+ try{const b=await api("admin-settings");
+  const st=b.stats,sv=b.server;sBox.innerHTML="";svBox.innerHTML="";
+  for(const svc of["global","mywg"])opBtn(sBox,
    svc+": "+(st.services[svc]==="on"?"On":"Off"),
-   ()=>globalOp("toggle",{service:svc},"Toggle "+svc));
-  for(const d of[0,7,30,90])opBtn($("settings"),
+   btn=>globalOp("toggle",{service:svc},"Toggle "+svc,null,btn));
+  for(const d of[0,7,30,90])opBtn(sBox,
    "Default expiry: "+(d===0?"never":d+"d")+(st.expiryDays===d?" ✓":""),
-   ()=>globalOp("setexp",{days:d},"Expiry"));
-  opBtn($("settings"),"Reset limits",()=>globalOp("reset",{},"Reset"));
-  opBtn($("settings"),"Unban all",()=>globalOp("unbanall",{},"Unban all"));
-  opBtn($("settings"),"Delete terminated/expired ("+(b.dead??"?")+")",
-   ()=>globalOp("cleanup",{},"Cleanup","Delete terminated/expired records?"),"danger");
-  opBtn($("settings"),"Terminate all active",
-   ()=>globalOp("termall",{},"Terminate all","Terminate ALL active keys + ban users?"),"danger");
+   btn=>globalOp("setexp",{days:d},"Expiry",null,btn));
+  opBtn(sBox,"Reset limits",btn=>globalOp("reset",{},"Reset",null,btn));
+  opBtn(sBox,"Unban all",btn=>globalOp("unbanall",{},"Unban all",null,btn));
+  const hr=document.createElement("hr");hr.className="divider";sBox.appendChild(hr);
+  const dl=document.createElement("div");dl.className="sec-label";dl.textContent="Danger zone";sBox.appendChild(dl);
+  opBtn(sBox,"Delete terminated/expired ("+(b.dead??"?")+")",
+   btn=>globalOp("cleanup",{},"Cleanup","Delete terminated/expired records?",btn),"danger");
+  opBtn(sBox,"Terminate all active",
+   btn=>globalOp("termall",{},"Terminate all","Terminate ALL active keys + ban users?",btn),"danger");
   $("serverInfo").textContent="Endpoint "+sv.endpointMode+
    (sv.customEndpoint?" · "+sv.customEndpoint:"")+" · port "+(sv.portOverride??443)+
    " · scanner "+(sv.scanner?"on":"off")+" · vhttp "+sv.vhttp;
-  opBtn($("server"),"Fixed endpoint",()=>globalOp("server-mode",{value:"fixed"},"Fixed"));
-  opBtn($("server"),"Custom endpoint mode",()=>globalOp("server-mode",{value:"custom"},"Custom"));
-  opBtn($("server"),"Edit custom endpoint",()=>{const v=prompt("host:port",sv.customEndpoint||"");
-   if(v)globalOp("server-field",{field:"customEndpoint",value:v},"Endpoint")});
-  opBtn($("server"),"Edit port override",()=>{const v=prompt("Port 1-65535 or off",sv.portOverride??"off");
-   if(v)globalOp("server-field",{field:"portOverride",value:v},"Port")});
-  opBtn($("server"),"Toggle scanner",()=>globalOp("server-scanner",{},"Scanner"));
-  opBtn($("server"),"Cycle vhttp",()=>globalOp("server-vhttp",{},"vhttp"));
-  opBtn($("server"),"Reset server defaults",
-   ()=>globalOp("server-reset",{},"Reset","Reset server defaults?"),"danger");
- }catch(e){$("settings").innerHTML='<p class="muted"></p>';
-  $("settings").querySelector("p").textContent=e.message}}
-async function loadStats(){if(!admin)return;try{const{stats:s}=await api("admin-stats");
- $("stats").innerHTML=[["Active keys",s.active],["Total keys",s.total],["Today",s.today],
-  ["Expiring ≤7d",s.expiringSoon],["Banned users",s.banned],["Expiry days",s.expiryDays],
-  ["Service",s.services.mywg],["Regs this hour",s.regsThisHour]]
-  .map(([k,v])=>'<div class="stat"><b>'+v+"</b><span>"+k+"</span></div>").join("")}
- catch(e){$("stats").innerHTML='<div class="card empty"><h2>Could not load stats</h2><p class="muted"></p></div>';$("stats").querySelector(".muted").textContent=e.message}}
-(async()=>{try{const me=await api("me");admin=me.admin;
-  $("badge").textContent=(admin?"Admin · unlimited":""+me.limit)+" · Hi "+me.name;
+  opBtn(svBox,"Fixed endpoint",btn=>globalOp("server-mode",{value:"fixed"},"Fixed",null,btn));
+  opBtn(svBox,"Custom endpoint mode",btn=>globalOp("server-mode",{value:"custom"},"Custom",null,btn));
+  opBtn(svBox,"Edit custom endpoint",async btn=>{const v=await promptAsync("Custom endpoint","host:port (IPv4, hostname, or [IPv6]:port)",sv.customEndpoint||"");
+   if(v)globalOp("server-field",{field:"customEndpoint",value:v},"Endpoint",null,btn)});
+  opBtn(svBox,"Edit port override",async btn=>{const v=await promptAsync("Port override","Port 1-65535, or off",sv.portOverride??"off");
+   if(v)globalOp("server-field",{field:"portOverride",value:v},"Port",null,btn)});
+  opBtn(svBox,"Toggle scanner",btn=>globalOp("server-scanner",{},"Scanner",null,btn));
+  opBtn(svBox,"Cycle vhttp",btn=>globalOp("server-vhttp",{},"vhttp",null,btn));
+  opBtn(svBox,"Reset server defaults",
+   btn=>globalOp("server-reset",{},"Reset","Reset server defaults?",btn),"danger");
+ }catch(e){renderErr(sBox,e.message,loadSettings)}}
+async function loadStats(){if(!admin)return;const box=$("stats");
+ if(!box.children.length)box.innerHTML=skelHtml(1);
+ try{const{stats:s}=await api("admin-stats");box.innerHTML="";
+  for(const[k,v]of[["Active keys",s.active],["Total keys",s.total],["Today",s.today],
+   ["Expiring ≤7d",s.expiringSoon],["Banned users",s.banned],["Expiry days",s.expiryDays],
+   ["Service",s.services.mywg],["Regs this hour",s.regsThisHour]]){
+   const d=document.createElement("div");d.className="stat";
+   const b=document.createElement("b");b.textContent=String(v);
+   const sp=document.createElement("span");sp.textContent=k;
+   d.appendChild(b);d.appendChild(sp);box.appendChild(d)}}
+ catch(e){renderErr(box,e.message,loadStats)}}
+(async()=>{
+ if(!tg||!tg.initData){
+  $("badge").textContent="Open from @mysubmm_bot in Telegram";$("badge").classList.add("err");
+  $("status").textContent="Open this from @mysubmm_bot in Telegram.";$("status").classList.add("error");return}
+ try{const me=await api("me");admin=me.admin;
+  $("badge").textContent=(admin?"Admin · unlimited":me.limit)+" · Hi "+me.name;
   if(admin){$("adminTab").hidden=false;$("ownerRow").hidden=false;$("buyCard").remove()}
   else{$("buyCard").hidden=false;
    if(me.credits>0)$("buyText").textContent="You have "+me.credits+" approved extra generation(s). Generate above.";
    if(me.requestPending){$("reqExtra").disabled=true;
     $("reqExtra").textContent="Request pending — waiting admin approval"}
    for(const id of["adminTab","tab-admin","ownerRow","counts"])$(id)?.remove()}
- }catch(e){$("badge").textContent=""+e.message}})();
+ }catch(e){$("badge").textContent=e.message;$("badge").classList.add("err")}})();
 </script></body></html>

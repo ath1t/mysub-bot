@@ -2,50 +2,68 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050805">
 <title>FPWG device edge probe</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#050805;--surface:#0a120a;--text:#00ff66;--muted:#8affb8;--border:#1e4d2e;--fill:#102416;--on-accent:#031007;--danger:#ff7a7a;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-*{box-sizing:border-box}html,body{overflow-x:clip}
-body{margin:0;padding:24px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-background:var(--bg);color:var(--text);font-size:16px;
-max-width:520px;margin-inline:auto;line-height:1.5}
-h1{font-size:22px;margin:0 0 6px}p{color:var(--muted)}
-#bar{font-family:ui-monospace,Menlo,monospace;font-size:20px;letter-spacing:2px;margin:22px 0 8px}
-#status{font-size:16px;min-height:24px}
+:root{--bg:#050805;--surface:#0a120a;--surface2:#0d180d;--text:#00ff66;--muted:#8affb8;--dim:#4da66b;--border:#1e4d2e;--fill:#102416;--on-accent:#031007;--danger:#ff7a7a;--mono-bg:#030603;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{overflow-x:clip}
+body{margin:0 auto;min-height:100dvh;padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+font-family:var(--mono);background:var(--bg);color:var(--text);font-size:16px;max-width:520px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+background:repeating-linear-gradient(0deg,rgba(0,255,102,.025) 0 1px,transparent 1px 3px)}
+body>*{position:relative;z-index:1}
+h1{font-size:22px;margin:0 0 6px}p{color:var(--muted);margin:0 0 10px;font-size:15px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:14px}
+#bar{font-family:var(--mono);font-size:20px;letter-spacing:2px;margin:14px 0 8px;font-variant-numeric:tabular-nums}
+#status{font-size:15px;min-height:24px;margin-top:10px;overflow-wrap:anywhere}
+#status.error{color:var(--danger)}
 #track{height:8px;border-radius:99px;background:var(--fill);overflow:hidden}
 #fill{height:100%;width:100%;border-radius:99px;background:var(--text);transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.22,1,.36,1)}
 button{font:inherit;font-weight:700;border:1px solid var(--text);border-radius:6px;cursor:pointer;min-height:48px;
-padding:13px 18px;width:100%;margin-top:18px;background:var(--text);color:var(--on-accent);
-transition:transform .12s ease,opacity .2s ease}
+padding:12px 16px;width:100%;margin-top:12px;background:var(--text);color:var(--on-accent);
+transition:transform .12s ease,opacity .2s ease,background .15s ease,border-color .15s ease}
 button:active{transform:scale(.97)}
 button.running{animation:pulse 1.1s ease-in-out infinite}
-button.done{filter:hue-rotate(70deg) saturate(1.2)}
+button.done{background:var(--surface2);color:var(--text);border-color:var(--text);box-shadow:0 0 16px rgba(0,255,102,.18)}
+button.ghost{background:transparent;color:var(--text);border-color:var(--border)}
+button.copied{background:var(--surface2);color:var(--text);border-color:var(--dim)}
 button:disabled{opacity:.65;cursor:default}
 @keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#rank{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#rank{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 #rank section{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;min-height:44px}
 #rank h2{font-size:14px;margin:0 0 6px;letter-spacing:.04em}
-#rank ol{margin:0;padding-left:18px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.7}
-#rank li{transition:opacity .3s ease}
+#rank ol{margin:0;padding-left:18px;font-family:var(--mono);font-size:13px;line-height:1.7}
+#rank li{overflow-wrap:anywhere}
 #rank .best{font-weight:700;color:var(--text)}
-small{display:block;margin-top:14px;color:var(--muted);font-size:14px}
+.mono{font-family:var(--mono);font-size:13px;line-height:1.45;word-break:break-all;color:var(--muted);
+background:var(--mono-bg);border:1px solid var(--border);padding:10px 12px;border-radius:6px;margin:8px 0 0;user-select:all}
+.step{margin-top:14px}.step:first-child{margin-top:0}
+small{display:block;margin-top:14px;color:var(--muted);font-size:13px}
 button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+@media(max-width:359px){#rank{grid-template-columns:1fr}}
 </style></head><body>
 <h1>🛰 FPWG device probe</h1>
 <p>Probing WARP edges from your device (~20s): reachability first (answered &gt; refused &gt; dead), top edges re-probed ×3 median, burst speed test top-3. Dead edges remembered &amp; skipped; your ISP's allowed ports probed first.</p>
-<div id="bar" aria-live="polite">░░░░░░░░░░ 0%</div>
-<div id="track"><div id="fill"></div></div>
-<div id="status">Ready.</div>
+<div class="card">
+ <div id="bar" aria-live="polite">░░░░░░░░░░ 0%</div>
+ <div id="track" role="progressbar" aria-label="Probe progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div></div>
+ <div id="status" role="status" aria-live="polite">Ready.</div>
+ <button id="go" type="button">▶ Start probe</button>
+ <button id="fallback" type="button" class="ghost" hidden>⚡ Generate now (Freeport edges)</button>
+</div>
+<div class="card" id="result" hidden>
+ <div class="step"><b>1/2 Hiddify</b><div class="mono" id="lh"></div><button id="ch" type="button">Copy Hiddify link</button></div>
+ <div class="step"><b>2/2 Shadowrocket</b><div class="mono" id="ls"></div><button id="cs" type="button">Copy Shadowrocket link</button></div>
+</div>
 <div id="rank" aria-live="polite"></div>
-<button id="go" type="button">▶ Start probe</button>
-<button id="fallback" type="button" hidden>⚡ Generate now (Freeport edges)</button>
 <small>Reachability + timing only — browser cannot do the UDP/QUIC handshake. No keys or secrets leave this page.</small>
 <script>
 "use strict";
 const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#050805"); tg.setBackgroundColor("#050805"); } catch (e) {} }
 // Keep in sync with lib/probe.js PROBE_CANDIDATES (56 edges).
 const CANDIDATES = [
   ...["162.159.198.1","162.159.198.2","162.159.199.1","162.159.199.2"]
@@ -55,13 +73,32 @@ const CANDIDATES = [
     .flatMap(addr => [2408,500,1701,4500,8443].map(port => ({kind:"wg", addr, port}))),
 ];
 const TOP = 6, ROUNDS = 3;
-const bar = document.getElementById("bar"), fill = document.getElementById("fill"),
-      status = document.getElementById("status"), rankEl = document.getElementById("rank"),
-      go = document.getElementById("go"), fallbackBtn = document.getElementById("fallback");
+const bar = document.getElementById("bar"), track = document.getElementById("track"),
+      fill = document.getElementById("fill"), status = document.getElementById("status"),
+      rankEl = document.getElementById("rank"), go = document.getElementById("go"),
+      fallbackBtn = document.getElementById("fallback"), resultCard = document.getElementById("result"),
+      lh = document.getElementById("lh"), ls = document.getElementById("ls"),
+      ch = document.getElementById("ch"), cs = document.getElementById("cs");
+let lastLinks = null;
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch (e) {
+    const ta = document.createElement("textarea"); ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (_) {} ta.remove();
+  }
+  const old = btn.textContent; btn.classList.add("copied"); btn.textContent = "Copied ✓";
+  setTimeout(() => { btn.classList.remove("copied"); btn.textContent = old; }, 1400);
+  try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
+}
+ch.addEventListener("click", () => lastLinks && copyText(lastLinks.hiddify, ch));
+cs.addEventListener("click", () => lastLinks && copyText(lastLinks.shadowrocket, cs));
 function draw(done, total) {
-  const pct = Math.round(done / total * 100), filled = Math.round(pct / 10);
+  const pct = Math.max(0, Math.min(100, Math.round(done / Math.max(1, total) * 100)));
+  const filled = Math.round(pct / 10);
   bar.textContent = "█".repeat(filled) + "░".repeat(10 - filled) + " " + pct + "%";
   fill.style.transform = "scaleX(" + (pct/100) + ")";
+  track.setAttribute("aria-valuenow", String(pct));
 }
 const median = xs => { const a=[...xs].sort((x,y)=>x-y), m=a.length>>1;
   return a.length%2 ? a[m] : (a[m-1]+a[m])/2; };
@@ -81,17 +118,28 @@ function rankKind(results, kind) {
       b.rps-a.rps || b.all.length-a.all.length);
 }
 function drawRank(results) {
-  const col = (title, kind) => "<section><h2>" + title + "</h2><ol>" +
-    rankKind(results, kind).slice(0,5).map((e,i) =>
-      '<li class="' + (i===0?"best":"") + '">' + e.addr + ":" + e.port +
-      " · " + (e.all.length ? e.ms + "ms" : "refused") +
-      (e.rps ? " · " + e.rps + "/s" : "") +
-      (e.all.length>1 ? " ×"+e.all.length : "") + "</li>").join("") +
-    "</ol></section>";
-  rankEl.innerHTML = col("⚡ MASQUE", "masque") + col("🛡 WireGuard", "wg");
+  rankEl.innerHTML = "";
+  const build = (title, kind) => {
+    const sec = document.createElement("section");
+    const h2 = document.createElement("h2"); h2.textContent = title;
+    const ol = document.createElement("ol");
+    const rows = rankKind(results, kind).slice(0, 5);
+    if (!rows.length) {
+      const li = document.createElement("li"); li.textContent = "none yet"; ol.appendChild(li);
+    } else rows.forEach((e, i) => {
+      const li = document.createElement("li");
+      if (i === 0) li.className = "best";
+      li.textContent = e.addr + ":" + e.port + " · " +
+        (e.all.length ? e.ms + "ms" : "refused") +
+        (e.rps ? " · " + e.rps + "/s" : "") +
+        (e.all.length > 1 ? " ×" + e.all.length : "");
+      ol.appendChild(li);
+    });
+    sec.appendChild(h2); sec.appendChild(ol); return sec;
+  };
+  rankEl.appendChild(build("⚡ MASQUE", "masque"));
+  rankEl.appendChild(build("🛡 WireGuard", "wg"));
 }
-// fetch with timeout on every WebView (AbortSignal.timeout is not
-// universal); never throws for plan/submit callers that check .ok.
 function fetchT(url, opts, ms) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
@@ -101,39 +149,37 @@ function fetchT(url, opts, ms) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function probeOne(c) {
   const t0 = performance.now();
-  let outcome = "answered"; // TCP+TLS completed (opaque response)
+  let outcome = "answered";
   try {
     await fetchT("https://" + c.addr + ":" + c.port + "/",
       { mode: "no-cors", cache: "no-store" }, 1800);
   } catch (e) {
-    // Timeout = ISP dropped it (dead). Fast reject = host reachable,
-    // no TLS service there (refused) — still a reachability signal.
     outcome = (e && (e.name === "TimeoutError" || e.name === "AbortError"))
       ? "timeout" : "refused";
   }
   return { ...c, outcome, ms: Math.round(performance.now() - t0) };
 }
-// Burst speed: 8 sequential requests to a top edge, req/s + success.
 async function burst(c) {
   const t0 = performance.now(); let ok = 0;
   for (let i = 0; i < 8; i++) {
     const r = await probeOne(c);
     if (r.outcome === "answered") ok++;
   }
-  const secs = (performance.now() - t0) / 1000;
+  const secs = Math.max(0.05, (performance.now() - t0) / 1000);
   return { ...c, outcome: "answered", ms: Math.round(secs * 1000 / 8),
            rps: Math.round(ok / secs * 10) / 10 };
 }
 go.addEventListener("click", async () => {
   if (!tg || !tg.initData) {
+    status.classList.add("error");
     status.textContent = "⚠️ Open this from the bot's Generate FPWG button.";
     return;
   }
-  go.disabled = true;
+  status.classList.remove("error"); resultCard.hidden = true;
+  go.disabled = true; go.setAttribute("aria-busy", "true");
   go.classList.add("running"); go.classList.remove("done");
   go.textContent = "⏳ Probing edges…";
   if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
-  // Learned plan: skip remembered dead edges, ISP-allowed ports first.
   let candidates = CANDIDATES, skipped = 0;
   try {
     let pr = null;
@@ -144,7 +190,7 @@ go.addEventListener("click", async () => {
         .catch(() => null);
       if (!(pr && pr.ok)) await sleep(600);
     }
-    if (pr.ok) {
+    if (pr && pr.ok) {
       const plan = await pr.json();
       const skip = new Set(plan.skip || []);
       const order = new Map((plan.portOrder || []).map((port, i) => [port, i]));
@@ -154,7 +200,7 @@ go.addEventListener("click", async () => {
       skipped = CANDIDATES.length - candidates.length;
       candidates.sort((a, b) =>
         (order.get(a.port) ?? 99) - (order.get(b.port) ?? 99));
-      if (!candidates.length) candidates = CANDIDATES; // all dead: rescan
+      if (!candidates.length) candidates = CANDIDATES;
     }
   } catch (e) { /* no plan: full scan */ }
   const results = [];
@@ -169,13 +215,11 @@ go.addEventListener("click", async () => {
     }
   }
   await runBatch(candidates, "Round 1 · scanning " + candidates.length + " edges" + (skipped ? " (" + skipped + " dead skipped)" : "") + "…");
-  // Repeat rounds: top 6 per kind, median decides (kills lucky samples).
   for (let round = 2; round <= ROUNDS; round++) {
     const top = ["masque","wg"].flatMap(kind =>
       rankKind(results, kind).slice(0, TOP).map(e => ({kind, addr:e.addr, port:e.port})));
     await runBatch(top, "Round " + round + " · confirming top edges…");
   }
-  // Burst speed test: top-3 MASQUE, sequential req/s breaks ties.
   status.textContent = "Burst speed test · top-3 MASQUE…";
   for (const e of rankKind(results, "masque").slice(0, 3)) {
     results.push(await burst({kind:"masque", addr:e.addr, port:e.port}));
@@ -186,9 +230,10 @@ go.addEventListener("click", async () => {
   if (!ranked) status.textContent = "No edge answered — generating with Freeport edges…";
   await submit(results, false);
 });
-let probeId = null; // reused across retries: server dedupes
+let probeId = null;
 async function submit(results, useFallback) {
-  go.disabled = true; fallbackBtn.hidden = true;
+  status.classList.remove("error");
+  go.disabled = true; go.setAttribute("aria-busy", "true"); fallbackBtn.hidden = true;
   go.classList.add("running"); go.classList.remove("done");
   go.textContent = "⏳ Generating FPWG…";
   status.textContent = useFallback
@@ -207,15 +252,21 @@ async function submit(results, useFallback) {
       if (res.ok && b && b.ok) {
         draw(1, 1);
         go.classList.remove("running"); go.classList.add("done");
+        go.removeAttribute("aria-busy");
         go.textContent = "✅ Done";
         if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-        status.textContent = (b.fallback
-          ? "✅ Done — Freeport edges used. " : "✅ Done — best edges picked. ") +
-          (b.hiddify ? "Hiddify: " + b.hiddify + " Shadowrocket: " + b.shadowrocket
-                     : "Open My Keys in the app.");
+        status.textContent = b.fallback
+          ? "✅ Done — Freeport edges used." : "✅ Done — best edges picked.";
+        if (b.hiddify) {
+          lastLinks = { hiddify: b.hiddify, shadowrocket: b.shadowrocket };
+          lh.textContent = b.hiddify; ls.textContent = b.shadowrocket;
+          resultCard.hidden = false;
+        } else {
+          status.textContent += " Open My Keys in the app.";
+        }
         return;
       }
-      if (res.status === 202) { // first attempt still generating: poll
+      if (res.status === 202) {
         status.textContent = "⏳ Still generating…";
         await sleep(3000); continue;
       }
@@ -227,18 +278,18 @@ async function submit(results, useFallback) {
       await sleep(1200 * (attempt + 1));
     }
   }
-  // Never a dead-end: retry probe, Freeport fallback, or chat command.
-  go.classList.remove("running");
+  go.classList.remove("running"); go.removeAttribute("aria-busy");
   go.textContent = "🔄 Retry probe";
   go.disabled = false;
   fallbackBtn.hidden = false;
+  status.classList.add("error");
   if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
   status.textContent = lastErr === "session expired"
     ? "⚠️ Session expired — close this, reopen the app."
     : "⚠️ Failed (" + lastErr + "). Retry, or generate with Freeport edges below.";
 }
 fallbackBtn.addEventListener("click", () => {
-  probeId = null; // fresh claim for the fallback generation
+  probeId = null;
   submit([], true);
 });
 </script></body></html>
