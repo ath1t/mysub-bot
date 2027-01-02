@@ -160,7 +160,7 @@ test("non-admin app My Keys: own only, no admin controls; chat /keys warns", asy
   const rc = await handleApp(env,
     { action: "recopy", id: theirs, initData: initData(99) }, fetchImpl);
   assert.equal(rc.status, 404);
-  for (const action of ["subscriptions", "admin-settings", "admin-global",
+  for (const action of ["admin-settings", "admin-global",
       "admin-stats", "admin-action"]) {
     const d = await handleApp(env, { action, id: mine, op: "delete",
       initData: initData(99) }, fetchImpl);

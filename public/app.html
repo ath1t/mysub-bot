@@ -109,18 +109,18 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
  <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8a9.2 9.2 0 1 0 9.2 9.2"/><path d="M12 6.4a5.6 5.6 0 1 0 5.6 5.6"/></svg></span>
  <h1>MySub</h1></div>
  <p class="term">mysub --probe --generate<span class="cursor" aria-hidden="true"></span></p>
- <p>MYWG + FPWG in one subscription. Probe your phone edges, generate, copy, connect.</p>
+ <p>MYWG + FPWG in one subscription. Device probe your edges, generate, copy, connect.</p>
  <span class="badge" id="badge" role="status">Loading…</span>
 </header>
 
 <section id="tab-home" class="on" aria-label="Home">
  <div class="card"><h2>Generate</h2>
- <p class="muted">56 edges, 3 rounds from your phone (about 20 seconds). If the probe fails, Freeport edges are used — never a dead-end.</p>
+ <p class="muted">Device probe: 56 edges, 3 rounds from your device (about 20 seconds). If the probe fails, Freeport edges are used — never a dead-end.</p>
  <div id="ascii" aria-hidden="true">[░░░░░░░░░░] 0%</div>
  <div class="bar" role="progressbar" aria-label="Probe progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><div class="fill" id="fill"></div></div>
  <p class="muted" id="status" role="status" aria-live="polite">Ready.</p>
  <div class="stack">
-  <button class="primary" id="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Probe + generate</button>
+  <button class="primary" id="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Device probe + generate</button>
   <button class="ghost" id="now">Generate now (Freeport)</button>
  </div></div>
  <div class="card" id="subDetails"><h2>Subscription details</h2>
@@ -154,19 +154,17 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
  <p class="muted" id="counts"></p><div id="keys" aria-live="polite"></div>
 </section>
 
-<section id="tab-subs" aria-label="Subscriptions"><div id="subs" aria-live="polite"></div></section>
 
 <section id="tab-admin" aria-label="Admin"><div class="stats" id="stats"></div>
  <div class="card" style="margin-top:12px"><h2>Key requests</h2><div id="requests" aria-live="polite"></div>
  <div class="actions"><button class="danger" id="clearRequests" hidden>Clear history</button></div></div>
  <div class="card"><h2>Settings</h2><div id="settings" class="stack"></div></div>
  <div class="card"><h2>Server editor</h2><p class="muted" id="serverInfo"></p><div id="server" class="stack"></div></div>
- <p class="muted">Manage keys in the Keys tab: re-copy, limit, terminate, delete, ban, extend, expire, endpoint.</p></section>
+ <p class="muted">Manage keys in the Keys tab: device probe / re-configure endpoints, re-copy, limit, terminate, delete, ban, extend, expire, endpoint.</p></section>
 
 <nav aria-label="Main">
  <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9h12v-9"/></svg>Home</button>
  <button data-tab="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8-8"/><path d="M16 7l3 3"/></svg>My Keys</button>
- <button data-tab="subs" id="subsTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 18.5"/></svg>Subscriptions</button>
  <button data-tab="admin" id="adminTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>Admin</button>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -200,10 +198,10 @@ function showLinks(b){if(!b.hiddify)return;links=b;$("result").hidden=false;
 $("ch").onclick=()=>links&&copy(links.hiddify,"Hiddify link");
 $("cs").onclick=()=>links&&copy(links.shadowrocket,"Shadowrocket link");
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
- if(!admin&&(b.dataset.tab==="admin"||b.dataset.tab==="subs")){toast("Only admin has access");return}
+ if(!admin&&b.dataset.tab==="admin"){toast("Only admin has access");return}
  document.querySelectorAll("nav button").forEach(x=>{if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="tab-"+b.dataset.tab));
- if(b.dataset.tab==="keys")loadKeys(); if(b.dataset.tab==="admin"){loadStats();loadSettings();loadRequests()} if(b.dataset.tab==="subs")loadSubs();});
+ if(b.dataset.tab==="keys")loadKeys(); if(b.dataset.tab==="admin"){loadStats();loadSettings();loadRequests()}});
 function fetchT(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  return fetch(url,{mode:"no-cors",cache:"no-store",signal:c.signal}).finally(()=>clearTimeout(t))}
 async function probeOne(c){const t0=performance.now();let outcome="answered";
@@ -222,26 +220,29 @@ async function generate(results,fallback){
  for(let i=0;i<4;i++){try{const b=await api("generate",{results,probeId,fallback:fallback||undefined});
    if(b.pending){$("status").textContent="Still generating…";await sleep(3000);continue}
    setFill(100);$("status").textContent=b.duplicate?"Already generated — check My Keys.":
-     "Done"+(b.fallback?" (Freeport edges)":" (phone-best edges)")+".";
+     "Done"+(b.fallback?" (Freeport edges)":" (device-best edges)")+".";
    showLinks(b);toast("Subscription ready");return}
   catch(e){if(i===3)throw e;$("status").textContent=""+e.message+" — retrying…";await sleep(1200*(i+1))}}}
+async function deviceProbe(onStatus){
+ let cand=CANDIDATES;const results=[];
+ try{const plan=await api("plan");const skip=new Set(plan.skip||[]);
+  cand=CANDIDATES.filter(c=>!skip.has(c.kind+"|"+c.addr+"|"+c.port));
+  if(!cand.length)cand=CANDIDATES}catch(e){}
+ const total=cand.length+24;let done=0;
+ const batch=async(list,label)=>{for(let i=0;i<list.length;i+=8){
+   results.push(...await Promise.all(list.slice(i,i+8).map(probeOne)));
+   done+=Math.min(8,list.length-i);setFill(Math.round(done/total*80));
+   onStatus(label+" "+Math.min(done,total)+"/"+total)}};
+ await batch(cand,"Device probing edges");
+ for(let round=2;round<=3;round++){const top=["masque","wg"].flatMap(k=>
+   rank(results,k).slice(0,6).map(e=>({kind:k,addr:e.addr,port:e.port})));
+  await batch(top,"Confirming top edges round "+round)}
+ return results}
 async function run(useProbe){
  if(!tg||!tg.initData){$("status").textContent="Open this from @mysubmm_bot in Telegram.";return}
  $("go").disabled=$("now").disabled=true;probeId=null;
  try{let results=[];
-  if(useProbe){let cand=CANDIDATES;
-   try{const plan=await api("plan");const skip=new Set(plan.skip||[]);
-    cand=CANDIDATES.filter(c=>!skip.has(c.kind+"|"+c.addr+"|"+c.port));
-    if(!cand.length)cand=CANDIDATES}catch(e){}
-   const total=cand.length+24;let done=0;
-   const batch=async(list,label)=>{for(let i=0;i<list.length;i+=8){
-     results.push(...await Promise.all(list.slice(i,i+8).map(probeOne)));
-     done+=Math.min(8,list.length-i);setFill(Math.round(done/total*80));
-     $("status").textContent=label+" "+Math.min(done,total)+"/"+total}};
-   await batch(cand,"Probing edges");
-   for(let round=2;round<=3;round++){const top=["masque","wg"].flatMap(k=>
-     rank(results,k).slice(0,6).map(e=>({kind:k,addr:e.addr,port:e.port})));
-    await batch(top,"Confirming top edges round "+round)}}
+  if(useProbe)results=await deviceProbe(m=>$("status").textContent=m);
   setFill(90);$("status").textContent="Generating 1 SUB key…";
   await generate(results,!useProbe);
  }catch(e){$("status").textContent=""+e.message+" — retry, or Generate now.";probeId=null;
@@ -293,6 +294,17 @@ async function loadKeys(owner){
    rc.onclick=async()=>{try{showLinks(await api("recopy",{id:k.id}));
      document.querySelector('[data-tab="home"]').click()}catch(e){toast(""+e.message)}};
    row.appendChild(rc);
+   if(k.status==="active"){const rp=document.createElement("button");rp.className="primary";
+    rp.textContent="Device probe / re-configure endpoints";
+    rp.onclick=async()=>{if(!tg||!tg.initData){toast("Open from @mysubmm_bot in Telegram");return}
+     rp.disabled=true;const old=rp.textContent;
+     try{const results=await deviceProbe(m=>rp.textContent=m);
+      rp.textContent="Re-configuring endpoints…";
+      const b=await api("reconfigure",{id:k.id,results});
+      showLinks(b);toast("Endpoints updated — same link");
+      document.querySelector('[data-tab="home"]').click()}
+     catch(e){toast(""+e.message);rp.disabled=false;rp.textContent=old}};
+    row.appendChild(rp)}
    if(admin){for(const[op,label,cls,extra]of[["extend","＋30d","ghost"],["limit","Limit 7d","ghost",{days:7}],
      ["limit","Limit 30d","ghost",{days:30}],["unlimit","Unlimited","ghost"],["expire","Expire now","danger"],
      ["terminate","Terminate","ghost"],["delete","Delete","danger"],
@@ -308,24 +320,6 @@ async function loadKeys(owner){
    $("keys").appendChild(d)}}
  catch(e){$("keys").innerHTML='<div class="card empty"><h2>Could not load keys</h2><p class="muted"></p></div>';$("keys").querySelector(".muted").textContent=e.message}}
 document.querySelectorAll("[data-owner]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-owner]").forEach(x=>x.setAttribute("aria-pressed",x===b));loadKeys(b.dataset.owner)});
-function linkCard(parent,label,url){const d=document.createElement("div");d.className="card";
- d.innerHTML="<h2></h2><div class=mono></div>";d.querySelector("h2").textContent=label;
- d.querySelector(".mono").textContent=url;const b=document.createElement("button");
- b.className="primary";b.textContent="Copy "+label;b.onclick=()=>copy(url,label);
- d.appendChild(b);parent.appendChild(d)}
-async function loadSubs(){if(!admin)return;$("subs").innerHTML='<div class="card"><div class="skel"></div><div class="skel"></div></div>';
- try{const b=await api("subscriptions");$("subs").innerHTML="";
-  if(b.stats&&b.stats.count!=null){const d=document.createElement("div");d.className="card";
-   d.innerHTML="<h2>Node stats</h2><p class=muted></p>";
-   d.querySelector("p").textContent=b.stats.count+" nodes · top "+(b.stats.top??"—");
-   $("subs").appendChild(d)}
-  for(const l of b.links){linkCard($("subs"),l.label+" (main)",l.main);
-   linkCard($("subs"),l.label+" (mirror)",l.mirror)}
-  const h=document.createElement("h2");h.textContent="By country";h.style.margin="16px 2px 10px";
-  $("subs").appendChild(h);
-  for(const c of b.countries)linkCard($("subs"),c.label,c.main);
- }catch(e){$("subs").innerHTML='<div class="card empty"><h2>Could not load</h2><p class="muted"></p></div>';
-  $("subs").querySelector(".muted").textContent=e.message}}
 async function globalOp(op,extra,label,confirmMsg){
  if(confirmMsg&&!await confirmAsync(confirmMsg))return;
  try{await api("admin-global",{op,...(extra||{})});toast(label+" done");loadSettings();loadStats()}
@@ -369,11 +363,11 @@ async function loadStats(){if(!admin)return;try{const{stats:s}=await api("admin-
  catch(e){$("stats").innerHTML='<div class="card empty"><h2>Could not load stats</h2><p class="muted"></p></div>';$("stats").querySelector(".muted").textContent=e.message}}
 (async()=>{try{const me=await api("me");admin=me.admin;
   $("badge").textContent=(admin?"Admin · unlimited":""+me.limit)+" · Hi "+me.name;
-  if(admin){$("adminTab").hidden=false;$("subsTab").hidden=false;$("ownerRow").hidden=false;$("buyCard").remove()}
+  if(admin){$("adminTab").hidden=false;$("ownerRow").hidden=false;$("buyCard").remove()}
   else{$("buyCard").hidden=false;
    if(me.credits>0)$("buyText").textContent="You have "+me.credits+" approved extra generation(s). Generate above.";
    if(me.requestPending){$("reqExtra").disabled=true;
     $("reqExtra").textContent="Request pending — waiting admin approval"}
-   for(const id of["adminTab","subsTab","tab-admin","tab-subs","ownerRow","counts"])$(id)?.remove()}
+   for(const id of["adminTab","tab-admin","ownerRow","counts"])$(id)?.remove()}
  }catch(e){$("badge").textContent=""+e.message}})();
 </script></body></html>

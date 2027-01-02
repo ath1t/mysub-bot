@@ -16,8 +16,8 @@ all nodes, Top 100, Clash, sing-box and per-country — each as a main
 generates **MYWG + FPWG together in one tab** (`/mywg` or `/fpwg`) —
 1 personal subscription link serving Hiddify multi-profile MASQUE
 paste (MYWGxx + FPWGxx) + Shadowrocket 2 `wg://` lines (`?format=sr`).
-FPWG uses phone-probe/Freeport edges, MYWG default endpoints. Every flow
-morphs ONE tab message (link/re-copy/admin/keys/subscriptions/probe/
+FPWG uses device-probe/Freeport edges, MYWG default endpoints. Every flow
+morphs ONE tab message (link/re-copy/admin/keys/probe/
 warnings/alerts) and deletes tracked previous bot messages — clean, 1 tab. `/cfwg`
 replies with a redirect to `/mywg`. Old WireGuard issuances remain
 in the registry and stay manageable/deletable in `/keys`. It never
@@ -35,7 +35,7 @@ Runs as a **Vercel serverless function** (`api/webhook.js`, logic in
 All control in the Mini App (Thio 2027-01-01): any chat message or
 stale button only renders "Hello, use the App" with no inline
 buttons. Generate/probe,
-keys, admin, subscriptions and settings live in the app behind
+keys, admin and settings live in the app behind
 signed Telegram `initData`. Non-admin admin taps warn only
 "Only admin has access".
 
@@ -66,12 +66,11 @@ retry message.
 
 Telegram Mini App (2027-01-01): Telegram's built-in **App**
 menu button (only button, both roles) opens the full-screen app at
-<https://mysub-bot.vercel.app/app.html> — Home (phone probe +
+<https://mysub-bot.vercel.app/app.html> — Home (device probe +
 generate, 1 SUB key, 2 ready links copy: Hiddify + Shadowrocket),
-My Keys (re-copy), and for admin an Admin tab (stats) plus
+My Keys (re-copy + **Device probe / re-configure endpoints**: admin any key, non-admin own key — fresh device probe rewrites FPWG endpoints in the same subscription/link, no new key/monthly claim), and for admin an Admin tab (stats) plus
 Admin/Non-admin key sections (re-copy/limit/unlimit/expire/
-terminate/delete/ban/extend/endpoint), Subscriptions (admin only:
-all/top100/Clash/sing-box/country + node stats), Settings
+terminate/delete/ban/extend/endpoint), Settings
 (service toggles, default expiry, reset limits, unban all,
 cleanup, terminate all) and Server editor.
 Every `/api/app` call requires signed Telegram `initData`;
@@ -237,16 +236,16 @@ delivered key cannot change; regenerate MYWG for a key using it.
 
 ## /fpwg — FPWG (1 subscription link: Freeport-edge Hiddify MASQUE + Shadowrocket)
 
-🛰 Generate FPWG opens the **phone edge probe** Mini App first
+🛰 Generate FPWG opens the **device edge probe** Mini App first
 (`public/probe.html`): reachability + timing of MASQUE/WG edge
-candidates from the phone (~20s, animated progress) — answered
+candidates from the device (~20s, animated progress) — answered
 (TCP+TLS completed) ranks above refused, timeout = dead and excluded;
 dead edges remembered per user 7 days and skipped, ISP port success
 learned so allowed ports probe first, burst speed test (req/s) on
 top-3 MASQUE breaks ties, and the subscription message carries a
 📡 Re-probe button when FPWG fails. Signed `initData` POST to
 `/api/probe` (HMAC-verified, WARP-range validated; monthly limit applies), then
-FPWG generates with phone-best edges. `/fpwg` offers probe +
+FPWG generates with device-best edges. `/fpwg` offers probe +
 ⚡ Generate now. Probe never dead-ends: all-timeout/empty results, submit auto-retry ×4 with idempotent `probeId` (lost response ≠ double generation), in-Mini-App ⚡ Freeport fallback button, plan/submit timeouts on all WebViews, Freeport fetch retry + parallel MASQUE/WG, 60s function budget. Probe skipped/failed/stale (>10 min) → endpoint taken
 **directly, unmodified** from Freeport's public edge-board API
 (`freeport-edge-board.freeport-mhd.workers.dev/v1/edges?p=masque-h3`
@@ -255,7 +254,7 @@ edge the HTTP/2 fallback, verbatim addr:port. API down → default
 MASQUE endpoints. Output: exactly **2 copyable blocks** (no
 files) — **1/2** Hiddify MASQUE paste, auto-name `FPWGxx`, fresh
 unique account; **2/2** Shadowrocket `wg://` link, fresh unique
-WireGuard account, endpoint = phone-probe WG edge, else Freeport
+WireGuard account, endpoint = device-probe WG edge, else Freeport
 best `wireguard` edge verbatim (`p=wireguard`), else
 `162.159.192.1:2408`. Same registry/admin; 📋 Re-copy from
 either key re-sends both blocks. Note: probe is reachability/timing,

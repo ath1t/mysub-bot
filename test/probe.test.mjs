@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { pickPhoneEdges, verifyInitData, acceptProbe, getPhoneEdges,
-  PROBE_CANDIDATES, rankPhoneEdges } from "../lib/probe.js";
+import { pickDeviceEdges, verifyInitData, acceptProbe, getDeviceEdges,
+  PROBE_CANDIDATES, rankDeviceEdges } from "../lib/probe.js";
 import { handleUpdate, fpwgOfferMessage, mainMenu } from "../lib/bot.js";
 
 function initData(token, userId, authDate = Math.floor(Date.now() / 1000)) {
@@ -28,18 +28,18 @@ const results = [
 
 test("probe candidates all in WARP ranges", () => {
   assert.equal(PROBE_CANDIDATES.length, 56);
-  assert.ok(pickPhoneEdges(PROBE_CANDIDATES.map((c) => ({ ...c, ms: 100 }))));
+  assert.ok(pickDeviceEdges(PROBE_CANDIDATES.map((c) => ({ ...c, ms: 100 }))));
 });
 
-test("pickPhoneEdges: fastest valid, poisoned dropped", () => {
-  assert.deepEqual(pickPhoneEdges(results), {
+test("pickDeviceEdges: fastest valid, poisoned dropped", () => {
+  assert.deepEqual(pickDeviceEdges(results), {
     masque: { h3: { addr: "162.159.198.2", port: 8443 },
               h2: { addr: "162.159.198.1", port: 443 } },
     wg: { addr: "188.114.97.1", port: 4500 },
   });
-  assert.equal(pickPhoneEdges([]), null);
-  assert.equal(pickPhoneEdges([{ kind: "wg", addr: "8.8.8.8", port: 1, ms: 1 }]), null);
-  assert.equal(pickPhoneEdges("nope"), null);
+  assert.equal(pickDeviceEdges([]), null);
+  assert.equal(pickDeviceEdges([{ kind: "wg", addr: "8.8.8.8", port: 1, ms: 1 }]), null);
+  assert.equal(pickDeviceEdges("nope"), null);
 });
 
 test("initData HMAC + freshness", () => {
@@ -63,9 +63,9 @@ test("acceptProbe: any authenticated user, stores edges", async () => {
   const ok = await acceptProbe(env, { initData: initData("tok", 42), results }, fakeRedis);
   assert.equal(ok.ok, true);
   assert.equal(ok.edges.wg.addr, "188.114.97.1");
-  assert.deepEqual(await getPhoneEdges(env, 42, fakeRedis), ok.edges);
+  assert.deepEqual(await getDeviceEdges(env, 42, fakeRedis), ok.edges);
   // stale stored edges -> null (Freeport fallback)
-  assert.equal(await getPhoneEdges(env, 42, fakeRedis, Date.now() + 11 * 60_000), null);
+  assert.equal(await getDeviceEdges(env, 42, fakeRedis, Date.now() + 11 * 60_000), null);
   const nonAdmin = await acceptProbe(env, { initData: initData("tok", 7), results }, fakeRedis);
   assert.equal(nonAdmin.ok, true); // monthly limit applies at generation
   const bad = await acceptProbe(env, { initData: "x", results }, fakeRedis);
@@ -101,17 +101,17 @@ test("median ranking: lucky sample loses, kinds ranked separately", () => {
     { kind:"masque", addr:"162.159.198.2", port:443, ms:190 },
     { kind:"wg", addr:"162.159.192.1", port:2408, ms:10 },
   ];
-  const rank = rankPhoneEdges(r);
+  const rank = rankDeviceEdges(r);
   assert.equal(rank.masque[0].addr, "162.159.198.2"); // median 200 < 900
   assert.equal(rank.masque[0].ms, 200);
   assert.equal(rank.masque[0].samples, 3);
   assert.equal(rank.wg[0].ms, 10); // WG never mixes into MASQUE rank
-  const pick = pickPhoneEdges(r);
+  const pick = pickDeviceEdges(r);
   assert.equal(pick.masque.h3.addr, "162.159.198.2");
   assert.equal(pick.masque.h2.addr, "162.159.198.1"); // distinct fallback
   assert.equal(pick.wg.addr, "162.159.192.1");
-  assert.deepEqual(rankPhoneEdges("nope"), { masque: [], wg: [] });
-  assert.ok(pickPhoneEdges(Array(300).fill(r[0]))); // oversize truncated, not dead-end
+  assert.deepEqual(rankDeviceEdges("nope"), { masque: [], wg: [] });
+  assert.ok(pickDeviceEdges(Array(300).fill(r[0]))); // oversize truncated, not dead-end
 });
 
 import { learnProfile, planFromProfile, probePlan } from "../lib/probe.js";
@@ -122,11 +122,11 @@ test("reachability: answered > refused > timeout-dead excluded; burst rps tiebre
     { kind:"masque", addr:"162.159.199.1", port:443, ms:300, outcome:"answered" },
     { kind:"masque", addr:"162.159.199.2", port:443, ms:320, outcome:"answered", rps:10 },
   ];
-  const rank = rankPhoneEdges(r);
+  const rank = rankDeviceEdges(r);
   assert.equal(rank.masque.length, 3); // timeout-only dead excluded
   assert.equal(rank.masque[0].addr, "162.159.199.2"); // rps discounts 320->213
   assert.equal(rank.masque.at(-1).addr, "162.159.198.2"); // refused last
-  assert.equal(pickPhoneEdges(r).masque.h3.addr, "162.159.199.2");
+  assert.equal(pickDeviceEdges(r).masque.h3.addr, "162.159.199.2");
 });
 test("dead-edge memory + ISP port learning plan", () => {
   const now = Date.now();

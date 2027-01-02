@@ -2,9 +2,9 @@ import { acceptProbe, probePlan, claimProbe, settleProbe } from "../lib/probe.js
 import { handleUsque } from "../lib/bot.js";
 import { envFromProcess } from "./webhook.js";
 
-// POST /api/probe — Mini App phone edge probe. Plan action returns
+// POST /api/probe — Mini App device edge probe. Plan action returns
 // dead-edge skip + ISP port order. Result action generates MYWG+FPWG
-// with phone-best edges, or Freeport edges when the probe found
+// with device-best edges, or Freeport edges when the probe found
 // nothing (never a dead-end). probeId makes client retries
 // idempotent. Every path returns JSON — no uncaught 502 HTML.
 export const config = { api: { bodyParser: false } };
@@ -52,7 +52,7 @@ export default async function handler(req, res) {
       { chatId: accepted.userId, chatType: "private",
         userId: accepted.userId, isBot: false },
       env, fetch, "fpwg",
-      { phoneEdges: accepted.edges, state, silentChat: true })
+      { deviceEdges: accepted.edges, state, silentChat: true })
       .catch((e) => { state.reason = String(e?.message || e).slice(0, 200);
         return false; });
     await settleProbe(env, accepted.userId, body.probeId, generated)

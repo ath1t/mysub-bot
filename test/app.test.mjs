@@ -28,7 +28,7 @@ test("mini app: signed initData required, roles separated", async () => {
   const adm = await handleApp(env, { action: "me", initData: initData(42) }, noFetch);
   assert.deepEqual([adm.json.admin, adm.json.limit], [true, "unlimited"]);
   // non-admin admin routes: warning only
-  for (const action of ["subscriptions", "admin-settings", "admin-global",
+  for (const action of ["admin-settings", "admin-global",
       "admin-stats", "admin-action"]) {
     const r = await handleApp(env, { action, initData: initData(7), id: "abcd1234", op: "delete" }, noFetch);
     assert.equal(r.status, 403); assert.equal(r.json.error, "Only admin has access");
@@ -42,10 +42,10 @@ test("mini app: page + chat is Open App only, both roles", async () => {
     assert.equal(flat.length, 0, "no inline buttons; built-in App button only");
   }
   const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
-  for (const s of ["telegram-web-app.js", "/api/app", "Probe + generate",
+  for (const s of ["telegram-web-app.js", "/api/app", "Device probe + generate",
     "Copy Hiddify link", "Copy Shadowrocket link", "My Keys", "Admin Keys",
     "Non-admin Keys", "initData", "#050805", "#00ff66", 'id="ascii"', "mysub --probe --generate", "prefers-reduced-motion",
-    '"tab-admin","tab-subs","ownerRow","counts"', "Only admin has access",
+    '"tab-admin","ownerRow","counts"', "Only admin has access",
     "Subscription details", "One subscription", "No device limit",
     "No data limit", "Time limited only", 'id="subDetails"'])
     assert.ok(html.includes(s), s);

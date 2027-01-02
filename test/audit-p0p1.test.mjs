@@ -271,16 +271,16 @@ test("P1b MYWG record failure: withheld+deleted, none delivered", async () => {
   assert.equal(state.subUrl, undefined);
 });
 
-test("P1b FPWG (phone edges) record failure: withheld+deleted, none delivered", async () => {
+test("P1b FPWG (device edges) record failure: withheld+deleted, none delivered", async () => {
   const { fetchImpl, sent, cfDeletes } = fake({ failRecords: 4 });
   const state = {};
-  const phoneEdges = {
+  const deviceEdges = {
     masque: { h3: { addr: "162.159.198.1", port: 4500 },
               h2: { addr: "162.159.198.114", port: 8095 } },
     wg: { addr: "162.159.192.84", port: 1701 } };
   assert.equal(await handleUsque(
     { chatId: 7, chatType: "private", userId: 111 }, env, fetchImpl,
-    "combined", { silentChat: true, state, phoneEdges }), false);
+    "combined", { silentChat: true, state, deviceEdges }), false);
   assert.equal(codeBlocks(sent).length, 0, "unrecorded key withheld");
   assert.equal(cfDeletes.length, 4, "all devices deleted");
   assert.match(state.reason, /Subscription NOT delivered/);

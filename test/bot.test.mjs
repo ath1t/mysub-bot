@@ -51,26 +51,10 @@ test("chat routes Open App only; internal sub/country/help preserved", async () 
   assert.ok(datas.includes("cc:SG") && datas.includes("menu"));
 });
 
-test("app subscriptions (admin): stats, links, countries; non-admin denied", async () => {
-  const ok = async () => ({ ok: true, json: async () => ({ count: 1845, top: 100 }) });
+test("app subscriptions removed from admin panel too", async () => {
   const r = await handleApp(appEnv,
-    { action: "subscriptions", initData: initData(42) }, ok);
-  assert.equal(r.status, 200);
-  assert.deepEqual(r.json.stats, { count: 1845, top: 100 });
-  const joined = JSON.stringify(r.json.links);
-  for (const p of ["sub/base64.txt", "top100.txt", "clash.yaml", "singbox.json"])
-    assert.ok(joined.includes(p), p);
-  assert.ok(r.json.countries.some((c) => c.cc === "SG" &&
-    JSON.stringify(c).includes("country/SG.txt")));
-  const down = async () => { throw new Error("down"); };
-  const r2 = await handleApp(appEnv,
-    { action: "subscriptions", initData: initData(42) }, down);
-  assert.equal(r2.json.stats, null); // links still served
-  assert.equal(r2.json.links.length, 4);
-  const denied = await handleApp(appEnv,
-    { action: "subscriptions", initData: initData(7) }, ok);
-  assert.deepEqual([denied.status, denied.json.error],
-    [403, "Only admin has access"]);
+    { action: "subscriptions", initData: initData(42) }, async () => { throw new Error("down"); });
+  assert.equal(r.status, 400);
 });
 
 test("stats internal uses manifest, falls back; chat /stats Open App", async () => {
@@ -105,7 +89,7 @@ test("mini app web_app button + page", async () => {
   onlyOpenApp(await route("/app"));
   const html = await readFile(new URL("../public/app.html", import.meta.url), "utf8");
   for (const s of ["telegram-web-app.js", "Telegram.WebApp",
-    "HapticFeedback", "/api/app", "Probe + generate",
+    "HapticFeedback", "/api/app", "Device probe + generate",
     "Copy Hiddify link", "navigator.clipboard"])
     assert.ok(html.includes(s), s);
 });
