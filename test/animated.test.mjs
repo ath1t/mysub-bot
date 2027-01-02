@@ -110,7 +110,7 @@ test("generation progress callbacks in order, silentChat state link", async () =
 test("probe page: animated button states + progress fill + haptics", async () => {
   const html = await readFile(new URL("../public/probe.html", import.meta.url), "utf8");
   for (const s of ["@keyframes pulse", "button.running", "button:active",
-    "prefers-reduced-motion", 'id="fill"', "transition:width",
+    "prefers-reduced-motion", 'id="fill"', "transition:transform",
     "⏳ Probing edges…", "✅ Done", "🔄 Retry probe", "HapticFeedback"])
     assert.ok(html.includes(s), s);
 });

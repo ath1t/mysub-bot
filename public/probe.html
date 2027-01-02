@@ -5,18 +5,19 @@
 <title>FPWG device edge probe</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+:root{--bg:#050805;--surface:#0a120a;--text:#00ff66;--muted:#8affb8;--border:#1e4d2e;--fill:#102416;--on-accent:#031007;--danger:#ff7a7a;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}html,body{overflow-x:clip}
 body{margin:0;padding:24px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-background:#050805;color:#00ff66;
+background:var(--bg);color:var(--text);font-size:16px;
 max-width:520px;margin-inline:auto;line-height:1.5}
-h1{font-size:22px;margin:0 0 6px}p{color:#8affb8}
+h1{font-size:22px;margin:0 0 6px}p{color:var(--muted)}
 #bar{font-family:ui-monospace,Menlo,monospace;font-size:20px;letter-spacing:2px;margin:22px 0 8px}
-#status{font-size:15px}
-#track{height:8px;border-radius:99px;background:#102416;overflow:hidden}
-#fill{height:100%;width:0;border-radius:99px;background:#00ff66;
-transition:width .45s cubic-bezier(.22,1,.36,1)}
-button{font:inherit;font-weight:700;border:1px solid #00ff66;border-radius:6px;cursor:pointer;min-height:48px;
-padding:13px 18px;width:100%;margin-top:18px;background:#00ff66;color:#031007;
-transition:transform .12s ease,opacity .2s ease,filter .2s ease}
+#status{font-size:16px;min-height:24px}
+#track{height:8px;border-radius:99px;background:var(--fill);overflow:hidden}
+#fill{height:100%;width:100%;border-radius:99px;background:var(--text);transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.22,1,.36,1)}
+button{font:inherit;font-weight:700;border:1px solid var(--text);border-radius:6px;cursor:pointer;min-height:48px;
+padding:13px 18px;width:100%;margin-top:18px;background:var(--text);color:var(--on-accent);
+transition:transform .12s ease,opacity .2s ease}
 button:active{transform:scale(.97)}
 button.running{animation:pulse 1.1s ease-in-out infinite}
 button.done{filter:hue-rotate(70deg) saturate(1.2)}
@@ -24,12 +25,13 @@ button:disabled{opacity:.65;cursor:default}
 @keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #rank{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-#rank section{background:#0a120a;border:1px solid #1e4d2e;border-radius:8px;padding:10px 12px;min-height:44px}
-#rank h2{font-size:13px;margin:0 0 6px;letter-spacing:.04em}
-#rank ol{margin:0;padding-left:18px;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.7}
+#rank section{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;min-height:44px}
+#rank h2{font-size:14px;margin:0 0 6px;letter-spacing:.04em}
+#rank ol{margin:0;padding-left:18px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.7}
 #rank li{transition:opacity .3s ease}
-#rank .best{font-weight:700;color:#00ff66}
-small{display:block;margin-top:14px;color:#8affb8}
+#rank .best{font-weight:700;color:var(--text)}
+small{display:block;margin-top:14px;color:var(--muted);font-size:14px}
+button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
 </style></head><body>
 <h1>🛰 FPWG device probe</h1>
 <p>Probing WARP edges from your device (~20s): reachability first (answered &gt; refused &gt; dead), top edges re-probed ×3 median, burst speed test top-3. Dead edges remembered &amp; skipped; your ISP's allowed ports probed first.</p>
@@ -59,7 +61,7 @@ const bar = document.getElementById("bar"), fill = document.getElementById("fill
 function draw(done, total) {
   const pct = Math.round(done / total * 100), filled = Math.round(pct / 10);
   bar.textContent = "█".repeat(filled) + "░".repeat(10 - filled) + " " + pct + "%";
-  fill.style.width = pct + "%";
+  fill.style.transform = "scaleX(" + (pct/100) + ")";
 }
 const median = xs => { const a=[...xs].sort((x,y)=>x-y), m=a.length>>1;
   return a.length%2 ? a[m] : (a[m-1]+a[m])/2; };
