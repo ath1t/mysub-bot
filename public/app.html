@@ -156,7 +156,8 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
 
 
 <section id="tab-admin" aria-label="Admin"><div class="stats" id="stats"></div>
- <div class="card" style="margin-top:12px"><h2>Key requests</h2><div id="requests" aria-live="polite"></div>
+ <div class="card" style="margin-top:12px"><h2>Users</h2><div id="users" aria-live="polite"></div></div>
+ <div class="card"><h2>Key requests</h2><div id="requests" aria-live="polite"></div>
  <div class="actions"><button class="danger" id="clearRequests" hidden>Clear history</button></div></div>
  <div class="card"><h2>Settings</h2><div id="settings" class="stack"></div></div>
  <div class="card"><h2>Server editor</h2><p class="muted" id="serverInfo"></p><div id="server" class="stack"></div></div>
@@ -201,7 +202,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
  if(!admin&&b.dataset.tab==="admin"){toast("Only admin has access");return}
  document.querySelectorAll("nav button").forEach(x=>{if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="tab-"+b.dataset.tab));
- if(b.dataset.tab==="keys")loadKeys(); if(b.dataset.tab==="admin"){loadStats();loadSettings();loadRequests()}});
+ if(b.dataset.tab==="keys")loadKeys(); if(b.dataset.tab==="admin"){loadStats();loadSettings();loadRequests();loadUsers()}});
 function fetchT(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  return fetch(url,{mode:"no-cors",cache:"no-store",signal:c.signal}).finally(()=>clearTimeout(t))}
 async function probeOne(c){const t0=performance.now();let outcome="answered";
@@ -255,6 +256,38 @@ $("buyMore").onclick=()=>{try{if(tg&&tg.openTelegramLink)tg.openTelegramLink(BUY
 $("reqExtra").onclick=async()=>{try{const b=await api("request-extra");
  $("reqExtra").disabled=true;$("reqExtra").textContent="Request pending — waiting admin approval";
  toast(b.duplicate?"Request already pending":"Request sent to admin")}catch(e){toast(""+e.message)}};
+async function loadUsers(){if(!admin)return;try{const b=await api("admin-users");
+ const box=$("users");box.innerHTML=b.users.length?"":'<p class="muted">No users yet.</p>';
+ for(const u of b.users){const d=document.createElement("div");d.className="key";
+  d.innerHTML="<h3><span></span><span class=pill></span></h3><p></p><div class=actions></div><div class=detail></div>";
+  d.querySelector("h3 span").textContent=u.name+(u.username?" @"+u.username:"")+(u.admin?" (admin)":"");
+  const pill=d.querySelector(".pill");pill.textContent=u.banned?"banned":"active";pill.classList.toggle("active",!u.banned);
+  d.querySelector("p").textContent=u.activeKeys+"/"+u.keys+" keys · credits "+u.credits+
+   " · requests "+u.requests+(u.pendingRequests?" ("+u.pendingRequests+" pending)":"")+
+   (u.monthlyNextAt?" · next free "+fmt(u.monthlyNextAt):"")+" · seen "+fmt(u.lastSeen);
+  const row=d.querySelector(".actions"),det=d.querySelector(".detail");
+  const act=(label,op,cls,confirmMsg)=>{const btn=document.createElement("button");
+   btn.className=cls;btn.textContent=label;
+   btn.onclick=async()=>{if(confirmMsg&&!await confirmAsync(confirmMsg))return;
+    try{await api("admin-user-action",{hash:u.hash,op});toast(label+" done");loadUsers()}
+    catch(e){toast(""+e.message)}};row.appendChild(btn)};
+  const view=document.createElement("button");view.className="ghost";view.textContent="View keys/requests";
+  view.onclick=async()=>{try{const r=await api("admin-user",{hash:u.hash});
+    det.innerHTML="";
+    const lines=[...r.keys.map(k=>"key "+k.name+" · "+k.status+" · expires "+fmt(k.expires_at)),
+      ...r.requests.map(q=>"request "+q.id+" · "+q.status+" · "+fmt(q.ts))];
+    const p=document.createElement("p");p.className="muted";
+    p.textContent=lines.length?lines.join("\n"):"No keys or requests.";
+    p.style.whiteSpace="pre-line";det.appendChild(p)}catch(e){toast(""+e.message)}};
+  row.appendChild(view);
+  act("Grant +1 credit","grant","ghost");
+  act("Reset limit","reset","ghost","Reset monthly limit for "+u.name+"?");
+  act(u.banned?"Unban":"Ban",u.banned?"unban":"ban","ghost",
+    (u.banned?"Unban ":"Ban ")+u.name+"?");
+  act("Delete keys","delete-keys","danger",
+    "Delete ALL keys of "+u.name+"? Devices deleted, links revoked.");
+  box.appendChild(d)}}catch(e){$("users").innerHTML='<p class="muted"></p>';
+  $("users").querySelector("p").textContent=e.message}}
 async function loadRequests(){if(!admin)return;try{const b=await api("admin-requests");
  const box=$("requests");box.innerHTML=b.requests.length?"":'<p class="muted">No key requests.</p>';
  $("clearRequests").hidden=!b.requests.length;

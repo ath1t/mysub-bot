@@ -269,3 +269,13 @@ the combined work would need AGPL-3.0 licensing + source offer.
 ## Buy More
 
 Non-admins: 1 free key/month. **Buy More** (app Home only) leads to https://t.me/user_8372602610. Users can **Request extra key** in the app; admin approves (+1 generation credit) or declines per request in Admin → Key requests, and the user is notified. Admin can also **Delete** a request or **Clear history** there (confirm first; pending requests are removed so users may re-request, granted credits stay).
+
+## User management (admin)
+
+Admin → **Users**: every known user (from keys, key requests, bans, and
+profiles touched on app open) with key/request counts, credits, monthly
+next-free date and last seen. Per user: **View keys/requests**, **Grant +1
+credit**, **Reset limit** (clears monthly claim, credits stay),
+**Ban/Unban**, **Delete keys** (all their keys, devices deleted, links
+revoked). Hidden from non-admins; API denies them with
+"Only admin has access". Raw Telegram IDs are never stored plain.
