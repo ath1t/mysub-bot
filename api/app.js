@@ -9,7 +9,7 @@ async function readBody(req) {
   const chunks = []; let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 50_000) return null;
+    if (size > 50_000) return { __tooLarge: true };
     chunks.push(chunk);
   }
   try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); }
@@ -24,6 +24,8 @@ export default async function handler(req, res) {
     if (!env.BOT_TOKEN)
       return res.status(503).json({ ok: false, error: "bot not configured" });
     const body = await readBody(req).catch(() => null);
+    if (body?.__tooLarge)
+      return res.status(413).json({ ok: false, error: "request too large" });
     if (!body || typeof body !== "object")
       return res.status(400).json({ ok: false, error: "bad request body" });
     const r = await handleApp(env, body);

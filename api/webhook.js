@@ -31,6 +31,7 @@ export function envFromProcess(p = process.env) {
     KV_REST_API_TOKEN: p.KV_REST_API_TOKEN,
     REGISTRY_ENCRYPTION_KEY: p.REGISTRY_ENCRYPTION_KEY,
     CRON_SECRET: p.CRON_SECRET,
+    USER_HASH_SECRET: p.USER_HASH_SECRET,
   };
 }
 
