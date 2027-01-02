@@ -1,10 +1,27 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050805">
 <title>MySub Bot</title>
-<style>body{font-family:system-ui,sans-serif;background:#0b0f14;color:#e6edf3;display:grid;place-items:center;min-height:100dvh;margin:0;text-align:center;padding:1rem}a{color:#58a6ff}</style>
+<style>
+:root{--bg:#050805;--surface:#0a120a;--text:#00ff66;--muted:#8affb8;--border:#1e4d2e;--on-accent:#031007}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;
+background:var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.55}
+main{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:10px;
+padding:28px 24px;text-align:center;box-shadow:0 0 24px rgba(0,255,102,.07)}
+h1{font-size:24px;margin:0 0 10px}
+p{color:var(--muted);font-size:15px;margin:0 0 18px}
+a.cta{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 20px;
+background:var(--text);color:var(--on-accent);text-decoration:none;font-weight:700;border-radius:6px;width:100%}
+a.cta:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+small{display:block;margin-top:16px;color:var(--muted);font-size:13px}
+</style>
 </head><body><main>
-<h1>🌀 MySub Bot</h1>
-<p>Free subscription links on Telegram: all nodes and by country.</p>
-<p><a href="https://ath1t.is-a.dev/mysub/">ath1t.is-a.dev/mysub</a></p>
+<h1>&gt;_ MySub Bot</h1>
+<p>Free MYWG + FPWG subscription links and country lists on Telegram.</p>
+<a class="cta" href="https://ath1t.is-a.dev/mysub/">Open ath1t.is-a.dev/mysub</a>
+<small>Open <strong>@mysubmm_bot</strong> in Telegram to launch the Mini App.</small>
 </main></body></html>
